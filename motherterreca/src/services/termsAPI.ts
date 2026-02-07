@@ -1,0 +1,56 @@
+// Terms & Conditions API Service
+export interface TermsSection {
+  heading: string;
+  body: string;
+  order?: number;
+}
+
+export interface TermsAndConditions {
+  _id: string;
+  entityType: 'appUser' | 'hospital' | 'clinic' | 'medical';
+  title: string;
+  content: string;
+  sections?: TermsSection[];
+  description?: string;
+  effectiveDate: string;
+  version: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+const API_BASE_URL = 'https://nk4.soarasf.com/api/terms';
+
+// Get Terms & Conditions by Entity Type (Public API)
+export const getTermsByType = async (
+  entityType: 'appUser' | 'hospital' | 'clinic' | 'medical'
+): Promise<TermsAndConditions> => {
+  try {
+    // For provider types (hospital/clinic/medical), use the hospital endpoint with type parameter
+    const endpoint = entityType === 'appUser' 
+      ? `${API_BASE_URL}/app-user`
+      : `${API_BASE_URL}/hospital?type=${entityType}`;
+      
+    const response = await fetch(endpoint, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch terms and conditions: ${response.statusText}`);
+    }
+
+    const result = await response.json();
+    
+    if (!result.success) {
+      throw new Error(result.message || 'Failed to fetch terms and conditions');
+    }
+
+    return result.data;
+  } catch (error) {
+    console.error('Error fetching terms and conditions:', error);
+    throw error;
+  }
+};

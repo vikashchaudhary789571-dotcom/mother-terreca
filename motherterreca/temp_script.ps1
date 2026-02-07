@@ -1,0 +1,1 @@
+(Get-Content -Path " e:\BHOOMI_TECHZONE\final-mother-tereca\motherterreca\src\components\clinic\ClinicDashboard.tsx\ -Raw) -replace \\, \💳\ | Set-Content -Path \e:\BHOOMI_TECHZONE\final-mother-tereca\motherterreca\src\components\clinic\ClinicDashboard.tsx\

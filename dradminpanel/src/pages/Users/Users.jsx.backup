@@ -1,0 +1,1665 @@
+import { useEffect, useState } from 'react';
+import { userAPI } from '../../config/api';
+import { 
+  FiUsers, FiMapPin, FiPhone, FiMail, FiClock, FiDollarSign,
+  FiActivity, FiBriefcase, FiShoppingBag, FiEye, FiSearch,
+  FiFilter, FiCalendar, FiStar, FiAward, FiCheckCircle, FiPercent, FiImage
+} from 'react-icons/fi';
+
+// Helper function to get specialization name by ID
+const getSpecializationName = (specId, specializationsArray) => {
+  if (!specId || !specializationsArray) return 'Specialization ID';
+  
+  // Extract the actual ID from the specId (could be a string or an object with $oid)
+  const actualSpecId = typeof specId === 'object' ? specId.$oid : specId;
+  
+  const spec = specializationsArray.find(s => {
+    const id = s._id || s.$oid || s;
+    return id === actualSpecId;
+  });
+  
+  return spec ? (typeof spec === 'object' ? (spec.name || spec.title || spec.label || 'Specialization') : spec) : 'Specialization ID';
+};
+
+
+import toast from 'react-hot-toast';
+import { format } from 'date-fns';
+import { getImageUrl } from '../../utils/imageHelper';
+
+const Users = () => {
+  // State
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [roleFilter, setRoleFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [showDetailModal, setShowDetailModal] = useState(false);
+
+  // Stats
+  const [stats, setStats] = useState({
+    totalHospitals: 0,
+    totalClinics: 0,
+    totalMedicals: 0,
+    total: 0
+  });
+
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      let allUsers = [];
+
+      if (roleFilter === 'all') {
+        const [hospitals, clinics, medicals] = await Promise.all([
+          userAPI.getAllHospitals(),
+          userAPI.getAllClinics(),
+          userAPI.getAllMedicals()
+        ]);
+        allUsers = [
+          ...hospitals.data.data,
+          ...clinics.data.data,
+          ...medicals.data.data
+        ];
+        setStats({
+          totalHospitals: hospitals.data.count,
+          totalClinics: clinics.data.count,
+          totalMedicals: medicals.data.count,
+          total: hospitals.data.count + clinics.data.count + medicals.data.count
+        });
+      } else {
+        const response = await userAPI.getByRole(roleFilter);
+        allUsers = response.data.data;
+      }
+
+      setUsers(allUsers);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+      toast.error('Failed to fetch users');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [roleFilter]);
+
+  const handleViewDetails = (user) => {
+    setSelectedUser(user);
+    setShowDetailModal(true);
+  };
+
+  const filteredUsers = users.filter(user => {
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      user.name?.toLowerCase().includes(searchLower) ||
+      user.email?.toLowerCase().includes(searchLower) ||
+      user.phone?.toLowerCase().includes(searchLower) ||
+      user.address?.city?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  const getRoleIcon = (role) => {
+    switch (role) {
+      case 'hospital':
+        return <FiActivity size={20} className="text-primary" />;
+      case 'clinic':
+        return <FiBriefcase size={20} className="text-success" />;
+      case 'medical':
+        return <FiShoppingBag size={20} className="text-warning" />;
+      default:
+        return <FiUsers size={20} />;
+    }
+  };
+
+  const getRoleBadgeColor = (role) => {
+    switch (role) {
+      case 'hospital':
+        return 'bg-primary';
+      case 'clinic':
+        return 'bg-success';
+      case 'medical':
+        return 'bg-warning';
+      default:
+        return 'bg-secondary';
+    }
+  };
+
+  return (
+    <div style={{ padding: '0.75rem', paddingTop: '0.75rem' }}>
+      {/* Page Header */}
+      <div className="card border-0 rounded-3 shadow-lg mb-3 text-white" style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}>
+        <div className="card-body p-3">
+          <h2 className="fw-bold mb-1 d-flex align-items-center gap-2" style={{ fontSize: '1.5rem' }}>
+            <FiUsers size={28} />
+            Healthcare Providers
+          </h2>
+          <p className="mb-0 opacity-75" style={{ fontSize: '0.85rem' }}>Hospitals, Clinics, and Medical Stores</p>
+        </div>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="row g-3 mb-3">
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}>
+            <div className="card-body p-3 text-white">
+              <div className="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <p className="mb-1 opacity-75" style={{ fontSize: '0.8rem' }}>Total Providers</p>
+                  <h5 className="fw-bold mb-0" style={{ fontSize: '1.75rem' }}>{stats.total}</h5>
+                </div>
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiUsers size={22} />
+                </div>
+              </div>
+              <p className="mb-0 opacity-75" style={{ fontSize: '0.75rem' }}>All healthcare providers</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)' }}>
+            <div className="card-body p-3 text-white">
+              <div className="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <p className="mb-1 opacity-75" style={{ fontSize: '0.8rem' }}>Hospitals</p>
+                  <h5 className="fw-bold mb-0" style={{ fontSize: '1.75rem' }}>{stats.totalHospitals}</h5>
+                </div>
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiActivity size={22} />
+                </div>
+              </div>
+              <p className="mb-0 opacity-75" style={{ fontSize: '0.75rem' }}>Registered hospitals</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
+            <div className="card-body p-3 text-white">
+              <div className="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <p className="mb-1 opacity-75" style={{ fontSize: '0.8rem' }}>Clinics</p>
+                  <h5 className="fw-bold mb-0" style={{ fontSize: '1.75rem' }}>{stats.totalClinics}</h5>
+                </div>
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiBriefcase size={22} />
+                </div>
+              </div>
+              <p className="mb-0 opacity-75" style={{ fontSize: '0.75rem' }}>Registered clinics</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="col-12 col-sm-6 col-xl-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }}>
+            <div className="card-body p-3 text-white">
+              <div className="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                  <p className="mb-1 opacity-75" style={{ fontSize: '0.8rem' }}>Medical Stores</p>
+                  <h5 className="fw-bold mb-0" style={{ fontSize: '1.75rem' }}>{stats.totalMedicals}</h5>
+                </div>
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiShoppingBag size={22} />
+                </div>
+              </div>
+              <p className="mb-0 opacity-75" style={{ fontSize: '0.75rem' }}>Registered stores</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Users Table */}
+      <div className="card border-0 shadow-lg rounded-3 overflow-hidden">
+        {/* Header with Search and Filter */}
+        <div className="card-header bg-white border-bottom py-3 px-3">
+          <div className="row align-items-center g-3">
+            <div className="col-12 col-lg-4">
+              <h6 className="fw-bold mb-0" style={{ fontSize: '1rem' }}>All Providers</h6>
+              <p className="text-muted mb-0" style={{ fontSize: '0.8rem' }}>Total: {filteredUsers.length} providers</p>
+            </div>
+            <div className="col-12 col-lg-4">
+              <div className="input-group">
+                <span className="input-group-text bg-light border-0">
+                  <FiSearch size={16} />
+                </span>
+                <input
+                  type="text"
+                  className="form-control border-0 bg-light"
+                  placeholder="Search by name, email, city..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={{ fontSize: '0.85rem' }}
+                />
+              </div>
+            </div>
+            <div className="col-12 col-lg-4">
+              <select
+                className="form-select"
+                value={roleFilter}
+                onChange={(e) => setRoleFilter(e.target.value)}
+                style={{ fontSize: '0.85rem' }}
+              >
+                <option value="all">All Types</option>
+                <option value="hospital">Hospitals</option>
+                <option value="clinic">Clinics</option>
+                <option value="medical">Medical Stores</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div className="table-responsive">
+          <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.85rem', borderCollapse: 'collapse', border: '1px solid #dee2e6' }}>
+            <thead style={{ backgroundColor: '#f8f9fa' }}>
+              <tr>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>S.No</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>Provider</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>Unique ID</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 d-none d-lg-table-cell" style={{ fontSize: '0.75rem' }}>Type</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>Contact</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 d-none d-xl-table-cell" style={{ fontSize: '0.75rem' }}>Location</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 d-none d-lg-table-cell" style={{ fontSize: '0.75rem' }}>Number of Doctors</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 text-center" style={{ fontSize: '0.75rem' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-3">
+                    <div className="spinner-border spinner-border-sm text-primary" role="status">
+                      <span className="visually-hidden">Loading...</span>
+                    </div>
+                    <p className="text-muted mt-2 mb-0" style={{ fontSize: '0.7rem' }}>Loading providers...</p>
+                  </td>
+                </tr>
+              ) : filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="text-center py-3 text-muted">
+                    <FiUsers size={32} className="mb-2 opacity-50" />
+                    <p className="mb-0" style={{ fontSize: '0.75rem' }}>No providers found</p>
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map((user) => (
+                  <tr key={user._id}>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                      <span className="badge bg-primary text-white fw-medium" style={{ fontSize: '0.8rem', minWidth: '30px' }}>
+                        {filteredUsers.indexOf(user) + 1}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                      <div className="d-flex align-items-center gap-2">
+                        <div className="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
+                             style={{ width: '32px', height: '32px', minWidth: '32px' }}>
+                          {user.images?.logo ? (
+                            <img
+                              src={getImageUrl(user.images.logo)}
+                              alt={user.name}
+                              className="rounded-circle"
+                              style={{ width: '32px', height: '32px', objectFit: 'cover' }}
+                              onError={(e) => {
+                                e.target.style.display = 'none';
+                                e.target.nextSibling.style.display = 'flex';
+                              }}
+                            />
+                          ) : null}
+                          <span className="fw-bold text-primary" style={{ fontSize: '0.9rem', display: user.images?.logo ? 'none' : 'block' }}>
+                            {user.name?.charAt(0).toUpperCase() || 'U'}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="fw-semibold" style={{ fontSize: '0.75rem' }}>{user.name || 'Unknown'}</div>
+                          <div className="text-muted" style={{ fontSize: '0.65rem' }}>{user.email || 'N/A'}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                      <div style={{ fontSize: '0.7rem', fontFamily: 'monospace' }} className="text-muted">
+                        <span className="badge bg-light text-dark border" style={{ fontSize: '0.65rem', fontWeight: '500' }}>
+                          {user.uniqueID || 'N/A'}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 d-none d-lg-table-cell" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                      <span className={`badge ${getRoleBadgeColor(user.role)} px-2 py-1 d-flex align-items-center gap-1`} style={{ width: 'fit-content', fontSize: '0.65rem' }}>
+                        {getRoleIcon(user.role)}
+                        {user.role?.charAt(0).toUpperCase() + user.role?.slice(1)}
+                      </span>
+                    </td>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                      <div style={{ fontSize: '0.7rem' }}>
+                        <div className="d-flex align-items-center gap-1 mb-1">
+                          <FiPhone size={12} />
+                          <span>{user.phone || 'N/A'}</span>
+                        </div>
+                        <div className="d-flex align-items-center gap-1 text-muted d-lg-none">
+                          <FiMail size={12} />
+                          <span className="text-truncate" style={{ maxWidth: '120px' }}>
+                            {user.email || 'N/A'}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 d-none d-xl-table-cell" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                      <div style={{ fontSize: '0.7rem' }}>
+                        <div className="d-flex align-items-center gap-1">
+                          <FiMapPin size={12} />
+                          <span>{user.address?.city || 'N/A'}, {user.address?.state || 'N/A'}</span>
+                        </div>
+                        {user.address?.pincode && (
+                          <div className="text-muted" style={{ fontSize: '0.65rem' }}>{user.address.pincode}</div>
+                        )}
+                      </div>
+                    </td>
+
+                    <td className="px-3 py-3 d-none d-lg-table-cell" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                      <div className="d-flex align-items-center gap-1">
+                        <FiUsers size={14} className="text-primary" />
+                        <span className="fw-semibold text-primary" style={{ fontSize: '0.75rem' }}>
+                          {user.role === 'hospital' 
+                            ? (user.hospitalDetails?.doctors?.length || 0)
+                            : user.role === 'clinic'
+                            ? (user.clinicDetails?.doctors?.length || 0)
+                            : 'N/A'
+                          }
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-3 text-center" style={{ verticalAlign: 'middle' }}>
+                      <button
+                        className="btn btn-sm btn-outline-primary px-2 py-1"
+                        onClick={() => handleViewDetails(user)}
+                        style={{ fontSize: '0.7rem' }}
+                      >
+                        <FiEye size={12} />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Detail Modal - Professional Redesign */}
+      {showDetailModal && selectedUser && (
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.7)' }} onClick={() => setShowDetailModal(false)}>
+          <div className="modal-dialog modal-xxl modal-dialog-scrollable" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '16px', overflow: 'hidden' }}>
+              {/* Enhanced Header with Provider Info */}
+              <div className="position-relative" style={{ 
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                padding: '2rem 2rem 6rem'
+              }}>
+                <button
+                  type="button"
+                  className="btn-close btn-close-white position-absolute"
+                  style={{ top: '1rem', right: '1rem', fontSize: '1.2rem' }}
+                  onClick={() => setShowDetailModal(false)}
+                ></button>
+                
+                <div className="d-flex align-items-start gap-4 text-white">
+                  {/* Logo/Avatar */}
+                  <div className="flex-shrink-0">
+                    {selectedUser.images?.logo ? (
+                      <img 
+                        src={getImageUrl(selectedUser.images.logo)} 
+                        alt="Logo"
+                        className="rounded-3 bg-white p-2"
+                        style={{ width: '120px', height: '120px', objectFit: 'contain', boxShadow: '0 8px 16px rgba(0,0,0,0.2)' }}
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          e.target.nextElementSibling.style.display = 'flex';
+                        }}
+                      />
+                    ) : null}
+                    <div style={{ 
+                      display: selectedUser.images?.logo ? 'none' : 'flex',
+                      width: '120px', 
+                      height: '120px',
+                      background: 'white',
+                      borderRadius: '12px',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '3rem',
+                      fontWeight: 'bold',
+                      color: '#667eea',
+                      boxShadow: '0 8px 16px rgba(0,0,0,0.2)'
+                    }}>
+                      {selectedUser.name?.charAt(0)?.toUpperCase()}
+                    </div>
+                  </div>
+
+                  {/* Provider Info */}
+                  <div className="flex-grow-1">
+                    <div className="d-flex align-items-center gap-2 mb-2">
+                      <h3 className="mb-0 fw-bold">{selectedUser.name}</h3>
+                      <span className={`badge ${getRoleBadgeColor(selectedUser.role)}`} style={{ fontSize: '0.9rem', padding: '0.4rem 0.8rem' }}>
+                        {selectedUser.role?.charAt(0).toUpperCase() + selectedUser.role?.slice(1)}
+                      </span>
+                    </div>
+                    
+                    <div className="d-flex flex-wrap gap-4 mt-3 opacity-90">
+                      <div className="d-flex align-items-center gap-2">
+                        <FiMail size={18} />
+                        <span>{selectedUser.email}</span>
+                      </div>
+                      <div className="d-flex align-items-center gap-2">
+                        <FiPhone size={18} />
+                        <span>{selectedUser.phone}</span>
+                      </div>
+                      <div className="d-flex align-items-center gap-2">
+                        <FiMapPin size={18} />
+                        <span>{selectedUser.address?.city}, {selectedUser.address?.state}</span>
+                      </div>
+                    </div>
+
+                    {selectedUser.description && (
+                      <p className="mt-3 mb-0 opacity-90" style={{ fontSize: '0.95rem', lineHeight: '1.6' }}>
+                        {selectedUser.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Stats Cards */}
+                <div className="position-absolute" style={{ bottom: '-3rem', left: '2rem', right: '2rem' }}>
+                  <div className="row g-3">
+                    <div className="col-md-3">
+                      <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '12px' }}>
+                        <div className="card-body text-center p-3">
+                          <FiActivity size={24} className="text-primary mb-2" />
+                          <div className="fw-bold h5 mb-0">
+                            {selectedUser.role === 'hospital' 
+                              ? (selectedUser.hospitalDetails?.doctors?.length || 0)
+                              : selectedUser.role === 'clinic'
+                              ? (selectedUser.clinicDetails?.doctors?.length || 0)
+                              : '0'}
+                          </div>
+                          <div className="text-muted small">Doctors</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="col-md-3">
+                      <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '12px' }}>
+                        <div className="card-body text-center p-3">
+                          <FiStar size={24} className="text-warning mb-2" />
+                          <div className="fw-bold h5 mb-0">
+                            {selectedUser.role === 'hospital'
+                              ? (selectedUser.hospitalDetails?.specializations?.length || 0)
+                              : selectedUser.role === 'clinic'
+                              ? (selectedUser.clinicDetails?.specialities?.length || 0)
+                              : '0'}
+                          </div>
+                          <div className="text-muted small">Specializations</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="col-md-3">
+                      <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '12px' }}>
+                        <div className="card-body text-center p-3">
+                          <FiPercent size={24} className="text-success mb-2" />
+                          <div className="fw-bold h5 mb-0">
+                            {selectedUser.serviceDiscounts?.length || 0}
+                          </div>
+                          <div className="text-muted small">Discounts</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="col-md-3">
+                      <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '12px' }}>
+                        <div className="card-body text-center p-3">
+                          <FiCheckCircle size={24} className="text-info mb-2" />
+                          <div className="fw-bold h5 mb-0">
+                            {selectedUser.role === 'hospital'
+                              ? (selectedUser.hospitalDetails?.facilities?.length || 0)
+                              : '0'}
+                          </div>
+                          <div className="text-muted small">Facilities</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Content with Tabs */}
+              <div className="modal-body p-0" style={{ marginTop: '4rem' }}>
+                <ul className="nav nav-tabs px-4 pt-3 border-bottom" style={{ backgroundColor: '#f8f9fa' }}>
+                  <li className="nav-item">
+                    <button className="nav-link active" data-bs-toggle="tab" data-bs-target="#overview-tab">
+                      <FiUsers className="me-2" />Overview
+                    </button>
+                  </li>
+                  <li className="nav-item">
+                    <button className="nav-link" data-bs-toggle="tab" data-bs-target="#doctors-tab">
+                      <FiActivity className="me-2" />Doctors
+                    </button>
+                  </li>
+                  <li className="nav-item">
+                    <button className="nav-link" data-bs-toggle="tab" data-bs-target="#media-tab">
+                      <FiImage className="me-2" />Media
+                    </button>
+                  </li>
+                  <li className="nav-item">
+                    <button className="nav-link" data-bs-toggle="tab" data-bs-target="#services-tab">
+                      <FiPercent className="me-2" />Services & Discounts
+                    </button>
+                  </li>
+                </ul>
+
+                <div className="tab-content p-4">
+                  {/* Overview Tab */}
+                  <div className="tab-pane fade show active" id="overview-tab">
+                    <div className="row g-4">
+                      {/* Contact & Basic Info */}
+                      <div className="col-lg-6">
+                        <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '12px' }}>
+                          <div className="card-body p-4">
+                            <h6 className="fw-bold mb-4 text-primary d-flex align-items-center gap-2">
+                              <FiUsers size={20} />
+                              Contact Information
+                            </h6>
+                            <div className="row g-3">
+                              <div className="col-12">
+                                <div className="d-flex align-items-start gap-3 p-3 bg-light rounded-3">
+                                  <FiPhone className="text-primary mt-1" size={20} />
+                                  <div className="flex-grow-1">
+                                    <div className="small text-muted mb-1">Phone Number</div>
+                                    <div className="fw-semibold">{selectedUser.phone || 'N/A'}</div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="col-12">
+                                <div className="d-flex align-items-start gap-3 p-3 bg-light rounded-3">
+                                  <FiMail className="text-primary mt-1" size={20} />
+                                  <div className="flex-grow-1">
+                                    <div className="small text-muted mb-1">Email Address</div>
+                                    <div className="fw-semibold">{selectedUser.email || 'N/A'}</div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="col-12">
+                                <div className="d-flex align-items-start gap-3 p-3 bg-light rounded-3">
+                                  <FiMapPin className="text-primary mt-1" size={20} />
+                                  <div className="flex-grow-1">
+                                    <div className="small text-muted mb-1">Website</div>
+                                    <div className="fw-semibold">
+                                      {selectedUser.website ? (
+                                        <a href={selectedUser.website} target="_blank" rel="noopener noreferrer" className="text-decoration-none">
+                                          {selectedUser.website}
+                                        </a>
+                                      ) : 'N/A'}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Address Information */}
+                      <div className="col-lg-6">
+                        <div className="card border-0 shadow-sm h-100" style={{ borderRadius: '12px' }}>
+                          <div className="card-body p-4">
+                            <h6 className="fw-bold mb-4 text-primary d-flex align-items-center gap-2">
+                              <FiMapPin size={20} />
+                              Address & Location
+                            </h6>
+                            <div className="row g-3">
+                              <div className="col-12">
+                                <div className="p-3 bg-light rounded-3">
+                                  <div className="small text-muted mb-1">Complete Address</div>
+                                  <div className="fw-semibold">
+                                    {selectedUser.address?.street || 'N/A'}
+                                    {selectedUser.address?.landmark && `, ${selectedUser.address.landmark}`}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="col-6">
+                                <div className="p-3 bg-light rounded-3">
+                                  <div className="small text-muted mb-1">City</div>
+                                  <div className="fw-semibold">{selectedUser.address?.city || 'N/A'}</div>
+                                </div>
+                              </div>
+                              <div className="col-6">
+                                <div className="p-3 bg-light rounded-3">
+                                  <div className="small text-muted mb-1">State</div>
+                                  <div className="fw-semibold">{selectedUser.address?.state || 'N/A'}</div>
+                                </div>
+                              </div>
+                              <div className="col-12">
+                                <div className="p-3 bg-light rounded-3">
+                                  <div className="small text-muted mb-1">Pincode</div>
+                                  <div className="fw-semibold">{selectedUser.address?.pincode || 'N/A'}</div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Hospital/Clinic Specific Details */}
+                      {(selectedUser.role === 'hospital' || selectedUser.role === 'clinic') && (
+                        <div className="col-12">
+                          <div className="card border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+                            <div className="card-body p-4">
+                              <h6 className="fw-bold mb-4 text-primary d-flex align-items-center gap-2">
+                                <FiBriefcase size={20} />
+                                {selectedUser.role === 'hospital' ? 'Hospital' : 'Clinic'} Details
+                              </h6>
+                              <div className="row g-3">
+                                {selectedUser.role === 'hospital' && (
+                                  <>
+                                    <div className="col-md-3">
+                                      <div className="p-3 bg-light rounded-3 text-center">
+                                        <div className="text-primary fw-bold h3 mb-1">{selectedUser.hospitalDetails?.totalBeds || '0'}</div>
+                                        <div className="small text-muted">Total Beds</div>
+                                      </div>
+                                    </div>
+                                    <div className="col-md-3">
+                                      <div className="p-3 bg-light rounded-3 text-center">
+                                        <div className="text-primary fw-bold h3 mb-1">{selectedUser.hospitalDetails?.icuBeds || '0'}</div>
+                                        <div className="small text-muted">ICU Beds</div>
+                                      </div>
+                                    </div>
+                                    <div className="col-md-3">
+                                      <div className="p-3 bg-light rounded-3 text-center">
+                                        <div className="text-primary fw-bold h3 mb-1">{selectedUser.hospitalDetails?.establishedYear || 'N/A'}</div>
+                                        <div className="small text-muted">Established</div>
+                                      </div>
+                                    </div>
+                                    <div className="col-md-3">
+                                      <div className="p-3 bg-light rounded-3 text-center">
+                                        <div className="small text-muted mb-2">Services</div>
+                                        <div className="d-flex flex-column gap-1">
+                                          {selectedUser.hospitalDetails?.emergencyServices && (
+                                            <span className="badge bg-success">Emergency</span>
+                                          )}
+                                          {selectedUser.hospitalDetails?.ambulanceService && (
+                                            <span className="badge bg-info">Ambulance</span>
+                                          )}
+                                        </div>
+                                      </div>
+                                    </div>
+                                    <div className="col-12">
+                                      <div className="p-3 bg-light rounded-3">
+                                        <div className="small text-muted mb-1">Registration Number</div>
+                                        <div className="fw-semibold">{selectedUser.hospitalDetails?.registrationNumber || 'N/A'}</div>
+                                      </div>
+                                    </div>
+                                  </>
+                                )}
+                                
+                                {selectedUser.role === 'clinic' && (
+                                  <>
+                                    <div className="col-md-4">
+                                      <div className="p-3 bg-light rounded-3">
+                                        <div className="small text-muted mb-1">Clinic Type</div>
+                                        <div className="fw-semibold">{selectedUser.clinicDetails?.clinicType || 'N/A'}</div>
+                                      </div>
+                                    </div>
+                                    <div className="col-md-4">
+                                      <div className="p-3 bg-light rounded-3">
+                                        <div className="small text-muted mb-1">Established Year</div>
+                                        <div className="fw-semibold">{selectedUser.clinicDetails?.establishedYear || 'N/A'}</div>
+                                      </div>
+                                    </div>
+                                    <div className="col-md-4">
+                                      <div className="p-3 bg-light rounded-3">
+                                        <div className="small text-muted mb-1">Registration Number</div>
+                                        <div className="fw-semibold">{selectedUser.clinicDetails?.registrationNumber || 'N/A'}</div>
+                                      </div>
+                                    </div>
+                                    <div className="col-md-6">
+                                      <div className="p-3 bg-light rounded-3">
+                                        <div className="small text-muted mb-2">Home Visit</div>
+                                        {selectedUser.clinicDetails?.homeVisitAvailable ? (
+                                          <div>
+                                            <span className="badge bg-success">Available</span>
+                                            <span className="ms-2 fw-semibold">₹{selectedUser.clinicDetails.homeVisitCharges}</span>
+                                          </div>
+                                        ) : (
+                                          <span className="badge bg-secondary">Not Available</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="col-md-6">
+                                      <div className="p-3 bg-light rounded-3">
+                                        <div className="small text-muted mb-2">Online Consultation</div>
+                                        {selectedUser.clinicDetails?.onlineConsultation ? (
+                                          <div>
+                                            <span className="badge bg-success">Available</span>
+                                            <span className="ms-2 fw-semibold">₹{selectedUser.clinicDetails.onlineConsultationFee}</span>
+                                          </div>
+                                        ) : (
+                                          <span className="badge bg-secondary">Not Available</span>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Specializations */}
+                      <div className="col-12">
+                        <div className="card border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+                          <div className="card-body p-4">
+                            <h6 className="fw-bold mb-4 text-primary d-flex align-items-center gap-2">
+                              <FiAward size={20} />
+                              Specializations
+                            </h6>
+                            {((selectedUser.role === 'hospital' && selectedUser.hospitalDetails?.specializations?.length > 0) ||
+                              (selectedUser.role === 'clinic' && selectedUser.clinicDetails?.specialities?.length > 0)) ? (
+                              <div className="d-flex flex-wrap gap-2">
+                                {(selectedUser.role === 'hospital' 
+                                  ? selectedUser.hospitalDetails.specializations 
+                                  : selectedUser.clinicDetails.specialities
+                                ).map((specialty, idx) => (
+                                  <span key={idx} className="badge text-white px-4 py-2 rounded-pill" style={{ 
+                                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                                    fontSize: '0.9rem'
+                                  }}>
+                                    {typeof specialty === 'object' ? (
+                                      specialty.name || specialty.title || specialty.label || specialty
+                                    ) : specialty}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-center py-4 text-muted bg-light rounded-3">
+                                <FiAward size={48} className="mb-3 opacity-50" />
+                                <p className="mb-0">No specializations added yet</p>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Hospital Facilities */}
+                      {selectedUser.role === 'hospital' && selectedUser.hospitalDetails?.facilities?.length > 0 && (
+                        <div className="col-12">
+                          <div className="card border-0 shadow-sm" style={{ borderRadius: '12px' }}>
+                            <div className="card-body p-4">
+                              <h6 className="fw-bold mb-4 text-primary d-flex align-items-center gap-2">
+                                <FiCheckCircle size={20} />
+                                Facilities & Amenities
+                              </h6>
+                              <div className="row g-3">
+                                {selectedUser.hospitalDetails.facilities.map((facility, idx) => (
+                                  <div key={idx} className="col-md-6">
+                                    <div className="p-3 bg-light rounded-3 d-flex align-items-center gap-3">
+                                      <div className="flex-shrink-0">
+                                        <div className="rounded-circle bg-success bg-opacity-10 p-2">
+                                          <FiCheckCircle size={24} className="text-success" />
+                                        </div>
+                                      </div>
+                                      <div className="flex-grow-1">
+                                        <div className="fw-semibold">{facility.name}</div>
+                                        {facility.description && (
+                                          <div className="small text-muted mt-1">{facility.description}</div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Doctors Tab */}
+                  <div className="tab-pane fade" id="doctors-tab">
+                          <div className="col-12">
+                            <div className="small text-muted">Description</div>
+                            <div className="fw-semibold">{selectedUser.description || 'No description available'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Images & Media Section */}
+                  {selectedUser.images && (
+                    <div className="col-12">
+                      <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                        🖼️ Images & Media
+                      </h6>
+                      
+                      {/* Logo */}
+                      {selectedUser.images.logo && (
+                        <div className="mb-3">
+                          <label className="small text-muted fw-semibold mb-2 d-block">Logo</label>
+                          <div className="card border">
+                            <div className="card-body p-2">
+                              <img 
+                                src={getImageUrl(selectedUser.images.logo)} 
+                                alt="Logo" 
+                                className="img-thumbnail"
+                                style={{ maxHeight: '150px', objectFit: 'contain' }}
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                  e.target.nextSibling.style.display = 'block';
+                                }}
+                              />
+                              <div style={{ display: 'none' }} className="text-muted small">Image not available</div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Banner */}
+                      <div className="mb-3">
+                        <label className="small text-muted fw-semibold mb-2 d-block">Banner</label>
+                        {selectedUser.images?.banner ? (
+                          <div className="card border">
+                            <div className="card-body p-2">
+                              <img 
+                                src={getImageUrl(selectedUser.images.banner)} 
+                                alt="Banner" 
+                                className="img-fluid rounded"
+                                style={{ maxHeight: '300px', width: '100%', objectFit: 'cover' }}
+                                onError={(e) => {
+                                  e.target.style.display = 'none';
+                                  e.target.nextSibling.style.display = 'block';
+                                }}
+                              />
+                              <div style={{ display: 'none' }} className="text-muted small">Image not available</div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-muted text-center py-4 bg-light rounded border">
+                            No banner image uploaded
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Gallery */}
+                      <div className="mb-3">
+                        <label className="small text-muted fw-semibold mb-2 d-block">
+                          Gallery ({selectedUser.images?.gallery?.length || 0} images)
+                        </label>
+                        {selectedUser.images?.gallery?.length > 0 ? (
+                          <div className="row g-2">
+                            {selectedUser.images.gallery.map((img, idx) => (
+                              <div key={idx} className="col-6 col-md-4 col-lg-3">
+                                <div className="card border">
+                                  <div className="card-body p-2">
+                                    <img 
+                                      src={getImageUrl(img.url)} 
+                                      alt={img.caption || `Gallery ${idx + 1}`} 
+                                      className="img-fluid rounded"
+                                      style={{ height: '150px', width: '100%', objectFit: 'cover', cursor: 'pointer' }}
+                                      onClick={() => window.open(getImageUrl(img.url), '_blank')}
+                                      onError={(e) => {
+                                        e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="100" height="100"%3E%3Crect fill="%23ddd" width="100" height="100"/%3E%3Ctext fill="%23999" x="50%" y="50%" text-anchor="middle" dy=".3em"%3ENo Image%3C/text%3E%3C/svg%3E';
+                                      }}
+                                    />
+                                    {img.caption && (
+                                      <div className="small text-muted mt-1 text-truncate">{img.caption}</div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-muted text-center py-4 bg-light rounded border">
+                            No gallery images uploaded
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Certificates */}
+                      {selectedUser.images.certificates && selectedUser.images.certificates.length > 0 && (
+                        <div className="mb-3">
+                          <label className="small text-muted fw-semibold mb-2 d-block">
+                            📜 Certificates ({selectedUser.images.certificates.length})
+                          </label>
+                          <div className="row g-2">
+                            {selectedUser.images.certificates.map((cert, idx) => (
+                              <div key={idx} className="col-12 col-md-6">
+                                <div className="card border">
+                                  <div className="card-body p-2 d-flex align-items-center gap-2">
+                                    <img 
+                                      src={getImageUrl(cert.url)} 
+                                      alt={cert.name || `Certificate ${idx + 1}`} 
+                                      className="img-thumbnail"
+                                      style={{ height: '60px', width: '60px', objectFit: 'cover', cursor: 'pointer' }}
+                                      onClick={() => window.open(getImageUrl(cert.url), '_blank')}
+                                      onError={(e) => {
+                                        e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="60" height="60"%3E%3Crect fill="%23ddd" width="60" height="60"/%3E%3Ctext fill="%23999" x="50%" y="50%" text-anchor="middle" dy=".3em" font-size="10"%3EPDF%3C/text%3E%3C/svg%3E';
+                                      }}
+                                    />
+                                    <div className="flex-grow-1">
+                                      <div className="small fw-semibold">{cert.name || `Certificate ${idx + 1}`}</div>
+                                      <div className="small text-muted">
+                                        {cert.uploadedAt && format(new Date(cert.uploadedAt), 'MMM dd, yyyy')}
+                                      </div>
+                                    </div>
+                                    <button 
+                                      className="btn btn-sm btn-outline-primary"
+                                      onClick={() => window.open(getImageUrl(cert.url), '_blank')}
+                                    >
+                                      <FiEye size={14} />
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {!selectedUser.images.logo && !selectedUser.images.banner && 
+                       (!selectedUser.images.gallery || selectedUser.images.gallery.length === 0) &&
+                       (!selectedUser.images.certificates || selectedUser.images.certificates.length === 0) && (
+                        <div className="text-muted text-center py-3">
+                          No images available
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Address Information */}
+                  <div className="col-12">
+                    <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                      <FiMapPin size={18} />
+                      Address & Location
+                    </h6>
+                    <div className="card bg-light border-0 shadow-sm">
+                      <div className="card-body">
+                        <div className="row g-3">
+                          <div className="col-md-12">
+                            <div className="small text-muted">Street Address</div>
+                            <div className="fw-semibold">{selectedUser.address?.street || 'N/A'}</div>
+                          </div>
+                          <div className="col-md-6">
+                            <div className="small text-muted">City</div>
+                            <div className="fw-semibold">{selectedUser.address?.city || 'N/A'}</div>
+                          </div>
+                          <div className="col-md-6">
+                            <div className="small text-muted">State</div>
+                            <div className="fw-semibold">{selectedUser.address?.state || 'N/A'}</div>
+                          </div>
+                          <div className="col-md-6">
+                            <div className="small text-muted">Pincode</div>
+                            <div className="fw-semibold">{selectedUser.address?.pincode || 'N/A'}</div>
+                          </div>
+                          <div className="col-md-6">
+                            <div className="small text-muted">Landmark</div>
+                            <div className="fw-semibold">{selectedUser.address?.landmark || 'N/A'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+
+
+                  {/* Hospital Specific Details */}
+                  {selectedUser.role === 'hospital' && (
+                    <>
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiActivity size={18} />
+                          Hospital Details
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            <div className="row g-3">
+                              <div className="col-md-6">
+                                <div className="small text-muted">Registration Number</div>
+                                <div className="fw-semibold">{selectedUser.hospitalDetails?.registrationNumber || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Established Year</div>
+                                <div className="fw-semibold">{selectedUser.hospitalDetails?.establishedYear || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Total Beds</div>
+                                <div className="fw-semibold">{selectedUser.hospitalDetails?.totalBeds || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">ICU Beds</div>
+                                <div className="fw-semibold">{selectedUser.hospitalDetails?.icuBeds || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Emergency Services</div>
+                                <div>
+                                  {selectedUser.hospitalDetails?.emergencyServices ? (
+                                    <span className="badge bg-success">Available</span>
+                                  ) : (
+                                    <span className="badge bg-secondary">Not Available</span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Ambulance Service</div>
+                                <div>
+                                  {selectedUser.hospitalDetails?.ambulanceService ? (
+                                    <span className="badge bg-success">Available - {selectedUser.hospitalDetails.ambulanceNumber || 'N/A'}</span>
+                                  ) : (
+                                    <span className="badge bg-secondary">Not Available</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Specializations */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiAward size={18} />
+                          Specializations
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.hospitalDetails?.specializations?.length > 0 ? (
+                              <div className="d-flex flex-wrap gap-2">
+                                {selectedUser.hospitalDetails.specializations.map((specialty, idx) => (
+                                  <span key={idx} className="badge bg-primary px-3 py-2">
+                                    {typeof specialty === 'object' ? (
+                                      specialty.name || specialty.title || specialty.label || specialty.$oid
+                                    ) : (
+                                      specialty
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No specializations added yet
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Specialties */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiAward size={18} />
+                          Specialties
+                        </h6>
+                        {selectedUser.hospitalDetails?.specialties?.length > 0 ? (
+                          <div className="d-flex flex-wrap gap-2">
+                            {selectedUser.hospitalDetails.specialties.map((specialty, idx) => (
+                              <span key={idx} className="badge bg-primary px-3 py-2">
+                                {specialty.name}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-muted text-center py-3 bg-light rounded">
+                            No specialties added yet
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Service Discounts */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiPercent size={18} />
+                          Service Discounts
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.serviceDiscounts && selectedUser.serviceDiscounts.length > 0 ? (
+                              <div className="row g-3">
+                                {selectedUser.serviceDiscounts.map((discount, idx) => (
+                                  <div key={idx} className="col-md-6">
+                                    <div className="card border">
+                                      <div className="card-body">
+                                        <h6 className="fw-bold mb-2">{discount.serviceName || 'Service Discount'}</h6>
+                                        <div className="small mb-1">
+                                          <strong>Discount Percentage:</strong> {discount.discountPercentage || 'N/A'}%
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Description:</strong> {discount.description || 'N/A'}
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Created:</strong> {discount.createdAt ? (() => {
+  try {
+    const dateValue = discount.createdAt;
+    const dateObj = dateValue && dateValue.$date ? new Date(dateValue.$date) : new Date(dateValue);
+    return isNaN(dateObj.getTime()) ? 'Invalid Date' : format(dateObj, 'MMM dd, yyyy');
+  } catch (error) {
+    console.error('Date parsing error:', error);
+    return 'Invalid Date';
+  }
+})() : 'N/A'}
+                                        </div>
+                                        <div className="small">
+                                          <strong>Status:</strong> 
+                                          <span className={`badge ${discount.isActive ? 'bg-success' : 'bg-secondary'} ms-1`}>
+                                            {discount.isActive ? 'Active' : 'Inactive'}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No service discounts available
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Doctors */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiUsers size={18} />
+                          Doctors ({selectedUser.hospitalDetails?.doctors?.length || 0})
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.hospitalDetails?.doctors?.length > 0 ? (
+                              <div className="row g-3">
+                                {selectedUser.hospitalDetails.doctors.map((doctor, idx) => (
+                                  <div key={idx} className="col-md-6">
+                                    <div className="card border">
+                                      <div className="card-body">
+                                        <div className="d-flex align-items-center gap-2 mb-2">
+                                          {doctor.photo ? (
+                                            <img 
+                                              src={getImageUrl(doctor.photo)} 
+                                              alt={doctor.name}
+                                              className="rounded-circle"
+                                              style={{ width: '40px', height: '40px', objectFit: 'cover' }}
+                                              onError={(e) => {
+                                                e.target.style.display = 'none';
+                                                e.target.nextSibling.style.display = 'block';
+                                              }}
+                                            />
+                                          ) : null}
+                                          <div style={{ display: 'none', width: '40px', height: '40px' }} className="rounded-circle bg-primary d-flex align-items-center justify-content-center">
+                                            <span className="text-white fw-bold">
+                                              {doctor.name?.charAt(0)?.toUpperCase() || 'D'}
+                                            </span>
+                                          </div>
+                                          <div>
+                                            <h6 className="fw-bold mb-0">{doctor.name}</h6>
+                                            <div className="small text-muted">
+                                              {getSpecializationName(
+                                                doctor.specialization,
+                                                selectedUser.role === 'hospital' 
+                                                  ? selectedUser.hospitalDetails?.specializations 
+                                                  : selectedUser.clinicDetails?.specialities
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Degrees:</strong> {doctor.degrees?.join(', ') || 'N/A'}
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Experience:</strong> {doctor.experience || 0} years
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Consultation Fee:</strong> ₹{doctor.consultationFee || 0}
+                                        </div>
+                                        <div className="small">
+                                          <strong>Status:</strong> 
+                                          <span className={`badge ${doctor.isActive !== false ? 'bg-success' : 'bg-secondary'} ms-1`}>
+                                            {doctor.isActive !== false ? 'Active' : 'Inactive'}
+                                          </span>
+                                        </div>
+                                        
+                                        {/* Doctor Service Discounts */}
+                                        {doctor.serviceDiscounts && doctor.serviceDiscounts.length > 0 && (
+                                          <div className="mt-2 pt-2 border-top">
+                                            <div className="small fw-semibold text-primary mb-1">Service Discounts:</div>
+                                            <div className="d-flex flex-wrap gap-1">
+                                              {doctor.serviceDiscounts.map((discount, discIdx) => (
+                                                <span key={discIdx} className="badge bg-info small">
+                                                  {discount.serviceName}: {discount.discountPercentage}%
+                                                </span>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No doctors added yet
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Hospital Facilities */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiCheckCircle size={18} />
+                          Facilities & Services
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.hospitalDetails?.facilities && selectedUser.hospitalDetails.facilities.length > 0 ? (
+                              <div className="row g-2">
+                                {selectedUser.hospitalDetails.facilities.map((facility, idx) => (
+                                  <div key={idx} className="col-md-6">
+                                    <div className="card border">
+                                      <div className="card-body p-2">
+                                        <div className="d-flex align-items-center gap-2">
+                                          <FiCheckCircle size={16} className="text-success" />
+                                          <div>
+                                            <div className="small fw-semibold">{facility.name}</div>
+                                            {facility.description && (
+                                              <div className="small text-muted">{facility.description}</div>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No facilities added yet
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+
+
+
+                    </>
+                  )}
+
+                  {/* Clinic Specific Details */}
+                  {selectedUser.role === 'clinic' && (
+                    <>
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiBriefcase size={18} />
+                          Clinic Details
+                        </h6>
+                        <div className="card bg-light border-0">
+                          <div className="card-body">
+                            <div className="row g-3">
+                              <div className="col-md-6">
+                                <div className="small text-muted">Clinic Type</div>
+                                <div className="fw-semibold">{selectedUser.clinicDetails?.clinicType || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Registration Number</div>
+                                <div className="fw-semibold">{selectedUser.clinicDetails?.registrationNumber || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Established Year</div>
+                                <div className="fw-semibold">{selectedUser.clinicDetails?.establishedYear || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Home Visit</div>
+                                <div>
+                                  {selectedUser.clinicDetails?.homeVisitAvailable ? (
+                                    <span className="badge bg-success">Available - ₹{selectedUser.clinicDetails.homeVisitCharges}</span>
+                                  ) : (
+                                    <span className="badge bg-secondary">Not Available</span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Online Consultation</div>
+                                <div>
+                                  {selectedUser.clinicDetails?.onlineConsultation ? (
+                                    <span className="badge bg-success">Available - ₹{selectedUser.clinicDetails.onlineConsultationFee}</span>
+                                  ) : (
+                                    <span className="badge bg-secondary">Not Available</span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Clinic Doctors */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiUsers size={18} />
+                          Doctors ({selectedUser.clinicDetails?.doctors?.length || 0})
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.clinicDetails?.doctors?.length > 0 ? (
+                              <div className="row g-3">
+                                {selectedUser.clinicDetails.doctors.map((doctor, idx) => (
+                                  <div key={idx} className="col-md-6">
+                                    <div className="card border">
+                                      <div className="card-body">
+                                        <div className="d-flex align-items-center gap-2 mb-2">
+                                          {doctor.photo ? (
+                                            <img 
+                                              src={getImageUrl(doctor.photo)} 
+                                              alt={doctor.name}
+                                              className="rounded-circle"
+                                              style={{ width: '40px', height: '40px', objectFit: 'cover' }}
+                                              onError={(e) => {
+                                                e.target.style.display = 'none';
+                                                e.target.nextSibling.style.display = 'block';
+                                              }}
+                                            />
+                                          ) : null}
+                                          <div style={{ display: 'none', width: '40px', height: '40px' }} className="rounded-circle bg-primary d-flex align-items-center justify-content-center">
+                                            <span className="text-white fw-bold">
+                                              {doctor.name?.charAt(0)?.toUpperCase() || 'D'}
+                                            </span>
+                                          </div>
+                                          <div>
+                                            <h6 className="fw-bold mb-0">{doctor.name}</h6>
+                                            <div className="small text-muted">
+                                              {getSpecializationName(
+                                                doctor.specialization,
+                                                selectedUser.role === 'hospital' 
+                                                  ? selectedUser.hospitalDetails?.specializations 
+                                                  : selectedUser.clinicDetails?.specialities
+                                              )}
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Degrees:</strong> {doctor.degrees?.join(', ') || 'N/A'}
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Experience:</strong> {doctor.experience || 0} years
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Consultation Fee:</strong> ₹{doctor.consultationFee || 0}
+                                        </div>
+                                        <div className="small">
+                                          <strong>Status:</strong> 
+                                          <span className={`badge ${doctor.isActive !== false ? 'bg-success' : 'bg-secondary'} ms-1`}>
+                                            {doctor.isActive !== false ? 'Active' : 'Inactive'}
+                                          </span>
+                                        </div>
+                                        
+                                        {/* Doctor Service Discounts */}
+                                        {doctor.serviceDiscounts && doctor.serviceDiscounts.length > 0 && (
+                                          <div className="mt-2 pt-2 border-top">
+                                            <div className="small fw-semibold text-primary mb-1">Service Discounts:</div>
+                                            <div className="d-flex flex-wrap gap-1">
+                                              {doctor.serviceDiscounts.map((discount, discIdx) => (
+                                                <span key={discIdx} className="badge bg-info small">
+                                                  {discount.serviceName}: {discount.discountPercentage}%
+                                                </span>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No doctors added yet
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Specializations */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiAward size={18} />
+                          Specializations
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.clinicDetails?.specialities?.length > 0 ? (
+                              <div className="d-flex flex-wrap gap-2">
+                                {selectedUser.clinicDetails.specialities.map((specialty, idx) => (
+                                  <span key={idx} className="badge bg-primary px-3 py-2">
+                                    {typeof specialty === 'object' ? (
+                                      specialty.name || specialty.title || specialty.label || specialty
+                                    ) : (
+                                      specialty
+                                    )}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No specializations added yet
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Service Discounts */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiPercent size={18} />
+                          Service Discounts
+                        </h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.serviceDiscounts && selectedUser.serviceDiscounts.length > 0 ? (
+                              <div className="row g-3">
+                                {selectedUser.serviceDiscounts.map((discount, idx) => (
+                                  <div key={idx} className="col-md-6">
+                                    <div className="card border">
+                                      <div className="card-body">
+                                        <h6 className="fw-bold mb-2">{discount.serviceName || 'Service Discount'}</h6>
+                                        <div className="small mb-1">
+                                          <strong>Discount Percentage:</strong> {discount.discountPercentage || 'N/A'}%
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Description:</strong> {discount.description || 'N/A'}
+                                        </div>
+                                        <div className="small mb-1">
+                                          <strong>Created:</strong> {discount.createdAt ? (() => {
+  try {
+    const dateValue = discount.createdAt;
+    const dateObj = dateValue && dateValue.$date ? new Date(dateValue.$date) : new Date(dateValue);
+    return isNaN(dateObj.getTime()) ? 'Invalid Date' : format(dateObj, 'MMM dd, yyyy');
+  } catch (error) {
+    console.error('Date parsing error:', error);
+    return 'Invalid Date';
+  }
+})() : 'N/A'}
+                                        </div>
+                                        <div className="small">
+                                          <strong>Status:</strong> 
+                                          <span className={`badge ${discount.isActive ? 'bg-success' : 'bg-secondary'} ms-1`}>
+                                            {discount.isActive ? 'Active' : 'Inactive'}
+                                          </span>
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No service discounts available
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Services */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3">Services Offered</h6>
+                        <div className="card bg-light border-0 shadow-sm">
+                          <div className="card-body">
+                            {selectedUser.clinicDetails?.services?.length > 0 ? (
+                              <div className="row g-3">
+                                {selectedUser.clinicDetails.services.map((service, idx) => (
+                                  <div key={idx} className="col-md-6">
+                                    <div className="card border">
+                                      <div className="card-body">
+                                        <div className="fw-semibold">{service.name}</div>
+                                        <div className="small text-muted">{service.description}</div>
+                                        <div className="text-success fw-bold mt-2">₹{service.price}</div>
+                                      </div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted text-center py-3 bg-light rounded">
+                                No services added yet
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Clinic Facilities */}
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3">Facilities</h6>
+                        {selectedUser.clinicDetails?.facilities?.length > 0 ? (
+                          <div className="d-flex flex-wrap gap-2">
+                            {selectedUser.clinicDetails.facilities.map((facility, idx) => (
+                              <span key={idx} className="badge bg-secondary px-3 py-2">{facility}</span>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-muted text-center py-3 bg-light rounded">
+                            No facilities added yet
+                          </div>
+                        )}
+                      </div>
+
+
+                    </>
+                  )}
+
+                  {/* Medical Store Specific Details */}
+                  {selectedUser.role === 'medical' && (
+                    <>
+                      <div className="col-12">
+                        <h6 className="fw-bold mb-3 d-flex align-items-center gap-2">
+                          <FiShoppingBag size={18} />
+                          Medical Store Details
+                        </h6>
+                        <div className="card bg-light border-0">
+                          <div className="card-body">
+                            <div className="row g-3">
+                              <div className="col-md-6">
+                                <div className="small text-muted">License Number</div>
+                                <div className="fw-semibold">{selectedUser.medicalDetails.licenseNumber || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Drug License</div>
+                                <div className="fw-semibold">{selectedUser.medicalDetails.drugLicenseNumber || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">GST Number</div>
+                                <div className="fw-semibold">{selectedUser.medicalDetails.gstNumber || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Store Type</div>
+                                <div className="fw-semibold">{selectedUser.medicalDetails.storeType || 'N/A'}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Delivery Available</div>
+                                <div>
+                                  {selectedUser.medicalDetails.deliveryAvailable ? (
+                                    <span className="badge bg-success">
+                                      Yes - {selectedUser.medicalDetails.deliveryRadius} km
+                                    </span>
+                                  ) : (
+                                    <span className="badge bg-secondary">No</span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Delivery Charges</div>
+                                <div className="fw-semibold">₹{selectedUser.medicalDetails.deliveryCharges || 0}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Free Delivery Above</div>
+                                <div className="fw-semibold">₹{selectedUser.medicalDetails.freeDeliveryAbove || 0}</div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Generic Medicines</div>
+                                <div>
+                                  {selectedUser.medicalDetails.genericMedicinesAvailable ? (
+                                    <span className="badge bg-success">Available</span>
+                                  ) : (
+                                    <span className="badge bg-secondary">Not Available</span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="col-md-6">
+                                <div className="small text-muted">Discount</div>
+                                <div className="fw-bold text-success">{selectedUser.medicalDetails.discountPercentage || 0}%</div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Pharmacist */}
+                      {selectedUser.medicalDetails.pharmacist && (
+                        <div className="col-12">
+                          <h6 className="fw-bold mb-3">Pharmacist Details</h6>
+                          <div className="card bg-light border-0">
+                            <div className="card-body">
+                              <div className="row g-3">
+                                <div className="col-md-6">
+                                  <div className="small text-muted">Name</div>
+                                  <div className="fw-semibold">{selectedUser.medicalDetails.pharmacist.name || 'N/A'}</div>
+                                </div>
+                                <div className="col-md-6">
+                                  <div className="small text-muted">Registration Number</div>
+                                  <div className="fw-semibold">{selectedUser.medicalDetails.pharmacist.registrationNumber || 'N/A'}</div>
+                                </div>
+                                <div className="col-md-12">
+                                  <div className="small text-muted">Degrees</div>
+                                  <div className="fw-semibold">{selectedUser.medicalDetails.pharmacist.degrees?.join(', ') || 'N/A'}</div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Users;

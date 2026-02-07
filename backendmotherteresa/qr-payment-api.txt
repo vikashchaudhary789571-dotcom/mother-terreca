@@ -1,0 +1,556 @@
+╔════════════════════════════════════════════════════════════════════╗
+║          HOSPITAL QR PAYMENT API - SUBSCRIPTION WALLET             ║
+║         User apne coins se hospital ko payment kar sakta hai       ║
+╚════════════════════════════════════════════════════════════════════╝
+
+BASE URLs:
+  - QR Generate: https://nk4.soarasf.com/api/users
+  - QR Payment: https://nk4.soarasf.com/api/wallet
+
+═══════════════════════════════════════════════════════════════════════
+
+🏥 0. GENERATE QR CODE (Hospital/Clinic Dashboard)
+═══════════════════════════════════════════════════════════════════════
+POST /api/users/generate-payment-qr
+
+Headers:
+  Authorization: Bearer {HOSPITAL_USER_TOKEN}
+  Content-Type: application/json
+
+Body (Fixed Amount):
+{
+  "amount": 100,
+  "purpose": "Consultation Fee",
+  "expiryHours": 24,
+  "maxUsage": 10
+}
+
+Body (Dynamic Amount - user apni marzi se amount dalega):
+{
+  "purpose": "Lab Test Payment",
+  "expiryHours": 48
+}
+
+Body (Unlimited - no expiry, no usage limit):
+{
+  "amount": 500,
+  "purpose": "General Payment"
+}
+
+Response:
+{
+  "success": true,
+  "data": {
+    "paymentRequest": {
+      "requestId": "PAY1767875456789XYZABC",
+      "receiverName": "Apollo Hospital",
+      "receiverRole": "hospital",
+      "amount": 100,
+      "purpose": "Consultation Fee",
+      "expiresAt": "2026-01-09T12:30:00.000Z",
+      "maxUsage": 10
+    },
+    "qrCodeImage": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAA...",
+    "qrData": {
+      "requestId": "PAY1767875456789XYZABC",
+      "receiverId": "hospital_id_here",
+      "receiverName": "Apollo Hospital",
+      "receiverRole": "hospital",
+      "amount": 100,
+      "purpose": "Consultation Fee",
+      "expiresAt": "2026-01-09T12:30:00.000Z"
+    }
+  },
+  "message": "QR code generated successfully"
+}
+
+Note:
+- qrCodeImage ko directly <img> tag me use kar sakte ho
+- QR ko print kar sakte ho ya screen pe show kar sakte ho
+- expiryHours: null = never expires
+- maxUsage: null = unlimited usage
+- amount: null = user will enter amount while paying
+
+═══════════════════════════════════════════════════════════════════════
+
+📌 1. VALIDATE QR CODE (Scan karne ke baad check karo)
+═══════════════════════════════════════════════════════════════════════
+POST /validate-qr-payment
+
+Headers:
+  Authorization: Bearer {APP_USER_TOKEN}
+  Content-Type: application/json
+
+Body:
+{
+  "qrData": "{\"requestId\":\"QR123456\",\"receiverId\":\"hospital_id_here\"}"
+}
+
+Response (Success):
+{
+  "success": true,
+  "message": "Payment request is valid",
+  "data": {
+    "requestId": "QR123456",
+    "receiver": {
+      "name": "Apollo Hospital",
+      "email": "apollo@hospital.com",
+      "role": "hospital"
+    },
+    "amount": 100,
+    "purpose": "Consultation Fee",
+    "status": "active",
+    "isValid": true,
+    "expiresAt": "2026-01-09T10:30:00.000Z"
+  }
+}
+
+Response (Error - Expired):
+{
+  "success": false,
+  "message": "Payment request is expired"
+}
+
+Response (Error - Invalid QR):
+{
+  "success": false,
+  "message": "Invalid QR code format"
+}
+
+
+═══════════════════════════════════════════════════════════════════════
+
+💰 2. PAY VIA QR CODE (Actual payment karo)
+═══════════════════════════════════════════════════════════════════════
+POST /qr-payment
+
+Headers:
+  Authorization: Bearer {APP_USER_TOKEN}
+  Content-Type: application/json
+
+Body (Fixed Amount QR):
+{
+  "qrData": "{\"requestId\":\"QR123456\",\"receiverId\":\"hospital_id_here\"}",
+  "note": "Consultation payment"
+}
+
+Body (Custom Amount QR - jab hospital variable amount le raha ho):
+{
+  "qrData": "{\"requestId\":\"QR123456\",\"receiverId\":\"hospital_id_here\"}",
+  "amount": 500,
+  "note": "Lab test payment"
+}
+
+Response (Success):
+{
+  "success": true,
+  "message": "Successfully paid 100 coins to Apollo Hospital",
+  "data": {
+    "transactionId": "QR-1767875123456-A8F3X9K2L",
+    "amount": 100,
+    "receiver": {
+      "name": "Apollo Hospital",
+      "email": "apollo@hospital.com",
+      "role": "hospital"
+    },
+    "purpose": "Consultation Fee",
+    "yourBalance": 900,
+    "timestamp": "2026-01-08T12:30:45.123Z"
+  }
+}
+
+Response (Error - Insufficient Balance):
+{
+  "success": false,
+  "message": "Insufficient coins. You have 50 coins"
+}
+
+Response (Error - QR Expired):
+{
+  "success": false,
+  "message": "Payment request is expired"
+}
+
+Response (Error - No Wallet):
+{
+  "success": false,
+  "message": "Subscription wallet not found. Please purchase a subscription first."
+}
+
+
+═══════════════════════════════════════════════════════════════════════
+
+💳 3. PAY VIA EMAIL/ID (Direct Payment - Bina QR ke)
+═══════════════════════════════════════════════════════════════════════
+POST /transfer-coins
+
+Headers:
+  Authorization: Bearer {APP_USER_TOKEN}
+  Content-Type: application/json
+
+Body:
+{
+  "receiverEmail": "apollo@hospital.com",
+  "amount": 100,
+  "note": "Consultation payment"
+}
+
+Response (Success):
+{
+  "success": true,
+  "message": "Successfully transferred 100 coins to Apollo Hospital",
+  "data": {
+    "transactionId": "CT-1767875123456-X9K2LAB3C",
+    "amount": 100,
+    "receiver": {
+      "name": "Apollo Hospital",
+      "email": "apollo@hospital.com"
+    },
+    "yourBalance": 900,
+    "timestamp": "2026-01-08T12:30:45.123Z"
+  }
+}
+
+Response (Error - Insufficient Balance):
+{
+  "success": false,
+  "message": "Insufficient coins. You have 50 coins available"
+}
+
+Response (Error - Receiver Not Found):
+{
+  "success": false,
+  "message": "Receiver not found with this email"
+}
+
+Response (Error - Self Transfer):
+{
+  "success": false,
+  "message": "You cannot transfer coins to yourself"
+}
+
+Response (Error - Invalid Amount):
+{
+  "success": false,
+  "message": "Transfer amount must be at least 1 coin"
+}
+
+
+═══════════════════════════════════════════════════════════════════════
+
+📜 4. MY PAYMENT HISTORY (All Transfers - Sent + Received)
+═══════════════════════════════════════════════════════════════════════
+GET /my-transfers?page=1&limit=20
+
+Headers:
+  Authorization: Bearer {APP_USER_TOKEN}
+
+Query Parameters:
+  - page: Page number (default: 1)
+  - limit: Items per page (default: 20)
+
+Response:
+{
+  "success": true,
+  "count": 3,
+  "total": 3,
+  "page": 1,
+  "pages": 1,
+  "data": [
+    {
+      "_id": "695fa21171ada0710bf5d2cb",
+      "sender": {
+        "_id": "694bb2bf7987cc343c089fed",
+        "name": "John Doe",
+        "email": "john@example.com"
+      },
+      "receiver": {
+        "_id": "694b950498cdf1c0d83e49ce",
+        "name": "City General Hospital",
+        "email": "cityhospital@example.com"
+      },
+      "amount": 25,
+      "note": "Test payment via email",
+      "status": "completed",
+      "transactionId": "CT-1767875089101-L2EVBF1QO",
+      "senderBalanceBefore": 700,
+      "senderBalanceAfter": 675,
+      "receiverBalanceBefore": 4,
+      "receiverBalanceAfter": 29,
+      "createdAt": "2026-01-08T12:24:49.102Z",
+      "type": "sent"
+    },
+    {
+      "_id": "695e3749362f5440455aa486",
+      "sender": {
+        "name": "Dr. Sharma",
+        "email": "sharma@hospital.com"
+      },
+      "receiver": {
+        "name": "John Doe",
+        "email": "john@example.com"
+      },
+      "amount": 50,
+      "note": "Refund for cancelled appointment",
+      "transactionId": "CT-1767782217422-SBBPQE8YM",
+      "createdAt": "2026-01-07T10:36:57.423Z",
+      "type": "received"
+    }
+  ]
+}
+
+
+═══════════════════════════════════════════════════════════════════════
+
+📊 5. HOSPITAL PAYMENT HISTORY (Only Hospital Payments)
+═══════════════════════════════════════════════════════════════════════
+GET /hospital-payments?page=1&limit=20
+
+Headers:
+  Authorization: Bearer {APP_USER_TOKEN}
+
+Query Parameters:
+  - page: Page number (default: 1)
+  - limit: Items per page (default: 20)
+
+Response:
+{
+  "success": true,
+  "count": 5,
+  "total": 15,
+  "totalSpent": 450,
+  "page": 1,
+  "pages": 1,
+  "data": [
+    {
+      "type": "debit",
+      "amount": 100,
+      "currency": "coins",
+      "source": "service_used",
+      "description": "Paid to Apollo Hospital - Consultation",
+      "referenceId": "QR-1767875123456-A8F3X9K2L",
+      "balanceAfter": 900,
+      "date": "2026-01-08T12:30:45.123Z"
+    },
+    {
+      "type": "debit",
+      "amount": 50,
+      "currency": "coins",
+      "source": "service_used",
+      "description": "Paid to City Hospital - Lab Test",
+      "referenceId": "CT-1767875000000-X9K2L",
+      "balanceAfter": 850,
+      "date": "2026-01-08T10:15:30.000Z"
+    }
+  ]
+}
+
+
+═══════════════════════════════════════════════════════════════════════
+
+📋 FLOW EXPLANATION
+═══════════════════════════════════════════════════════════════════════
+
+METHOD 1: QR CODE PAYMENT (Recommended for in-person)
+------------------------------------------------------
+1. Hospital QR Code Generate Karo
+   - Hospital ne QR code generate kiya hoga apne dashboard se
+   - QR me hospital ki receiverId aur requestId hoga
+
+2. User QR Scan Karo
+   - App se QR scan karo
+   - QR data automatically extract ho jayega
+
+3. Validate Karo (Optional but recommended)
+   - Check karo QR expired to nahi
+   - Kitna amount pay karna hai
+   - Kis hospital ko pay ho raha hai
+
+4. Payment Karo
+   - User ke SUBSCRIPTION WALLET se coins deduct honge
+   - Hospital ke wallet me coins credit honge
+   - Transaction ID milega confirmation ke liye
+
+5. Transaction Complete
+   - User ka balance update ho jayega
+   - Hospital ko notification jayegi
+   - Receipt mil jayegi
+
+
+METHOD 2: DIRECT PAYMENT (Email/ID se - No QR needed)
+------------------------------------------------------
+1. Hospital Ki Email Pata Karo
+   - Hospital ki registered email chahiye
+   - Example: "apollo@hospital.com"
+
+2. Amount Aur Note Enter Karo
+   - Kitne coins transfer karne hain
+   - Payment ka reason (optional)
+
+3. Transfer Button Click Karo
+   - API call hoga
+   - Instant transfer ho jayega
+
+4. Transaction Complete
+   - User ka balance deduct hoga
+   - Hospital ko coins credit honge
+   - Transaction ID milega
+
+Note: Direct payment me QR scan ki zarurat nahi, bas email chahiye!
+
+═══════════════════════════════════════════════════════════════════════
+
+💡 KEY POINTS
+═══════════════════════════════════════════════════════════════════════
+
+✅ User ke SUBSCRIPTION WALLET (coins) se payment hoga
+❌ REFERRAL WALLET se payment NAHI hoga
+
+✅ Hospital/Clinic apne OLD WALLET me receive karenge
+✅ QR code expire ho sakta hai (validity check karo)
+✅ Fixed amount ya Custom amount dono support karta hai
+✅ Transaction ID unique hoga har payment ka
+
+BALANCE CHECK:
+- User ko pehle subscription wallet me coins hone chahiye
+- Agar coins nahi to error aayega: "Insufficient coins"
+
+═══════════════════════════════════════════════════════════════════════
+
+🧪 TESTING EXAMPLE (Complete Flow)
+═══════════════════════════════════════════════════════════════════════
+
+# STEP 0: Hospital generates QR code
+curl -X POST https://nk4.soarasf.com/api/users/generate-payment-qr \
+  -H "Authorization: Bearer HOSPITAL_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 100,
+    "purpose": "Consultation Fee",
+    "expiryHours": 24
+  }'
+
+# Response me qrCodeImage milega (Base64)
+# qrData me requestId aur receiverId milega
+
+# Step 1: Check your coin balance first
+curl -X GET https://nk4.soarasf.com/api/subscriptions/wallet/balance \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Step 2: Validate QR (if you have QR data)
+curl -X POST https://nk4.soarasf.com/api/wallet/validate-qr-payment \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "qrData": "{\"requestId\":\"QR123456\",\"receiverId\":\"hospital_id\"}"
+  }'
+
+# Step 3: Make payment
+curl -X POST https://nk4.soarasf.com/api/wallet/qr-payment \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "qrData": "{\"requestId\":\"QR123456\",\"receiverId\":\"hospital_id\"}",
+    "note": "Consultation payment"
+  }'
+
+# Step 4: Direct Payment (No QR needed - Just email)
+curl -X POST https://nk4.soarasf.com/api/wallet/transfer-coins \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "receiverEmail": "apollo@hospital.com",
+    "amount": 100,
+    "note": "Consultation fee"
+  }'
+
+# Step 5: Check Payment History (All transfers)
+curl -X GET "https://nk4.soarasf.com/api/wallet/my-transfers?page=1&limit=10" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Step 6: Check Hospital Payments Only
+curl -X GET "https://nk4.soarasf.com/api/wallet/hospital-payments?page=1&limit=10" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+═══════════════════════════════════════════════════════════════════════
+
+📝 NOTES
+═══════════════════════════════════════════════════════════════════════
+
+1. Hospital QR generate kaise karega?
+   ✅ TESTED: POST /api/users/generate-payment-qr
+   - Hospital apne JWT token se login karega
+   - Amount, purpose, expiry time set karega
+   - Response me Base64 QR image milega
+   - QR image ko directly display/print kar sakta hai
+   
+   Example Response:
+   {
+     "qrCodeImage": "data:image/png;base64,iVBORw0KGgo...",
+     "qrData": {
+       "requestId": "PAY1767874757372OQRSIVPGX",
+       "receiverId": "694b950498cdf1c0d83e49ce",
+       "amount": 50,
+       "purpose": "Consultation Fee"
+     }
+   }
+
+2. User ko kitne coins chahiye?
+   - Subscription purchase karne pe user ko coins milte hain
+   - Jo plan khareedega, uske hisaab se coins milenge
+   - Example: ₹20,000 plan = 1000 coins (₹20 = 1 coin)
+   - Check balance: GET /api/subscriptions/wallet/balance
+
+3. Hospital ko payment kaise milegi?
+   - Hospital ke Wallet me coins credit honge
+   - Hospital coins ko cash me convert kar sakta hai
+   - Conversion rate admin set karega
+   - Check earnings: GET /api/wallet/hospital-payment-history
+
+4. Transaction history kaise dekhe?
+   - All Transfers (Sent + Received): GET /api/wallet/my-transfers
+   - Hospital Payments Only: GET /api/wallet/hospital-payments
+   - Pagination support: ?page=1&limit=20
+   - Response me complete details: sender, receiver, amount, timestamp, balance changes
+
+5. QR Code kya contain karega?
+   - requestId: Unique payment request ID
+   - receiverId: Hospital ki MongoDB ObjectId
+   - receiverName: Hospital ka naam
+   - amount: Payment amount (null = user will enter)
+   - purpose: Payment ka reason
+   - expiresAt: Expiry time (null = never expires)
+
+6. Payment History Features:
+   ✅ Sent/Received transfers with type indicator
+   ✅ Complete sender/receiver details
+   ✅ Balance before/after each transaction
+   ✅ Transaction ID for each payment
+   ✅ Pagination support (customizable page size)
+   ✅ Total count and pages info
+   ✅ Filter by hospital payments only
+   ✅ Sorted by newest first
+
+7. Security:
+   ✅ QR validate hoga payment se pehle
+   ✅ Expired QR reject ho jayega
+   ✅ Insufficient balance check hoga
+   ✅ Transaction ID unique hoga
+   ✅ Both wallets update honge atomically
+
+═══════════════════════════════════════════════════════════════════════
+
+✅ VERIFIED WORKING:
+- Hospital QR generation: ✅ Tested (City General Hospital)
+- Base64 image generation: ✅ Working
+- Direct payment via email: ✅ Tested (25 coins transferred)
+- Payment history: ✅ Tested (3 transactions found)
+- Transaction details: ✅ Complete audit trail
+  * Sender/Receiver names
+  * Amount transferred
+  * Balance before/after
+  * Transaction ID: CT-1767875089101-L2EVBF1QO
+  * Timestamp
+  * Type indicator (sent/received)
+
+READY FOR PRODUCTION! 🚀

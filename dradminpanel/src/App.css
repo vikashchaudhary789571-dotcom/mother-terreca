@@ -1,0 +1,138 @@
+/* Additional App-specific styles */
+
+/* Glass morphism effect */
+.glass-effect {
+  background: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Hover lift effect for cards */
+.hover-lift {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Loading skeleton */
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: loading 1.5s ease-in-out infinite;
+}
+
+@keyframes loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Spin animation for refresh icon */
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Hover background for list items */
+.hover-bg-light:hover {
+  background-color: #f8f9fa;
+}
+
+/* Custom transitions */
+.transition {
+  transition: all 0.2s ease-in-out;
+}
+
+/* Dashboard Container Responsive */
+.dashboard-container {
+  max-width: 100% !important;
+  overflow-x: hidden;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: 100% !important;
+}
+
+.dashboard-container .row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  --bs-gutter-x: 0 !important;
+}
+
+.dashboard-container .col-12,
+.dashboard-container .col-sm-6,
+.dashboard-container .col-md-6,
+.dashboard-container .col-lg-3,
+.dashboard-container .col-lg-4,
+.dashboard-container .col-lg-6 {
+  padding-left: 0.25rem !important;
+  padding-right: 0.25rem !important;
+}
+
+.dashboard-container .card {
+  margin-bottom: 0.5rem !important;
+}
+
+@media (max-width: 767px) {
+  .dashboard-container .card-body {
+    padding: 0.75rem !important;
+  }
+  
+  .dashboard-container h2 {
+    font-size: 1.1rem !important;
+  }
+  
+  .dashboard-container .row {
+    gap: 0.25rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991px) {
+  .dashboard-container .card-body {
+    padding: 1.25rem !important;
+  }
+}
+
+/* Fixed Header Offset */
+.main-header {
+  position: fixed;
+  top: 0;
+  z-index: 1020;
+  transition: all 0.3s ease;
+}
+
+main {
+  margin-top: 70px;
+}
+
+/* Modal z-index */
+.modal {
+  z-index: 1050 !important;
+}
+
+.modal-backdrop {
+  z-index: 1040 !important;
+}
+

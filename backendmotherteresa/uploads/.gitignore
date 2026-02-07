@@ -1,0 +1,16 @@
+# uploads folder - stores uploaded videos and thumbnails
+*.mp4
+*.mov
+*.avi
+*.wmv
+*.flv
+*.mkv
+*.webm
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+
+# Keep folder structure
+!.gitkeep

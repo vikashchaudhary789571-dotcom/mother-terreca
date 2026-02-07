@@ -1,0 +1,318 @@
+.privacy-viewer-container {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1.5rem;
+  background: #ffffff;
+  border-radius: 10px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e8ecef;
+}
+
+.privacy-viewer-header {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 1.25rem 1.5rem;
+  margin: -1.5rem -1.5rem 1.5rem -1.5rem;
+  border-radius: 10px 10px 0 0;
+  color: white;
+}
+
+.privacy-viewer-header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.5px;
+}
+
+.policy-description {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.95rem;
+  margin: 0;
+  font-weight: 400;
+}
+
+.policy-meta {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.policy-version,
+.policy-date {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  color: white;
+  font-weight: 500;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.policy-version {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.privacy-viewer-content {
+  line-height: 1.65;
+  color: #2d3748;
+  max-height: 65vh;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+}
+
+.privacy-viewer-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.privacy-viewer-content::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 10px;
+}
+
+.privacy-viewer-content::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+
+.privacy-viewer-content::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.policy-content-html {
+  font-size: 0.95rem;
+}
+
+.policy-content-html h2 {
+  font-size: 1.25rem;
+  color: #1e293b;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid #e2e8f0;
+  font-weight: 700;
+}
+
+.policy-content-html h3 {
+  font-size: 1.1rem;
+  color: #334155;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.policy-content-html p {
+  margin-bottom: 0.875rem;
+  color: #475569;
+}
+
+.policy-content-html ul,
+.policy-content-html ol {
+  margin-left: 1.25rem;
+  margin-bottom: 0.875rem;
+  padding-left: 0.5rem;
+}
+
+.policy-content-html li {
+  margin-bottom: 0.4rem;
+  color: #475569;
+}
+
+.policy-content-html strong {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.policy-content-html a {
+  color: #667eea;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.policy-content-html a:hover {
+  text-decoration: underline;
+  color: #764ba2;
+}
+
+.privacy-viewer-footer {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid #e0e0e0;
+  text-align: center;
+}
+
+.last-updated {
+  color: #7f8c8d;
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* Loading State */
+.privacy-viewer-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  color: #7f8c8d;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #3498db;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Error State */
+.privacy-viewer-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  text-align: center;
+  padding: 2rem;
+}
+
+.error-icon {
+  font-size: 4rem;
+  margin-bottom: 1rem;
+}
+
+.privacy-viewer-error h3 {
+  color: #e74c3c;
+  margin-bottom: 0.5rem;
+}
+
+.privacy-viewer-error p {
+  color: #7f8c8d;
+  margin-bottom: 1.5rem;
+}
+
+.retry-btn {
+  padding: 0.75rem 1.5rem;
+  background: #3498db;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.3s;
+}
+
+.retry-btn:hover {
+  background: #2980b9;
+}
+
+/* Empty State */
+.privacy-viewer-empty {
+  text-align: center;
+  padding: 3rem;
+  color: #7f8c8d;
+  font-size: 1.1rem;
+}
+
+/* Policy Sections */
+.policy-sections {
+  padding: 0.5rem 0;
+}
+
+.policy-section {
+  margin-bottom: 1.75rem;
+  padding: 1.25rem;
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+  border-radius: 10px;
+  border-left: 4px solid #8b5cf6;
+}
+
+.section-heading {
+  font-size: 1.15rem;
+  color: #1e293b;
+  margin: 0 0 1rem 0;
+  font-weight: 700;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  line-height: 1.4;
+}
+
+.section-number {
+  color: #8b5cf6;
+  font-weight: 800;
+  min-width: 1.5rem;
+}
+
+.section-body {
+  color: #475569;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.section-body p {
+  margin-bottom: 0.75rem;
+}
+
+.section-body p:last-child {
+  margin-bottom: 0;
+}
+
+.no-content {
+  text-align: center;
+  color: #94a3b8;
+  padding: 2rem;
+  font-style: italic;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .privacy-viewer-container {
+    padding: 1rem;
+    margin: 1rem;
+  }
+
+  .privacy-viewer-header {
+    padding: 1rem;
+    margin: -1rem -1rem 1rem -1rem;
+  }
+
+  .privacy-viewer-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .policy-meta {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .policy-content-html h2 {
+    font-size: 1.15rem;
+  }
+
+  .policy-content-html h3 {
+    font-size: 1rem;
+  }
+
+  .policy-section {
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-heading {
+    font-size: 1.05rem;
+  }
+
+  .section-body {
+    font-size: 0.9rem;
+  }
+}

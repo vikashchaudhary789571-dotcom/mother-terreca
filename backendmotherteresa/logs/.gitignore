@@ -1,0 +1,5 @@
+# logs folder - stores application logs
+*.log
+
+# Keep folder structure
+!.gitkeep

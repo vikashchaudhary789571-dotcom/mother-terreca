@@ -1,0 +1,641 @@
+# Referral Wallet Subscription Payment - API Documentation
+# Base URL: https://nk4.soarasf.com
+
+# ============================================
+# 1. REQUEST SUBSCRIPTION PAYMENT FROM ANOTHER USER'S REFERRAL WALLET
+# ============================================
+# User A wants to buy subscription using User B's referral wallet
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/request-referral-payment \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN" \
+  -d '{
+    "planId": "64abc123def456...",
+    "payerPhone": "9876543210"
+  }'
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment request sent successfully. Waiting for approval.",
+#   "data": {
+#     "requestId": "RW1736345678ABC",
+#     "payer": {
+#       "name": "User B",
+#       "phone": "9876543210"
+#     },
+#     "requester": {
+#       "name": "User A",
+#       "phone": "9123456789"
+#     },
+#     "subscriptionPlan": {
+#       "name": "Gold Plan",
+#       "price": 500
+#     },
+#     "amount": 500,
+#     "status": "pending",
+#     "expiresAt": "2026-01-09T10:00:00Z"
+#   }
+# }
+
+
+# ============================================
+# 2. GET PAYMENT REQUESTS I NEED TO APPROVE/REJECT (As Payer - User B)
+# ============================================
+# User B checks requests where others want to use their referral wallet
+
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-payment-requests?status=pending" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Response:
+# {
+#   "success": true,
+#   "count": 2,
+#   "data": [
+#     {
+#       "_id": "64xyz...",
+#       "requestId": "RW1736345678ABC",
+#       "requester": {
+#         "name": "User A",
+#         "phone": "9123456789",
+#         "email": "usera@example.com"
+#       },
+#       "subscriptionPlan": {
+#         "name": "Gold Plan",
+#         "price": 500,
+#         "duration": 30
+#       },
+#       "amount": 500,
+#       "purpose": "Subscription payment request for Gold Plan",
+#       "status": "pending",
+#       "expiresAt": "2026-01-09T10:00:00Z",
+#       "createdAt": "2026-01-08T10:00:00Z"
+#     }
+#   ]
+# }
+
+
+# ============================================
+# 3. GET MY SENT PAYMENT REQUESTS (As Requester - User A)
+# ============================================
+# User A checks their sent payment requests
+
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-sent-requests" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Optional: Filter by status
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-sent-requests?status=pending" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-sent-requests?status=approved" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-sent-requests?status=rejected" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+
+# ============================================
+# 4. APPROVE PAYMENT REQUEST (User B Confirms)
+# ============================================
+# User B approves the payment request - Subscription will be activated
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/approve-payment/64xyz... \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment approved and subscription activated successfully",
+#   "data": {
+#     "subscription": {
+#       "_id": "64sub...",
+#       "user": "64usera...",
+#       "plan": {
+#         "name": "Gold Plan",
+#         "price": 500,
+#         "monthlyCoins": 100
+#       },
+#       "membershipId": "MT-ABC123-DEF4-56789012",
+#       "status": "active",
+#       "startDate": "2026-01-08T10:00:00Z",
+#       "endDate": "2026-02-07T10:00:00Z",
+#       "qrCode": "data:image/png;base64,iVBOR...",
+#       "paymentDetails": {
+#         "transactionId": "RWSUB1736345678",
+#         "paymentMethod": "referral_wallet",
+#         "amount": 500,
+#         "paymentStatus": "success",
+#         "paidBy": "64userb..."
+#       }
+#     },
+#     "paymentRequest": {
+#       "requestId": "RW1736345678ABC",
+#       "status": "approved",
+#       "approvedAt": "2026-01-08T10:05:00Z"
+#     },
+#     "payerWallet": {
+#       "previousBalance": 1000,
+#       "deducted": 500,
+#       "newBalance": 500
+#     },
+#     "subscriptionWallet": {
+#       "balance": 100,
+#       "benefitsAdded": 100
+#     }
+#   }
+# }
+
+
+# ============================================
+# 5. REJECT PAYMENT REQUEST (User B Rejects)
+# ============================================
+# User B rejects the payment request
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/reject-payment/64xyz... \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN" \
+  -d '{
+    "reason": "Insufficient balance"
+  }'
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment request rejected successfully",
+#   "data": {
+#     "requestId": "RW1736345678ABC",
+#     "status": "rejected",
+#     "rejectedAt": "2026-01-08T10:05:00Z",
+#     "rejectionReason": "Insufficient balance"
+#   }
+# }
+
+
+# ============================================
+# 6. CANCEL MY SENT PAYMENT REQUEST (User A Cancels)
+# ============================================
+# User A cancels their sent payment request (only if status is pending)
+
+curl -X DELETE https://nk4.soarasf.com/api/subscriptions/cancel-request/64xyz... \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment request cancelled successfully",
+#   "data": {
+#     "requestId": "RW1736345678ABC",
+#     "status": "cancelled"
+#   }
+# }
+
+
+# ============================================
+# COMPLETE WORKFLOW EXAMPLE
+# ============================================
+
+# Step 1: User A (Requester) - Request payment from User B
+curl -X POST https://nk4.soarasf.com/api/subscriptions/request-referral-payment \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer USER_A_TOKEN" \
+  -d '{
+    "planId": "64abc123def456",
+    "payerPhone": "9876543210"
+  }'
+
+# Step 2: User B (Payer) - Check pending requests
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-payment-requests?status=pending" \
+  -H "Authorization: Bearer USER_B_TOKEN"
+
+# Step 3a: User B - Approve the request (Option 1)
+curl -X POST https://nk4.soarasf.com/api/subscriptions/approve-payment/REQUEST_ID \
+  -H "Authorization: Bearer USER_B_TOKEN"
+
+# Step 3b: User B - Reject the request (Option 2)
+curl -X POST https://nk4.soarasf.com/api/subscriptions/reject-payment/REQUEST_ID \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer USER_B_TOKEN" \
+  -d '{
+    "reason": "Not enough balance"
+  }'
+
+# Step 4: User A - Check status of sent requests
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-sent-requests" \
+  -H "Authorization: Bearer USER_A_TOKEN"
+
+
+# ============================================
+# ADDITIONAL REFERENCE APIS
+# ============================================
+
+# Get Subscription Plans
+curl -X GET https://nk4.soarasf.com/api/subscriptions/plans
+
+# Get My Referral Wallet Balance
+curl -X GET https://nk4.soarasf.com/api/referrals/wallet/balance \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Get My Referral Code
+curl -X GET https://nk4.soarasf.com/api/referrals/my-code \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+# Get My Active Subscription
+curl -X GET https://nk4.soarasf.com/api/subscriptions/my-subscription \
+  -H "Authorization: Bearer YOUR_APP_USER_TOKEN"
+
+
+# ============================================
+# ERROR RESPONSES
+# ============================================
+
+# Insufficient Balance:
+# {
+#   "success": false,
+#   "message": "This user does not have sufficient balance in referral wallet. Required: ₹500, Available: ₹200"
+# }
+
+# Invalid Referral Code:
+# {
+#   "success": false,
+#   "message": "User with this phone number not found"
+# }
+
+# Already Has Active Subscription:
+# {
+#   "success": false,
+#   "message": "You already have an active subscription for this plan"
+# }
+
+# Request Already Processed:
+# {
+#   "success": false,
+#   "message": "This request has already been approved"
+# }
+
+# Request Expired:
+# {
+#   "success": false,
+#   "message": "This payment request has expired"
+# }
+
+# Unauthorized:
+# {
+#   "success": false,
+#   "message": "You are not authorized to approve this request"
+# }
+
+
+# ============================================
+# NOTES
+# ============================================
+# 1. All requests require AppUser authentication token
+# 2. Payment requests expire in 24 hours
+# 3. Only pending requests can be approved/rejected/cancelled
+# 4. Payer must have sufficient balance in referral wallet
+# 5. Requester cannot have active subscription for the same plan
+# 6. After approval, subscription is automatically activated
+# 7. Both users receive notifications at each step
+# 8. Transaction is recorded in referral wallet with proper references
+
+
+# ============================================
+# ============================================
+# MANUAL PAYMENT SYSTEM (QR/UPI) - NEW FEATURE
+# ============================================
+# ============================================
+
+# ============================================
+# ADMIN APIS - PAYMENT SETTINGS
+# ============================================
+
+# 7. UPLOAD QR CODE IMAGE (Admin)
+# Admin uploads QR code image first
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/upload-qr-code \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -F "qrCode=@/path/to/qr_code.png"
+
+# Response:
+# {
+#   "success": true,
+#   "message": "QR code uploaded successfully",
+#   "data": {
+#     "filename": "qr-1736345678123-payment_qr.png",
+#     "url": "/uploads/payment/qr/qr-1736345678123-payment_qr.png",
+#     "fullUrl": "https://nk4.soarasf.com/uploads/payment/qr/qr-1736345678123-payment_qr.png"
+#   }
+# }
+
+
+# 8. SET/UPDATE PAYMENT SETTINGS (QR Code + UPI ID)
+# Admin sets UPI details with uploaded QR code URL
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/admin/payment-settings \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -d '{
+    "upiId": "motherteresa@paytm",
+    "upiName": "Mother Teresa Healthcare",
+    "qrCodeImage": "/uploads/payment/qr/qr-1736345678123-payment_qr.png",
+    "instructions": "Scan QR code or use UPI ID to make payment. Upload transaction ID and screenshot after payment."
+  }'
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment settings updated successfully",
+#   "data": {
+#     "_id": "67def...",
+#     "upiId": "motherteresa@paytm",
+#     "upiName": "Mother Teresa Healthcare",
+#     "qrCodeImage": "/uploads/payment/qr/qr-1736345678123-payment_qr.png",
+#     "instructions": "Scan QR code or use UPI ID...",
+#     "isActive": true,
+#     "updatedBy": "64admin...",
+#     "createdAt": "2026-01-08T10:00:00Z"
+#   }
+# }
+
+
+# ============================================
+# 9. GET PAYMENT SETTINGS (QR Code + UPI ID)
+# ============================================
+# Users can view QR code and UPI ID to make payment
+
+curl -X GET https://nk4.soarasf.com/api/subscriptions/payment-settings
+
+# Response:
+# {
+#   "success": true,
+#   "data": {
+#     "upiId": "motherteresa@paytm",
+#     "upiName": "Mother Teresa Healthcare",
+#     "qrCodeImage": "/uploads/payment/qr/qr-1736345678123-payment_qr.png",
+#     "instructions": "Scan QR code or use UPI ID to make payment. Upload transaction ID and screenshot after payment.",
+#     "isActive": true
+#   }
+# }
+
+
+# ============================================
+# 10. UPLOAD PAYMENT SCREENSHOT (User)
+# ============================================
+# User uploads screenshot first before submitting proof
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/upload-screenshot \
+  -H "Authorization: Bearer USER_TOKEN" \
+  -F "screenshot=@/path/to/payment_screenshot.jpg"
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Screenshot uploaded successfully",
+#   "data": {
+#     "filename": "screenshot-1736345678456-payment.jpg",
+#     "url": "/uploads/payment/screenshots/screenshot-1736345678456-payment.jpg",
+#     "fullUrl": "https://nk4.soarasf.com/uploads/payment/screenshots/screenshot-1736345678456-payment.jpg"
+#   }
+# }
+
+
+# ============================================
+# 11. SUBMIT PAYMENT PROOF (Transaction ID + Screenshot)
+# ============================================
+# After uploading screenshot, user submits proof with URL
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/submit-payment-proof \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer USER_TOKEN" \
+  -d '{
+    "planId": "64abc123def456",
+    "transactionId": "TXN123456789",
+    "amount": 500,
+    "screenshot": "/uploads/payment/screenshots/screenshot-1736345678456-payment.jpg",
+    "utrNumber": "123456789012",
+    "paymentMethod": "upi"
+  }'
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment proof submitted successfully. Please wait for admin verification.",
+#   "data": {
+#     "_id": "67proof...",
+#     "user": {
+#       "name": "John Doe",
+#       "phone": "9876543210"
+#     },
+#     "plan": {
+#       "name": "Gold Plan",
+#       "price": 500
+#     },
+#     "transactionId": "TXN123456789",
+#     "amount": 500,
+#     "screenshot": "/uploads/payment/screenshots/screenshot-1736345678456-payment.jpg",
+#     "status": "pending",
+#     "paymentDate": "2026-01-08T10:15:00Z"
+#   }
+# }
+
+
+# ============================================
+# 12. GET MY PAYMENT PROOFS
+# ============================================
+# User checks status of submitted payment proofs
+
+curl -X GET https://nk4.soarasf.com/api/subscriptions/my-payment-proofs \
+  -H "Authorization: Bearer USER_TOKEN"
+
+# Filter by status
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-payment-proofs?status=pending" \
+  -H "Authorization: Bearer USER_TOKEN"
+
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-payment-proofs?status=approved" \
+  -H "Authorization: Bearer USER_TOKEN"
+
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/my-payment-proofs?status=rejected" \
+  -H "Authorization: Bearer USER_TOKEN"
+
+
+# ============================================
+# 13. GET ALL PAYMENT PROOFS (Admin Panel)
+# ============================================
+# Admin views all submitted payment proofs for verification
+
+curl -X GET https://nk4.soarasf.com/api/subscriptions/admin/payment-proofs \
+  -H "Authorization: Bearer ADMIN_TOKEN"
+
+# With filters and pagination
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/admin/payment-proofs?status=pending&page=1&limit=20" \
+  -H "Authorization: Bearer ADMIN_TOKEN"
+
+# Response:
+# {
+#   "success": true,
+#   "count": 5,
+#   "total": 15,
+#   "page": 1,
+#   "totalPages": 1,
+#   "data": [
+#     {
+#       "_id": "67proof...",
+#       "user": {
+#         "name": "John Doe",
+#         "phone": "9876543210"
+#       },
+#       "plan": {
+#         "name": "Gold Plan",
+#         "price": 500
+#       },
+#       "transactionId": "TXN123456789",
+#       "amount": 500,
+#       "screenshot": "/uploads/payment/screenshots/screenshot-1736345678456-payment.jpg",
+#       "status": "pending",
+#       "createdAt": "2026-01-08T10:15:00Z"
+#     }
+#   ]
+# }
+
+
+# ============================================
+# 14. APPROVE PAYMENT PROOF (Activate Subscription)
+# ============================================
+# Admin verifies payment and activates user's subscription
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/admin/approve-payment/67proof123... \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -d '{
+    "adminNotes": "Payment verified successfully"
+  }'
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment approved and subscription activated successfully",
+#   "data": {
+#     "subscription": {
+#       "_id": "64sub...",
+#       "membershipId": "MT-ABC123-DEF4-56789012",
+#       "status": "active",
+#       "startDate": "2026-01-08T10:00:00Z",
+#       "endDate": "2026-02-07T10:00:00Z",
+#       "qrCode": "data:image/png;base64,iVBOR...",
+#       "paymentDetails": {
+#         "transactionId": "TXN123456789",
+#         "paymentMethod": "manual_upi",
+#         "amount": 500
+#       }
+#     },
+#     "subscriptionWallet": {
+#       "balance": 100,
+#       "benefitsAdded": 100
+#     }
+#   }
+# }
+
+
+# ============================================
+# 15. REJECT PAYMENT PROOF
+# ============================================
+# Admin rejects payment proof if invalid
+
+curl -X POST https://nk4.soarasf.com/api/subscriptions/admin/reject-payment/67proof123... \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -d '{
+    "rejectionReason": "Invalid transaction ID or screenshot not clear",
+    "adminNotes": "Please resubmit with correct details"
+  }'
+
+# Response:
+# {
+#   "success": true,
+#   "message": "Payment proof rejected successfully",
+#   "data": {
+#     "_id": "67proof...",
+#     "status": "rejected",
+#     "rejectionReason": "Invalid transaction ID or screenshot not clear",
+#     "verifiedAt": "2026-01-08T10:30:00Z"
+#   }
+# }
+
+
+# ============================================
+# COMPLETE MANUAL PAYMENT WORKFLOW
+# ============================================
+
+# Step 1: Admin - Upload QR code image
+curl -X POST https://nk4.soarasf.com/api/subscriptions/upload-qr-code \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -F "qrCode=@/path/to/qr_code.png"
+
+# Step 2: Admin - Set payment settings with uploaded QR URL
+curl -X POST https://nk4.soarasf.com/api/subscriptions/admin/payment-settings \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -d '{
+    "upiId": "motherteresa@paytm",
+    "upiName": "Mother Teresa Healthcare",
+    "qrCodeImage": "/uploads/payment/qr/qr-1736345678123-payment_qr.png"
+  }'
+
+# Step 3: User - Get QR code and UPI ID
+curl -X GET https://nk4.soarasf.com/api/subscriptions/payment-settings
+
+# Step 4: User makes payment via QR/UPI (outside app)
+
+# Step 5: User - Upload payment screenshot
+curl -X POST https://nk4.soarasf.com/api/subscriptions/upload-screenshot \
+  -H "Authorization: Bearer USER_TOKEN" \
+  -F "screenshot=@/path/to/payment_screenshot.jpg"
+
+# Step 6: User - Submit payment proof with screenshot URL
+curl -X POST https://nk4.soarasf.com/api/subscriptions/submit-payment-proof \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer USER_TOKEN" \
+  -d '{
+    "planId": "64abc123def456",
+    "transactionId": "TXN123456789",
+    "amount": 500,
+    "screenshot": "/uploads/payment/screenshots/screenshot-1736345678456-payment.jpg"
+  }'
+
+# Step 7: Admin - View pending proofs
+curl -X GET "https://nk4.soarasf.com/api/subscriptions/admin/payment-proofs?status=pending" \
+  -H "Authorization: Bearer ADMIN_TOKEN"
+
+# Step 8a: Admin - Approve (Option 1)
+curl -X POST https://nk4.soarasf.com/api/subscriptions/admin/approve-payment/PROOF_ID \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -d '{"adminNotes": "Verified"}'
+
+# Step 8b: Admin - Reject (Option 2)
+curl -X POST https://nk4.soarasf.com/api/subscriptions/admin/reject-payment/PROOF_ID \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer ADMIN_TOKEN" \
+  -d '{
+    "rejectionReason": "Invalid screenshot"
+  }'
+
+
+# ============================================
+# SUMMARY OF ALL PAYMENT OPTIONS
+# ============================================
+
+# Option 1: REFERRAL WALLET PAYMENT (APIs 1-6)
+# - User requests payment from another user's referral wallet
+# - Payer approves/rejects
+# - Automatic subscription activation on approval
+
+# Option 2: MANUAL PAYMENT (QR/UPI) (APIs 7-15)
+# - Admin uploads QR code (API 7)
+# - Admin sets QR code and UPI ID (API 8)
+# - User uploads payment screenshot (API 10)
+# - User submits payment proof (API 11)
+# - Admin approves/rejects (APIs 14-15)
+# - Subscription activated on approval
+
+# Option 3: ONLINE PAYMENT (Razorpay) - REMOVED
+# - Replaced with Manual Payment System
