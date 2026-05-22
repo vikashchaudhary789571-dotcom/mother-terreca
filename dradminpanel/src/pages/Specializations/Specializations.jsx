@@ -769,9 +769,26 @@ const Specializations = () => {
                 <h5 className="modal-title">Specialization Details</h5>
                 <button 
                   type="button" 
-                  className="btn-close" 
                   onClick={() => setShowDetailModal(false)}
-                />
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    border: '2px solid #e2e8f0',
+                    background: '#f1f5f9',
+                    color: '#475569',
+                    fontSize: '20px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    lineHeight: '1',
+                    flexShrink: 0
+                  }}
+                >
+                  ×
+                </button>
               </div>
               <div className="modal-body">
                 {selectedSpec.banner && (

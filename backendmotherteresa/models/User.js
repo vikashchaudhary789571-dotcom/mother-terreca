@@ -849,6 +849,17 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
+    blockReason: {
+        type: String,
+        trim: true
+    },
+    blockedAt: {
+        type: Date
+    },
+    blockedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Admin'
+    },
     isVerified: {
         type: Boolean,
         default: false

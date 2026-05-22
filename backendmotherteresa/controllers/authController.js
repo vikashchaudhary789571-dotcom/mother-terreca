@@ -2,76 +2,13 @@ const User = require('../models/User');
 const Admin = require('../models/Admin');
 const AppUser = require('../models/AppUser');
 const crypto = require('crypto');
+const logger = require('../utils/logger');
 const { sendMail } = require('../utils/emailHelper');
+const { generateUniqueID: generateUniqueIDUtil } = require('../utils/uniqueIdGenerator');
 
-// Generate unique ID with pattern: AAA-0001 to AAA-9999, then AAB-0001, etc.
+// Generate unique ID for providers using shared utility
 const generateUniqueID = async () => {
-    // Helper function to increment alphabet part (AAA -> AAB -> AAC ... -> AAZ -> ABA)
-    const incrementAlphabet = (alphabets) => {
-        const chars = alphabets.split('');
-        
-        // Start from the rightmost character
-        for (let i = 2; i >= 0; i--) {
-            if (chars[i] === 'Z') {
-                chars[i] = 'A';
-                // Continue to next position (carry over)
-                if (i === 0) {
-                    // All possibilities exhausted (reached ZZZ)
-                    return 'AAA';
-                }
-            } else {
-                // Increment current character
-                chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
-                break;
-            }
-        }
-        
-        return chars.join('');
-    };
-    
-    try {
-        // Find the last created user with uniqueID
-        const lastUser = await User.findOne({ uniqueID: { $exists: true, $ne: null } })
-            .sort({ createdAt: -1 })
-            .select('uniqueID');
-        
-        let alphabets = 'AAA';
-        let number = 1;
-        
-        if (lastUser && lastUser.uniqueID) {
-            // Parse last unique ID (format: AAA-0001)
-            const parts = lastUser.uniqueID.split('-');
-            if (parts.length === 2) {
-                const lastAlphabets = parts[0];
-                const lastNumber = parseInt(parts[1]);
-                
-                if (!isNaN(lastNumber)) {
-                    if (lastNumber >= 9999) {
-                        // Numbers exhausted, increment alphabets
-                        alphabets = incrementAlphabet(lastAlphabets);
-                        number = 1;
-                    } else {
-                        // Increment number
-                        alphabets = lastAlphabets;
-                        number = lastNumber + 1;
-                    }
-                }
-            }
-        }
-        
-        // Format number with leading zeros (e.g., 0001, 0042, 1234)
-        const formattedNumber = number.toString().padStart(4, '0');
-        
-        return `${alphabets}-${formattedNumber}`;
-    } catch (error) {
-        console.error('Error generating unique ID:', error);
-        // Fallback to a random ID if database query fails
-        const randomAlphabets = String.fromCharCode(65 + Math.floor(Math.random() * 26)) +
-                                String.fromCharCode(65 + Math.floor(Math.random() * 26)) +
-                                String.fromCharCode(65 + Math.floor(Math.random() * 26));
-        const randomNumber = Math.floor(1000 + Math.random() * 9000);
-        return `${randomAlphabets}-${randomNumber}`;
-    }
+    return generateUniqueIDUtil('provider_uniqueID', 4);
 };
 
 
@@ -577,6 +514,7 @@ exports.signup = async (req, res) => {
             data: {
                 user: {
                     id: user._id,
+                    uniqueID: user.uniqueID,
                     name: user.name,
                     email: user.email,
                     phone: user.phone,
@@ -1407,6 +1345,7 @@ exports.updateDoctor = async (req, res) => {
     try {
         const { role } = req.user;
         const { doctorId } = req.params;
+        console.log('📝 Update Doctor - doctorId:', doctorId);
         let updateData = { ...req.body };
 
         if (!['hospital', 'clinic'].includes(role)) {
@@ -1445,6 +1384,18 @@ exports.updateDoctor = async (req, res) => {
                 delete updateData.serviceDiscounts;
             }
         }
+        // Sanitize serviceDiscounts - strip _id/createdAt and ensure discountPercentage is a Number
+        if (Array.isArray(updateData.serviceDiscounts)) {
+            updateData.serviceDiscounts = updateData.serviceDiscounts
+                .filter(sd => sd && typeof sd === 'object')
+                .map(sd => ({
+                    serviceName: String(sd.serviceName || '').trim(),
+                    discountPercentage: Number(sd.discountPercentage) || 0,
+                    description: String(sd.description || '').trim(),
+                    isActive: sd.isActive !== false
+                }))
+                .filter(sd => sd.serviceName && sd.discountPercentage >= 0 && sd.discountPercentage <= 100);
+        }
         if (typeof updateData.certificates === 'string') {
             try {
                 updateData.certificates = JSON.parse(updateData.certificates);
@@ -1452,7 +1403,25 @@ exports.updateDoctor = async (req, res) => {
                 delete updateData.certificates;
             }
         }
-        
+        // Sanitize certificates - strip _id and ensure valid type enum
+        if (Array.isArray(updateData.certificates)) {
+            const validCertTypes = ['degree', 'certificate', 'license', 'other'];
+            updateData.certificates = updateData.certificates
+                .filter(c => c && typeof c === 'object' && c.url)
+                .map(c => {
+                    const certObj = {
+                        name: String(c.name || '').trim(),
+                        url: String(c.url || '').trim(),
+                        type: validCertTypes.includes(c.type) ? c.type : 'certificate'
+                    };
+                    // Only add uploadedAt if it's a valid date
+                    if (c.uploadedAt && !isNaN(Date.parse(c.uploadedAt))) {
+                        certObj.uploadedAt = new Date(c.uploadedAt);
+                    }
+                    return certObj;
+                });
+        }
+
         // Parse new certificates metadata
         let certificatesMetadata = [];
         if (typeof updateData.certificatesMetadata === 'string') {
@@ -1497,76 +1466,210 @@ exports.updateDoctor = async (req, res) => {
             });
         }
         
-        // Handle doctor photos - merge existing with new ones
-        if (newDoctorPhotos.length > 0) {
-            // Get the existing doctor from the database to access current photos
-            const user = await User.findById(req.user._id);
-            const fieldPath = role === 'hospital' ? 'hospitalDetails.doctors' : 'clinicDetails.doctors';
-            const doctors = role === 'hospital' ? user.hospitalDetails?.doctors : user.clinicDetails?.doctors;
-            
-            if (doctors) {
-                const doctorIndex = doctors.findIndex(doctor => doctor._id.toString() === doctorId);
-                if (doctorIndex !== -1) {
-                    const existingPhotos = doctors[doctorIndex].photos || [];
-                    // Combine existing and new photos
-                    const combinedPhotos = [...existingPhotos, ...newDoctorPhotos];
-                    // Limit to maximum 10 photos
-                    updateData.photos = combinedPhotos.slice(0, 10);
-                } else {
-                    // If doctor not found in existing data, just set the new photos
-                    updateData.photos = newDoctorPhotos.slice(0, 10);
-                }
-            } else {
-                // If no existing doctors, just set the new photos
-                updateData.photos = newDoctorPhotos.slice(0, 10);
-            }
-        }
-        
-        // Merge existing certificates with new ones
-        if (newCertificates.length > 0) {
-            if (Array.isArray(updateData.certificates)) {
-                updateData.certificates = [...updateData.certificates, ...newCertificates];
-            } else {
-                updateData.certificates = newCertificates;
-            }
-        }
-        
-        // Remove certificatesMetadata from updateData
-        delete updateData.certificatesMetadata;
-
-        const fieldPath = role === 'hospital' ? 'hospitalDetails.doctors' : 'clinicDetails.doctors';
-
-        // Build dynamic update object
-        const updateFields = {};
-        Object.keys(updateData).forEach(key => {
-            updateFields[`${fieldPath}.$.${key}`] = updateData[key];
-        });
-
-        const user = await User.findOneAndUpdate(
-            { _id: req.user._id, [`${fieldPath}._id`]: doctorId },
-            { $set: updateFields },
-            { new: true }
-        );
-
+        // Use findById then mutate to ensure Mongoose sub-document logic works correctly
+        const user = await User.findById(req.user._id);
         if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+
+        const fieldPath = role === 'hospital' ? 'hospitalDetails' : 'clinicDetails';
+        
+        // Safety check to ensure the details object exists
+        if (!user[fieldPath]) {
+            console.error(`❌ ${fieldPath} not found for user ${req.user._id}`);
             return res.status(404).json({
                 success: false,
-                message: 'Doctor not found'
+                message: `${role} details not found`
             });
         }
 
-        const doctors = role === 'hospital' ? user.hospitalDetails?.doctors : user.clinicDetails?.doctors;
+        if (!user[fieldPath].doctors || !Array.isArray(user[fieldPath].doctors)) {
+            console.error(`❌ doctors array not found in ${fieldPath}`);
+            return res.status(404).json({
+                success: false,
+                message: 'No doctors found in your details'
+            });
+        }
 
+        // Locate the doctor sub-document using Mongoose's .id() method
+        let doctorDoc;
+        try {
+            doctorDoc = user[fieldPath].doctors.id(doctorId);
+        } catch (idError) {
+            console.error('❌ Invalid doctorId format:', doctorId);
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid doctor ID format'
+            });
+        }
+        
+        if (!doctorDoc) {
+            console.error(`❌ Doctor ${doctorId} not found in ${fieldPath}.doctors`);
+            return res.status(404).json({
+                success: false,
+                message: 'Doctor not found in your details'
+            });
+        }
+
+        // Handle doctor photos - respect deletions and add new ones
+        let currentExistingPhotos = [];
+        
+        // Use photos or existingPhotos from body if provided (indicates deletions were handled)
+        if (updateData.photos) {
+            if (typeof updateData.photos === 'string') {
+                try {
+                    currentExistingPhotos = JSON.parse(updateData.photos);
+                } catch (e) {
+                    currentExistingPhotos = [];
+                }
+            } else {
+                currentExistingPhotos = Array.isArray(updateData.photos) ? updateData.photos : [];
+            }
+        } else if (req.body.existingPhotos) {
+            try {
+                currentExistingPhotos = JSON.parse(req.body.existingPhotos);
+            } catch (e) {
+                currentExistingPhotos = [];
+            }
+        } else {
+            // Get from database if not provided
+            currentExistingPhotos = doctorDoc.photos || [];
+        }
+
+        // Ensure currentExistingPhotos have correct structure and filter out any invalid ones
+        currentExistingPhotos = currentExistingPhotos.map(p => {
+            if (typeof p === 'string') return { url: p, caption: '', uploadedAt: new Date() };
+            // Ensure uploadedAt is a valid date or remove it to use default
+            const pObj = { ...p };
+            if (!pObj.uploadedAt || pObj.uploadedAt === '' || isNaN(Date.parse(pObj.uploadedAt))) {
+                delete pObj.uploadedAt;
+            }
+            return pObj;
+        });
+
+        // Combine with new photos if any
+        let finalPhotos = [];
+        if (newDoctorPhotos.length > 0) {
+            finalPhotos = [...currentExistingPhotos, ...newDoctorPhotos].slice(0, 10);
+        } else {
+            finalPhotos = currentExistingPhotos.slice(0, 10);
+        }
+        
+        // STRICT WHITELIST - only allow fields that exist in the doctor sub-document schema
+        // This prevents stray form fields (like clinicType) from leaking into parent clinicDetails
+        const VALID_DOCTOR_FIELDS = ['name', 'uniqueID', 'phone', 'designation', 'specialization', 'degrees', 'experience', 'consultationFee', 'availableDays', 'timings', 'isActive', 'serviceDiscounts'];
+        
+        const cleanedUpdateData = {};
+        
+        VALID_DOCTOR_FIELDS.forEach(key => {
+            if (updateData[key] !== undefined) {
+                cleanedUpdateData[key] = updateData[key];
+            }
+        });
+
+        // Special handling for specialization - must be a valid 24-char ObjectId
+        if (cleanedUpdateData.specialization) {
+            const val = cleanedUpdateData.specialization;
+            if (!val || val === '' || val === 'Select Specialization' || val === '[object Object]') {
+                delete cleanedUpdateData.specialization;
+            } else {
+                // Ensure it's a plain string ObjectId
+                if (typeof val === 'object') {
+                    cleanedUpdateData.specialization = val._id || val.$oid || String(val);
+                }
+                // If it's still not a valid 24-char hex ObjectId, remove it
+                if (!/^[0-9a-fA-F]{24}$/.test(String(cleanedUpdateData.specialization))) {
+                    console.log('⚠️ Removing invalid specialization ID:', cleanedUpdateData.specialization);
+                    delete cleanedUpdateData.specialization;
+                }
+            }
+        }
+        
+        // Add main photo if a new one was uploaded
+        if (updateData.photo) {
+            cleanedUpdateData.photo = updateData.photo;
+        }
+
+        // Add combined photos
+        cleanedUpdateData.photos = finalPhotos;
+
+        console.log(`📝 Update Doctor - Ready to update. IDs: User ${req.user._id}, Doctor ${doctorId}`);
+        
+        // Use .set() to update the sub-document
+        doctorDoc.set(cleanedUpdateData);
+        
+        // Handle certificates - merge existing (after deletions) and new ones
+        let finalCertificates = [];
+        if (updateData.certificates) {
+            let certsFromData = [];
+            if (typeof updateData.certificates === 'string') {
+                try {
+                    certsFromData = JSON.parse(updateData.certificates);
+                } catch (e) {
+                    certsFromData = doctorDoc.certificates || [];
+                }
+            } else {
+                certsFromData = Array.isArray(updateData.certificates) ? updateData.certificates : (doctorDoc.certificates || []);
+            }
+            finalCertificates = certsFromData;
+        } else {
+            finalCertificates = doctorDoc.certificates || [];
+        }
+
+        if (newCertificates.length > 0) {
+            finalCertificates = [...finalCertificates, ...newCertificates];
+        }
+        
+        // Ensure certificate dates are valid
+        finalCertificates = finalCertificates.map(c => {
+            const cObj = { ...c };
+            if (!cObj.uploadedAt || cObj.uploadedAt === '' || isNaN(Date.parse(cObj.uploadedAt))) delete cObj.uploadedAt;
+            return cObj;
+        });
+
+        doctorDoc.certificates = finalCertificates;
+
+        // Mark modified
+        user.markModified(`${fieldPath}.doctors`);
+
+        console.log('💾 Saving user...');
+        // validateModifiedOnly: true — only validates fields we actually changed,
+        // not pre-existing fields in the document (like clinicDetails.clinicType)
+        await user.save({ validateModifiedOnly: true });
+        
+        console.log('✅ Doctor updated successfully');
         res.status(200).json({
             success: true,
             message: 'Doctor updated successfully',
-            data: doctors
+            data: user[fieldPath].doctors
         });
     } catch (error) {
+        console.error('❌ Update Doctor Error:', error);
+        if (error.name === 'ValidationError') {
+            const messages = Object.values(error.errors).map(val => val.message);
+            const fields = Object.keys(error.errors);
+            console.error('📋 Validation Errors on fields:', fields);
+            console.error('📋 Validation Messages:', messages);
+            return res.status(400).json({
+                success: false,
+                message: 'Validation Error: ' + messages.join(', '),
+                errors: messages,
+                fields: fields
+            });
+        }
+        if (error.name === 'CastError') {
+            console.error('❌ CastError - path:', error.path, 'value:', error.value);
+            return res.status(400).json({
+                success: false,
+                message: `Invalid value for field: ${error.path}`,
+                error: error.message
+            });
+        }
         res.status(500).json({
             success: false,
             message: 'Error updating doctor',
-            error: error.message
+            error: error.message,
+            stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
         });
     }
 };

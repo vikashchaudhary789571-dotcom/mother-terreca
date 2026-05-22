@@ -8,9 +8,9 @@ interface ApiEndpoint {
 
 // Common API endpoints with fallbacks
 export const API_ENDPOINTS = {
-  BASE_HTTPS: 'https://nk4.soarasf.com/api',
-  BASE_HTTP: 'https://nk4.soarasf.com/api',
-  LOCAL: 'https://nk4.soarasf.com/api'
+  BASE_HTTPS: import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api',
+  BASE_HTTP: import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api',
+  LOCAL: import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api'
 };
 
 // Generate endpoint variations for a given path

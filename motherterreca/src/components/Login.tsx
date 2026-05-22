@@ -12,7 +12,7 @@ const Login = () => {
   const [selectedRole, setSelectedRole] = useState('hospital');
   const [showPassword, setShowPassword] = useState(false);
   const [validationErrors, setValidationErrors] = useState<{[key: string]: string}>({});
-  const { user, login, isLoading, error } = useAuth();
+  const { login, isLoading, error } = useAuth();
   const toast = useToast();
   const [showForgot, setShowForgot] = useState(false);
   const lastErrorRef = useRef<string | null>(null);
@@ -22,13 +22,6 @@ const Login = () => {
   useEffect(() => {
     toastRef.current = toast;
   }, [toast]);
-
-  // Redirect to dashboard if already logged in
-  useEffect(() => {
-    if (user && !isLoading) {
-      navigate('/', { replace: true });
-    }
-  }, [user, isLoading, navigate]);
 
   // Show error notifications - only once per unique error
   useEffect(() => {
@@ -68,11 +61,18 @@ const Login = () => {
       return;
     }
 
+    // Clear ALL stored navigation state before login
+    sessionStorage.clear();
+    localStorage.removeItem('redirectPath');
+    localStorage.removeItem('hospital_dashboard_tab');
+    localStorage.removeItem('clinic_dashboard_tab');
+    localStorage.removeItem('medical_dashboard_tab');
+    
     const success = await login(email, password, selectedRole);
     if (success) {
-      toast.success('Login Successful', `Welcome to Mother Terecca ${selectedRole} dashboard!`);
-      // Redirect to dashboard after successful login
-      navigate('/');
+      toast.success('Login Successful', `Welcome to Novamax Digital!`);
+      // Force immediate redirect to dashboard root
+      window.location.replace('/');
     }
   };
 
@@ -120,111 +120,49 @@ const Login = () => {
   return (
     <>
       <div className="login-container">
+        {/* Logo Section */}
         <div className="login-header">
-          <div className="logo-animation">
-            <div className="logo-pulse">⚕️</div>
+          <div className="logo-section">
+            <h1 className="brand-name">NOVAMAX DIGITAL</h1>
+            <p className="brand-tagline">Empowering Healthcare</p>
           </div>
-          <h1>Mother Terecca</h1>
-          <p>Healthcare Management Platform</p>
         </div>
 
-        <div className="login-card card-enhanced">
-          <h2>Welcome Back</h2>
-          <p>Please select your role and sign in to continue</p>
-
-          {/* Quick Login Section */}
-          <div className="quick-login-section">
-            <h3>🚀 Quick Login Options</h3>
-            <div className="quick-login-grid">
-              {roles.map(role => (
-                <button
-                  key={`quick-${role.id}`}
-                  type="button"
-                  className="quick-login-card"
-                  onClick={() => handleQuickLogin(role.id)}
-                  disabled={isLoading}
-                >
-                  <div className="quick-icon">{role.icon}</div>
-                  <div className="quick-text">
-                    <span className="quick-name">{role.name}</span>
-                    <span className="quick-action">One-Click Login</span>
-                  </div>
-                </button>
-              ))}
-            </div>
-            <div className="divider">
-              <span>OR</span>
-            </div>
-          </div>
+        {/* Login Card */}
+        <div className="login-card">
+          <h2 className="login-title">Vendor Login</h2>
 
           <form onSubmit={handleSubmit} className="login-form" noValidate>
-            <div className="role-selection">
-              <label>Select Your Role:</label>
-              <div className="role-grid">
-                {roles.map(role => (
-                  <div
-                    key={role.id}
-                    className={`role-card ${selectedRole === role.id ? 'active' : ''}`}
-                    onClick={() => setSelectedRole(role.id)}
-                  >
-                    <div className="role-icon">{role.icon}</div>
-                    <div className="role-name">{role.name}</div>
-                    <div className="role-description">{role.description}</div>
-                    <div className="role-actions">
-                      <button
-                        type="button"
-                        className="demo-btn btn-enhanced"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDemoFill(role.id);
-                        }}
-                        disabled={isLoading}
-                      >
-                        📝 Fill Demo
-                      </button>
-                      <button
-                        type="button"
-                        className="quick-login-btn btn-enhanced"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleQuickLogin(role.id);
-                        }}
-                        disabled={isLoading}
-                      >
-                        🚀 Quick Login
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
+            {/* Email Input */}
             <div className="form-group">
-              <label htmlFor="email">Email Address</label>
-              <input
-                type="email"
-                id="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (validationErrors.email) {
-                    setValidationErrors(prev => ({...prev, email: ''}));
-                  }
-                }}
-                placeholder="Enter your email"
-                className={validationErrors.email ? 'error' : ''}
-                disabled={isLoading}
-                autoComplete="email"
-                required
-              />
+              <div className="input-wrapper">
+                <span className="input-icon">👤</span>
+                <input
+                  type="email"
+                  id="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (validationErrors.email) {
+                      setValidationErrors(prev => ({...prev, email: ''}));
+                    }
+                  }}
+                  placeholder="User ID / Email"
+                  className={validationErrors.email ? 'error' : ''}
+                  disabled={isLoading}
+                  autoComplete="email"
+                  required
+                />
+              </div>
               {validationErrors.email && (
                 <div className="validation-error">{validationErrors.email}</div>
               )}
             </div>
 
+            {/* Password Input */}
             <div className="form-group">
-              <label htmlFor="password">Password</label>
-              <div className="password-container">
+              <div className="input-wrapper">
+                <span className="input-icon">🔒</span>
                 <input
                   type={showPassword ? 'text' : 'password'}
                   id="password"
@@ -235,7 +173,7 @@ const Login = () => {
                       setValidationErrors(prev => ({...prev, password: ''}));
                     }
                   }}
-                  placeholder="Enter your password"
+                  placeholder="Password"
                   className={validationErrors.password ? 'error' : ''}
                   disabled={isLoading}
                   autoComplete="current-password"
@@ -243,7 +181,7 @@ const Login = () => {
                 />
                 <button
                   type="button"
-                  className="password-toggle"
+                  className="password-toggle-btn"
                   onClick={() => setShowPassword(!showPassword)}
                   disabled={isLoading}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
@@ -254,16 +192,12 @@ const Login = () => {
               {validationErrors.password && (
                 <div className="validation-error">{validationErrors.password}</div>
               )}
-              <div style={{ textAlign: 'right', marginTop: '0.5rem' }}>
-                <button type="button" className="link-button" style={{fontSize:'1rem',color:'#007bff',background:'none',border:'none',cursor:'pointer'}} onClick={() => setShowForgot(true)}>
-                  Forgot Password?
-                </button>
-              </div>
             </div>
 
+            {/* Login Button */}
             <button 
               type="submit" 
-              className={`login-button btn-enhanced ${isLoading ? 'loading' : ''}`} 
+              className={`login-btn ${isLoading ? 'loading' : ''}`} 
               disabled={isLoading}
             >
               {isLoading ? (
@@ -272,39 +206,79 @@ const Login = () => {
                   <span>Signing In...</span>
                 </div>
               ) : (
-                'Sign In'
+                'LOGIN'
               )}
             </button>
+
+            {/* Forgot Password Link */}
+            <div className="forgot-password-section">
+              <button 
+                type="button" 
+                className="forgot-link" 
+                onClick={() => setShowForgot(true)}
+              >
+                Forgot Password?
+              </button>
+            </div>
           </form>
 
-          <div className="login-footer">
-            <div className="demo-info">
-              <h4>🚀 Quick Demo Access</h4>
-              <p>Click "Try Demo" on any role above or use password: <strong>admin123</strong></p>
+          {/* Role Selection Cards - After Forgot Password */}
+          <div className="role-selection-section">
+            <div className="role-cards">
+              <button 
+                type="button"
+                className={`role-card hospital-role ${selectedRole === 'hospital' ? 'active' : ''}`}
+                onClick={() => setSelectedRole('hospital')}
+              >
+                <div className="role-icon">🏥</div>
+                <div className="role-label">HOSPITAL</div>
+              </button>
+              <button 
+                type="button"
+                className={`role-card clinic-role ${selectedRole === 'clinic' ? 'active' : ''}`}
+                onClick={() => setSelectedRole('clinic')}
+              >
+                <div className="role-icon">🩺</div>
+                <div className="role-label">CLINIC</div>
+              </button>
+              <button 
+                type="button"
+                className={`role-card medical-role ${selectedRole === 'medical' ? 'active' : ''}`}
+                onClick={() => setSelectedRole('medical')}
+              >
+                <div className="role-icon">💊</div>
+                <div className="role-label">MEDICAL STORE</div>
+              </button>
             </div>
-            <div className="signup-link">
-              <p>Register your organization: 
-                <button onClick={() => navigate('/hospital-register')} className="link-button">Hospital</button> | 
-                <button onClick={() => navigate('/clinic-register')} className="link-button">Clinic</button> | 
-                <button onClick={() => navigate('/medical-register')} className="link-button">Medical Store</button>
-              </p>
-            </div>
-            <div className="help-links">
-              <a href="#" onClick={(e) => {
-                e.preventDefault();
-                toast.info('Support', 'For technical support, contact: support@motherterecca.com');
-              }}>
-                Need Help?
-              </a>
+          </div>
+
+          {/* Register Section */}
+          <div className="register-section">
+            <p className="register-text">Don't have an account? Register as:</p>
+            <div className="register-cards">
+              <button 
+                className="register-card hospital-card"
+                onClick={() => navigate('/hospital-register')}
+              >
+                <div className="register-label">HOSPITAL</div>
+              </button>
+              <button 
+                className="register-card clinic-card"
+                onClick={() => navigate('/clinic-register')}
+              >
+                <div className="register-label">CLINIC</div>
+              </button>
+              <button 
+                className="register-card medical-card"
+                onClick={() => navigate('/medical-register')}
+              >
+                <div className="register-label">MEDICAL STORE</div>
+              </button>
             </div>
           </div>
         </div>
-
-        <div className="company-info">
-          <h3>Powered by BHOOMI TECHZONE</h3>
-          <p>Creating beautiful digital experiences for healthcare</p>
-        </div>
       </div>
+      
       <ForgotPasswordModal 
         isOpen={showForgot} 
         onClose={() => setShowForgot(false)} 

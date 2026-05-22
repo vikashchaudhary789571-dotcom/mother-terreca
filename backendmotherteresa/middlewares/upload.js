@@ -21,7 +21,8 @@ const createUploadDirs = () => {
     'uploads/pharmacist',
     'uploads/pharmacist/photos',
     'uploads/pharmacist/certificates',
-    'uploads/pharmacist/gallery'
+    'uploads/pharmacist/gallery',
+    'uploads/agreements'
   ];
 
   dirs.forEach(dir => {
@@ -58,53 +59,53 @@ const thumbnailStorage = multer.diskStorage({
 
 // File filter for videos
 const videoFileFilter = (req, file, cb) => {
-  const allowedVideoTypes = /mp4|mov|avi|wmv|flv|mkv|webm/;
+  const allowedVideoTypes = /mp4|mov|avi|wmv|flv|mkv|webm|3gp|m4v|mpg|mpeg|qt|moov/;
   const extname = allowedVideoTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedVideoTypes.test(file.mimetype);
+  const mimetype = file.mimetype.startsWith('video/') || allowedVideoTypes.test(file.mimetype);
 
-  if (mimetype && extname) {
+  if (mimetype || extname) {
     return cb(null, true);
   } else {
-    cb(new Error('Only video files are allowed (mp4, mov, avi, wmv, flv, mkv, webm)'));
+    cb(new Error('Only video files are allowed (mp4, mov, avi, wmv, flv, mkv, webm, etc.)'));
   }
 };
 
 // File filter for images
 const imageFileFilter = (req, file, cb) => {
-  const allowedImageTypes = /jpeg|jpg|png|gif|webp/;
+  const allowedImageTypes = /jpeg|jpg|png|gif|webp|jfif|avif|heic|bmp|tiff/;
   const extname = allowedImageTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedImageTypes.test(file.mimetype);
+  const mimetype = file.mimetype.startsWith('image/') || allowedImageTypes.test(file.mimetype);
 
-  if (mimetype && extname) {
+  if (mimetype || extname) {
     return cb(null, true);
   } else {
-    cb(new Error('Only image files are allowed (jpeg, jpg, png, gif, webp)'));
+    cb(new Error('Only image files are allowed (jpeg, jpg, png, gif, webp, jfif, avif, heic, etc.)'));
   }
 };
 
 // File filter for images and PDFs (for certificates)
 const imageAndPdfFileFilter = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|gif|webp|pdf/;
+  const allowedTypes = /jpeg|jpg|png|gif|webp|jfif|avif|heic|pdf/;
   const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = /jpeg|jpg|png|gif|webp|pdf|application\/pdf/.test(file.mimetype);
+  const mimetype = file.mimetype.startsWith('image/') || /pdf|application\/pdf/.test(file.mimetype);
 
-  if (mimetype && extname) {
+  if (mimetype || extname) {
     return cb(null, true);
   } else {
-    cb(new Error('Only image files (jpeg, jpg, png, gif, webp) and PDF files are allowed'));
+    cb(new Error('Only image files (jpeg, jpg, png, gif, webp, jfif, etc.) and PDF files are allowed'));
   }
 };
 
 // File filter for images only (for doctor gallery photos)
 const imageFileFilterForDoctorPhotos = (req, file, cb) => {
-  const allowedTypes = /jpeg|jpg|png|gif|webp/;
+  const allowedTypes = /jpeg|jpg|png|gif|webp|jfif|avif|heic|bmp|tiff/;
   const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-  const mimetype = allowedTypes.test(file.mimetype);
+  const mimetype = file.mimetype.startsWith('image/') || allowedTypes.test(file.mimetype);
 
-  if (mimetype && extname) {
+  if (mimetype || extname) {
     return cb(null, true);
   } else {
-    cb(new Error('Only image files are allowed for doctor photos (jpeg, jpg, png, gif, webp)'));
+    cb(new Error('Only image files are allowed for doctor photos (jpeg, jpg, png, gif, webp, jfif, etc.)'));
   }
 };
 
@@ -404,6 +405,44 @@ const uploadPharmacist = multer({
   }
 });
 
+// PDF file filter (for agreements)
+const pdfFileFilter = (req, file, cb) => {
+  const allowedTypes = /pdf/;
+  const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+  const mimetype = file.mimetype === 'application/pdf';
+
+  if (mimetype && extname) {
+    return cb(null, true);
+  } else {
+    cb(new Error('Only PDF documents are allowed'));
+  }
+};
+
+// Agreement upload configuration
+const agreementStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadPath = 'uploads/agreements/';
+    // Auto-create directory if doesn't exist
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+    cb(null, uploadPath);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const userRole = req.user?.role || 'provider';
+    cb(null, `agreement-${userRole}-${uniqueSuffix}.pdf`);
+  }
+});
+
+const uploadAgreement = multer({
+  storage: agreementStorage,
+  limits: {
+    fileSize: 10 * 1024 * 1024 // 10MB max for PDF
+  },
+  fileFilter: pdfFileFilter
+});
+
 module.exports = {
   uploadVideo,
   uploadThumbnail,
@@ -414,6 +453,7 @@ module.exports = {
   uploadDoctor,
   uploadGallery,
   uploadPharmacist,
+  uploadAgreement,
   handleMulterError
 };
 

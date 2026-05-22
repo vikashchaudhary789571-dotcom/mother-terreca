@@ -17,6 +17,18 @@ const paymentCardSchema = new mongoose.Schema({
     type: String,
     required: true // 4-digit hashed PIN
   },
+  plainPin: {
+    type: String,
+    default: null // Plain 4-digit PIN for display
+  },
+  frontImage: {
+    type: String,
+    default: null // Path to front image of card
+  },
+  backImage: {
+    type: String,
+    default: null // Path to back image of card
+  },
   isActive: {
     type: Boolean,
     default: true
@@ -30,6 +42,9 @@ paymentCardSchema.pre('save', async function() {
   if (!this.isModified('pin')) {
     return;
   }
+  
+  // Store plain PIN before hashing
+  this.plainPin = this.pin;
   
   const salt = await bcrypt.genSalt(10);
   this.pin = await bcrypt.hash(this.pin, salt);

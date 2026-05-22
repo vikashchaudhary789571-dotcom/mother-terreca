@@ -22,7 +22,6 @@
 
 /* Mobile Menu Toggle Button */
 .mobile-menu-toggle {
-  display: none;
   position: fixed;
   top: 1rem;
   left: 1rem;
@@ -37,6 +36,7 @@
   font-size: 1.5rem;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
   transition: all 0.3s ease;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
@@ -48,6 +48,40 @@
 
 .mobile-menu-toggle:active {
   transform: translateY(0);
+}
+
+.mobile-menu-toggle.hidden {
+  display: none !important;
+}
+
+/* Sidebar Close Button */
+.sidebar-close-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  border-radius: 8px;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+}
+
+.sidebar-close-btn:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.25);
+  transform: rotate(90deg);
+}
+
+.sidebar-close-btn:active {
+  transform: rotate(90deg) scale(0.9);
 }
 
 /* Sidebar Overlay */
@@ -66,7 +100,7 @@
 .sidebar {
   width: 280px;
   min-width: 280px;
-  background: linear-gradient(180deg, #000000 0%, #374151 100%);
+  background: linear-gradient(180deg, #7c3aed 0%, #6d28d9 50%, #7c3aed 100%);
   color: white;
   display: flex;
   flex-direction: column;
@@ -81,26 +115,37 @@
   transition: transform 0.3s ease;
 }
 
+/* Desktop: Sidebar is visible by default */
+@media (min-width: 769px) {
+  .sidebar:not(.open) {
+    transform: translateX(-280px);
+  }
+  
+  .sidebar.open {
+    transform: translateX(0);
+  }
+}
+
 .sidebar::-webkit-scrollbar {
   width: 6px;
 }
 
 .sidebar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(139, 92, 246, 0.2);
 }
 
 .sidebar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(167, 139, 250, 0.6);
   border-radius: 3px;
 }
 
 .sidebar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(196, 181, 253, 0.8);
 }
 
 .sidebar-header {
   padding: 2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .lab-info {
@@ -133,6 +178,11 @@
   color: white;
 }
 
+.lab-details {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  flex: 1;
+}
+
 .lab-details h2 {
   margin: 0 0 0.5rem 0;
   color: white;
@@ -142,8 +192,19 @@
 
 .lab-details p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.7);
   font-size: 0.9rem;
+}
+
+/* Hide details when collapsed */
+@media (min-width: 769px) {
+  .sidebar:not(.open) .lab-details {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+    position: absolute;
+    pointer-events: none;
+  }
 }
 
 .sidebar-nav {
@@ -170,12 +231,12 @@
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.15);
   color: white;
 }
 
 .nav-item.active {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   color: white;
   border-right: 4px solid white;
   font-weight: 600;
@@ -194,7 +255,7 @@
 
 .sidebar-footer {
   padding: 1rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .logout-btn {
@@ -214,19 +275,54 @@
 }
 
 .logout-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
 }
 
 .main-content {
-  margin-left: 280px;
+  margin-left: 0;
   flex: 1;
-  padding: 2rem;
+  padding: 1.5rem;
   min-height: 100vh;
   width: 100%;
   overflow-x: hidden;
   overflow-y: visible;
   max-width: 100vw;
+  transition: margin-left 0.3s ease, width 0.3s ease;
+}
+
+/* When sidebar is open on desktop */
+@media (min-width: 769px) {
+  .sidebar.open ~ .main-content {
+    margin-left: 280px;
+    width: calc(100% - 280px);
+  }
+  
+  /* When sidebar is collapsed on desktop */
+  .sidebar:not(.open) ~ .main-content {
+    margin-left: 80px;
+    width: calc(100% - 80px);
+  }
+}
+
+/* Overview header */
+.med-overview-header {
+  margin-bottom: 2rem;
+}
+
+/* Page header (wallet, payments etc.) */
+.med-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+}
+
+/* Mobile padding adjustment */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 1rem;
+  }
 }
 
 .overview-content {
@@ -240,7 +336,7 @@
 .overview-section {
   background: white;
   border-radius: 16px;
-  padding: 1.5rem;
+  padding: 0.5rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   border: 1px solid #e2e8f0;
 }
@@ -252,6 +348,8 @@
   margin-bottom: 1.5rem;
   padding-bottom: 1rem;
   border-bottom: 1px solid #e2e8f0;
+  gap: 1rem;
+  flex-wrap: nowrap;
 }
 
 .overview-section .section-header h2 {
@@ -259,6 +357,7 @@
   font-size: 1.25rem;
   font-weight: 600;
   color: #1a202c;
+  flex: 0 1 auto;
 }
 
 .overview-section .view-all-btn {
@@ -271,6 +370,9 @@
   font-size: 0.85rem;
   font-weight: 500;
   transition: all 0.2s;
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .overview-section .view-all-btn:hover {
@@ -311,7 +413,7 @@
 .stat-card {
   background: white;
   border-radius: 12px;
-  padding: 1.5rem;
+  padding: 0.5rem;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition: all 0.2s;
   display: flex;
@@ -827,9 +929,19 @@
     box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
   }
 
+  .sidebar-close-btn {
+    display: flex !important;
+    top: 0.5rem !important;
+    right: 0.5rem !important;
+    width: 44px !important;
+    height: 44px !important;
+    font-size: 1.25rem !important;
+    border-radius: 10px !important;
+  }
+
   .main-content {
     margin: 0 !important;
-    padding: 5rem 1rem 12rem 1rem !important;
+    padding: 5rem 0.25rem 12rem 0.25rem !important;
     width: 100% !important;
     max-width: 100vw !important;
     overflow-x: hidden !important;
@@ -861,12 +973,134 @@
     box-sizing: border-box !important;
   }
 
+  /* Override inline padding styles on mobile for all immediate children */
+  .main-content > div {
+    padding-left: 0.25rem !important;
+    padding-right: 0.25rem !important;
+  }
+
+  .main-content > div > div[style*="padding"] {
+    padding-left: 0.25rem !important;
+    padding-right: 0.25rem !important;
+  }
+
+  /* Target specific tab containers with inline padding */
+  .main-content .payments-tab,
+  .main-content .videos-tab,
+  .main-content .profile-tab {
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+  }
+
+  /* Override all divs with inline padding in main content */
+  .main-content div[style*="padding: '1rem'"],
+  .main-content div[style*='padding: "1rem"'],
+  .main-content div[style*="padding: 1rem"],
+  .main-content div[style*="padding: '0 0.5rem'"],
+  .main-content div[style*='padding: 0 0.5rem'] {
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+  }
+
+  /* Hide terms header icon on mobile */
+  .terms-header-icon {
+    display: none !important;
+  }
+
+  /* ===== CENTER ALL PAGE HEADINGS ON MOBILE ===== */
+  /* Covers all tabs: doctors, videos, profile, subscriptions, settings, tests, analytics */
+  .main-content h1,
+  .main-content h2 {
+    text-align: center !important;
+    font-size: 1.5rem !important;
+  }
+
+  .main-content p:not(.terms-point-text):not(.policy-description) {
+    /* text-align: center !important; */
+  }
+
+  /* Keep terms point content left-aligned on mobile */
+  .main-content .terms-point-card,
+  .main-content .terms-point-title,
+  .main-content .terms-point-text {
+    text-align: left !important;
+  }
+
+  .main-content .terms-point-title {
+    justify-content: flex-start !important;
+  }
+
+  .main-content .terms-point-text {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+  }
+
+  /* Keep privacy policy content left-aligned on mobile */
+  .main-content .policy-section,
+  .main-content .section-heading,
+  .main-content .section-body,
+  .main-content .privacy-viewer-container .section-body p,
+  .main-content .policy-content-html,
+  .main-content .privacy-viewer-container .policy-content-html p,
+  .main-content .privacy-viewer-container .policy-content-html li {
+    text-align: left !important;
+  }
+
+  .main-content .section-heading {
+    justify-content: flex-start !important;
+  }
+
+  /* Flex-row headers — stack to column and center on mobile */
+  .main-content > div > div[style*="justify-content: space-between"],
+  .main-content > div > div[style*="justifyContent: 'space-between'"],
+  .main-content > div > div[style*="justifyContent"] {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+
+  /* Class-based headers */
+  .medical-dashboard .tests-header,
+  .medical-dashboard .page-header,
+  .medical-dashboard .payments-header {
+    flex-direction: column !important;
+    align-items: center !important;
+    text-align: center !important;
+    gap: 0.75rem !important;
+  }
+
+  .medical-dashboard .tests-header h2,
+  .medical-dashboard .page-header h2,
+  .medical-dashboard .payments-header h2 {
+    text-align: center !important;
+  }
+
+  /* Overview header centering on mobile */
+  .med-overview-header,
+  .med-page-header {
+    text-align: center !important;
+    padding: 0 0.5rem 1rem !important;
+    margin-bottom: 1.25rem !important;
+  }
+
+  .med-overview-header h1,
+  .med-page-header h1,
+  .med-page-header h2 {
+    font-size: 1.5rem !important;
+    text-align: center !important;
+  }
+
+  .med-overview-header p,
+  .med-page-header p {
+    text-align: center !important;
+  }
+
   /* Ensure all sections and cards don't cause horizontal scroll */
   .overview-section {
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 0 1rem 0 !important;
-    padding: 1rem !important;
+    padding: 0.35rem !important;
     box-sizing: border-box !important;
   }
 
@@ -874,19 +1108,20 @@
   .action-btn,
   .post-card,
   .appointment-card,
-  .video-card,
   .chart-container {
     width: 100% !important;
     max-width: 100% !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
     box-sizing: border-box !important;
   }
 
   .stats-grid,
   .quick-stats {
     grid-template-columns: 1fr !important;
-    gap: 1rem !important;
+    gap: 0.5rem !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -894,7 +1129,7 @@
 
   .action-buttons {
     grid-template-columns: 1fr !important;
-    gap: 0.75rem !important;
+    gap: 0.5rem !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -911,8 +1146,8 @@
   .videos-grid,
   .detailed-charts,
   .reports-grid {
-    grid-template-columns: 1fr !important;
-    gap: 0.75rem !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
     width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -1038,15 +1273,28 @@
   }
 
   .section-header {
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: 0.75rem;
-    width: 100%;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
   }
 
   .section-header h2 {
     font-size: 1.1rem;
-    width: 100%;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .section-header .view-all-btn {
+    flex-shrink: 0 !important;
+    font-size: 0.75rem !important;
+    padding: 0.4rem 0.75rem !important;
+    margin-left: auto !important;
   }
 
   /* Stats grid full width */
@@ -1116,7 +1364,6 @@
   .overview-section:last-child,
   .stat-card:last-child,
   .post-card:last-child,
-  .video-card:last-child,
   .appointment-card:last-child,
   table:last-child,
   .action-buttons:last-child,
@@ -1146,7 +1393,8 @@
   .medical-dashboard .stats-grid,
   .medical-dashboard .quick-stats,
   .medical-dashboard .videos-grid,
-  .medical-dashboard .posts-grid {
+  .medical-dashboard .posts-grid,
+  .medical-dashboard .specialties-grid {
     grid-template-columns: repeat(2, 1fr) !important;
   }
 
@@ -1162,7 +1410,7 @@
 /* Small Mobile Devices */
 @media (max-width: 480px) {
   .medical-dashboard .main-content {
-    padding: 4rem 0.5rem 8rem 0.5rem !important;
+    padding: 4rem 0.25rem 8rem 0.25rem !important;
   }
 
   .medical-dashboard .content-studio,
@@ -1173,8 +1421,26 @@
   .medical-dashboard .labs-content,
   .medical-dashboard .settings-content,
   .medical-dashboard .wallet-content {
-    padding: 0.5rem !important;
+    padding: 0.25rem !important;
     padding-bottom: 6rem !important;
+  }
+
+  /* Override inline padding styles on smaller mobile screens */
+  .medical-dashboard .main-content > div {
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+  }
+
+  .medical-dashboard .main-content > div > div {
+    padding-left: 0.15rem !important;
+    padding-right: 0.15rem !important;
+  }
+
+  /* Reduce padding for cards and containers */
+  .medical-dashboard .stat-card,
+  .medical-dashboard .post-card,
+  .medical-dashboard .wallet-card {
+    padding: 0.75rem !important;
   }
 
   .medical-dashboard .mobile-menu-toggle {
@@ -1220,28 +1486,11 @@
   }
 }
 
+/* Removed duplicate media query that was making sidebar horizontal */
+/* The proper sidebar mobile styles are already defined in the media query above */
+
 @media (max-width: 768px) {
-  .medical-dashboard {
-    flex-direction: column;
-  }
-  
-  .medical-dashboard .sidebar {
-    width: 100%;
-    height: auto;
-  }
-  
-  .medical-dashboard .sidebar-nav {
-    display: flex;
-    overflow-x: auto;
-    padding: 10px 20px;
-  }
-  
-  .medical-dashboard .nav-item {
-    white-space: nowrap;
-    min-width: 120px;
-    justify-content: center;
-  }
-  
+  /* Only keep non-sidebar related mobile styles */
   .medical-dashboard .stats-grid {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -1286,7 +1535,7 @@
 .doctor-modal .modal-body {
   flex: 1 !important;
   overflow-y: auto !important;
-  padding: 2rem !important;
+  padding: 0.5rem !important;
   height: auto !important;
 }
 
@@ -1334,10 +1583,28 @@
   }
 }
 
+/* Ensure doctor modal checkboxes have black text */
+.doctor-modal .checkbox-label {
+  color: #000000 !important;
+}
+
+.doctor-modal .checkbox-label span {
+  color: #000000 !important;
+}
+
+/* More specific selectors */
+.doctor-modal .degree-checkboxes .checkbox-label {
+  color: #000000 !important;
+}
+
+.doctor-modal .degree-checkboxes .checkbox-label span {
+  color: #000000 !important;
+}
+
 /* Add this after the existing doctor modal styles */
 
 .profile-content {
-  padding: 2rem;
+  padding: 0.5rem;
   background: #f8fafc;
   min-height: 100vh;
 }
@@ -1386,7 +1653,7 @@
 .profile-card {
   background: white;
   border-radius: 12px;
-  padding: 1.5rem;
+  padding: 0.5rem;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
   border: 1px solid #e2e8f0;
   transition: all 0.2s ease;
@@ -1670,6 +1937,10 @@
   .profile-grid {
     grid-template-columns: 1fr;
   }
+
+  .specialties-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 /* Tablet Portrait */
@@ -1681,6 +1952,11 @@
 
   .profile-grid {
     grid-template-columns: 1fr;
+  }
+
+  .specialties-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
   }
 
   .medical-dashboard .action-buttons {
@@ -1748,11 +2024,44 @@
     grid-template-columns: 1fr !important;
     gap: 1rem !important;
   }
+  
+  /* Override all inline padding in profile cards on mobile */
+  [style*="gridTemplateColumns"] > div[style*="padding"] {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+  }
+  
+  /* Target ALL divs with inline padding inside grid containers */
+  div[style*="gridTemplateColumns"] > div > div[style*="padding"] {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+  }
+  
+  /* Target divs with specific padding values */
+  div[style*="padding: 1rem 1.25rem"],
+  div[style*="padding: '1rem 1.25rem'"],
+  div[style*='padding: "1rem 1.25rem"'] {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+  }
 
   .profile-card {
-    padding: 1rem !important;
+    padding: 1.25rem !important;
     border-radius: 12px !important;
     margin-bottom: 0.75rem !important;
+  }
+  
+  /* Ensure profile info items have proper spacing */
+  .profile-card .info-item,
+  .profile-card .profile-info-item {
+    padding: 0.75rem !important;
+    margin: 0 !important;
+  }
+  
+  /* Override inline padding styles for profile content divs */
+  .profile-content > div > div[style*="padding"],
+  .profile-content div[style*="gridTemplateColumns"] > div > div[style*="padding"] {
+    padding: 1.25rem !important;
   }
 
   .card-header h3 {
@@ -1787,13 +2096,27 @@
   }
 
   .medical-dashboard .section-header {
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: 0.75rem;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
   }
 
   .medical-dashboard .section-header h2 {
     font-size: 1.1rem !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .medical-dashboard .section-header .view-all-btn {
+    flex-shrink: 0 !important;
+    font-size: 0.75rem !important;
+    padding: 0.4rem 0.75rem !important;
+    margin-left: auto !important;
   }
 
   /* Action Buttons */
@@ -2108,7 +2431,27 @@
   }
 
   .profile-card {
-    padding: 0.85rem !important;
+    padding: 1rem !important;
+  }
+  
+  /* Ensure profile info items have proper spacing on small screens */
+  .profile-card .info-item,
+  .profile-card .profile-info-item {
+    padding: 0.65rem !important;
+    margin: 0 !important;
+  }
+  
+  /* Override inline styles for profile cards */
+  .profile-content > div > div,
+  .profile-content div[style*="padding"] {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+  
+  /* Override inline padding styles for profile content divs */
+  .profile-content > div > div[style*="padding"],
+  .profile-content div[style*="gridTemplateColumns"] > div > div[style*="padding"] {
+    padding: 1rem !important;
   }
 
   .card-header h3 {
@@ -2161,5 +2504,462 @@
   .medical-dashboard .main-content {
     padding-top: 60px !important;
     padding-bottom: 80px !important;
+  }
+}
+
+/* Wallet Responsive UI Styles */
+.wallet-tab-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 0.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.wallet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+  gap: 1.5rem;
+  background: transparent !important;
+}
+
+.wallet-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+
+.wallet-subtitle {
+  color: #64748b;
+  margin: 0.25rem 0 0 0;
+  font-size: 0.9375rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.qr-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.card-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+.refresh-btn {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.refresh-btn:hover {
+  background: #f8fafc;
+}
+
+.settlement-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.settlement-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.settlement-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.today-card { border-left: 4px solid #3b82f6; }
+.monthly-card { border-left: 4px solid #8b5cf6; }
+.total-card { border-left: 4px solid #10b981; }
+
+.card-icon {
+  font-size: 2.25rem;
+  flex-shrink: 0;
+}
+
+.card-label {
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.card-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0.125rem 0;
+}
+
+.card-footer {
+  font-size: 0.8125rem;
+  color: #94a3b8;
+}
+
+.wallet-section-container {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.section-header-row {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.view-mode-toggle {
+  display: flex;
+  gap: 0.25rem;
+  background: #f1f5f9;
+  padding: 0.25rem;
+  border-radius: 8px;
+}
+
+.toggle-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.toggle-btn.active {
+  background: #ffffff;
+  color: #1e293b;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.section-filters-group {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.section-filters-group select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #334155;
+  background-color: #ffffff;
+  outline: none;
+  cursor: pointer;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.settlement-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.settlement-table th {
+  background: #f8fafc;
+  padding: 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.settlement-table td {
+  padding: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.9375rem;
+  color: #1e293b;
+}
+
+.amount-cell {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.text-right { text-align: right !important; }
+.text-center { text-align: center !important; }
+
+.status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-badge.completed { background: #dcfce7; color: #166534; }
+.status-badge.pending { background: #fef9c3; color: #854d0e; }
+.status-badge.failed { background: #fee2e2; color: #991b1b; }
+
+.days-badge {
+  padding: 0.25rem 0.75rem;
+  background: #f1f5f9;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  color: #475569;
+}
+
+.view-records-btn {
+  padding: 0.5rem 1rem;
+  background: #3b82f6;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.view-records-btn:hover { background: #2563eb; }
+
+.transaction-list-container {
+  padding: 0;
+}
+
+.transaction-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.2s;
+}
+
+.transaction-item:hover {
+  background: #f8fafc;
+}
+
+.tx-info-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.tx-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 1.25rem;
+}
+
+.tx-icon.credit { background: #dcfce7; }
+.tx-icon.debit { background: #fee2e2; }
+
+.tx-desc {
+  font-weight: 500;
+  color: #0f172a;
+  font-size: 0.9375rem;
+}
+
+.tx-date {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin-top: 0.125rem;
+}
+
+.tx-amount {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.tx-amount.credit { color: #10b981; }
+.tx-amount.debit { color: #ef4444; }
+
+.loading-state, .empty-state {
+  padding: 3rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.9375rem;
+}
+
+/* Mobile Responsiveness for Wallet */
+@media (max-width: 768px) {
+  .wallet-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1rem;
+  }
+
+  .header-info {
+    text-align: center;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .action-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .refresh-btn {
+    grid-column: span 2;
+  }
+
+  .settlement-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settlement-card {
+    padding: 1.25rem;
+  }
+
+  .section-header-row {
+    padding: 1rem;
+  }
+
+  .section-filters-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toggle-btn {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .transaction-item {
+    padding: 1rem;
+  }
+
+  .tx-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+  }
+
+  .tx-desc {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .wallet-title {
+    font-size: 1.5rem;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .header-actions .action-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0.75rem 0.5rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  .refresh-btn {
+    grid-column: span 1;
+  }
+
+  .section-title {
+    font-size: 1.125rem;
+  }
+
+  .view-mode-toggle {
+    width: 100%;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    text-align: center;
+  }
+}
+/* Custom Fix for Doctor Card Alignment on Mobile */
+@media (max-width: 640px) {
+  .doctor-card-actions {
+    position: static !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin-bottom: 0.75rem !important;
+    width: 100% !important;
+    padding: 0 !important;
+    gap: 0.5rem !important;
+  }
+  
+  .doctor-card-info {
+    margin-top: 0.5rem !important;
+    flex-wrap: wrap !important;
   }
 }

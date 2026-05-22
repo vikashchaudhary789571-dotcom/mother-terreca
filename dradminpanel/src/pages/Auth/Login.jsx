@@ -38,19 +38,24 @@ const Login = () => {
       <div className="w-100 animate-fadeIn" style={{ maxWidth: '450px' }}>
         {/* Header */}
         <div className="text-center mb-4">
-          <div className="d-inline-flex align-items-center justify-content-center p-3 rounded-4 shadow-lg mb-3" 
-               style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)' }}>
-            <div className="bg-white rounded-3 d-flex align-items-center justify-content-center" 
-                 style={{ width: '48px', height: '48px' }}>
-              <span className="fs-3 fw-bold gradient-text">M</span>
-            </div>
+          <div className="mb-3">
+            <h1 className="fw-bold mb-2" style={{ 
+              fontSize: '2.5rem',
+              background: 'linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%)',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              backgroundClip: 'text',
+              letterSpacing: '2px'
+            }}>
+              NOVAMAX DIGITAL
+            </h1>
+            <p className="text-muted fw-medium mb-0" style={{ fontSize: '0.95rem' }}>
+              Empowering Healthcare
+            </p>
           </div>
-          <h2 className="fw-bold mb-2" style={{ fontSize: '2rem' }}>
-            Login
+          <h2 className="fw-bold mb-2" style={{ fontSize: '1.75rem' }}>
+            Admin Login
           </h2>
-          <p className="text-muted">
-            Mother Teresa Healthcare Management System
-          </p>
         </div>
 
         {/* Login Form */}
@@ -122,22 +127,12 @@ const Login = () => {
                 ) : 'Sign In'}
               </button>
             </form>
-
-            {/* Footer */}
-            <div className="mt-4 text-center">
-              <p className="small text-muted mb-0">
-                Don't have an account?{' '}
-                <Link to="/signup" className="text-primary fw-semibold text-decoration-none">
-                  Sign Up
-                </Link>
-              </p>
-            </div>
           </div>
         </div>
 
         {/* Copyright */}
         <p className="text-center small text-muted mt-4">
-          © 2025 Mother Teresa Healthcare. All rights reserved.
+          © 2025 Novamax Digital. All rights reserved.
         </p>
       </div>
     </div>

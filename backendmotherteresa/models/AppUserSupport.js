@@ -26,7 +26,7 @@ const appUserSupportSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['pending', 'in-progress', 'resolved', 'closed'],
+        enum: ['pending', 'in-progress', 'resolved', 'cancelled'],
         default: 'pending'
     },
     priority: {
@@ -64,14 +64,14 @@ const appUserSupportSchema = new mongoose.Schema({
     lastResponseAt: {
         type: Date
     },
-    // Closed/Resolved tracking
+    // Cancelled/Resolved tracking
     resolvedAt: Date,
     resolvedBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Admin'
     },
-    closedAt: Date,
-    closedBy: {
+    cancelledAt: Date,
+    cancelledBy: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Admin'
     },

@@ -58,12 +58,25 @@ exports.submitPaymentProof = async (req, res) => {
 // Admin gets all payment proofs with filters
 exports.getAllPaymentProofs = async (req, res) => {
   try {
-    const { status, page = 1, limit = 20, search } = req.query;
+    const { status, page = 1, limit = 20, search, startDate, endDate } = req.query;
     
     const query = {};
     
     if (status && ['pending', 'approved', 'rejected'].includes(status)) {
       query.status = status;
+    }
+
+    // Date filtering
+    if (startDate || endDate) {
+      query.createdAt = {};
+      if (startDate) {
+        query.createdAt.$gte = new Date(startDate);
+      }
+      if (endDate) {
+        const endDateTime = new Date(endDate);
+        endDateTime.setHours(23, 59, 59, 999);
+        query.createdAt.$lte = endDateTime;
+      }
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);

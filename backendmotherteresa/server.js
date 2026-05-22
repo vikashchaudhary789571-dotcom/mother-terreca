@@ -61,6 +61,7 @@ app.use('/api/bank-details', require('./routes/bankDetailsRoutes'));
 app.use('/api/payment-proofs', require('./routes/paymentProofRoutes'));
 app.use('/api/privacy-policy', require('./routes/privacyPolicyRoutes'));
 app.use('/api/subscription-plans', require('./routes/subscriptionPlanRoutes'));
+app.use('/api/agreements', require('./routes/providerAgreementRoutes'));
 
 // Health check route
 app.get('/', (req, res) => {

@@ -5,6 +5,7 @@ interface Query {
   _id: string;
   subject: string;
   message: string;
+  queryType: 'normal' | 'client_rupees';
   status: 'pending' | 'in-progress' | 'resolved' | 'cancelled';
   adminResponse?: string;
   respondedAt?: string;
@@ -19,7 +20,8 @@ const SupportQueries = () => {
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({
     subject: '',
-    message: ''
+    message: '',
+    queryType: 'normal' as 'normal' | 'client_rupees'
   });
   const [selectedQuery, setSelectedQuery] = useState<Query | null>(null);
   const [filterStatus, setFilterStatus] = useState('all');
@@ -70,7 +72,7 @@ const SupportQueries = () => {
 
       if (response.data.success) {
         alert('Query submitted successfully!');
-        setFormData({ subject: '', message: '' });
+        setFormData({ subject: '', message: '', queryType: 'normal' });
         setShowForm(false);
         fetchQueries();
       }
@@ -263,6 +265,68 @@ const SupportQueries = () => {
             </h3>
           </div>
           <form onSubmit={handleSubmit} style={{ padding: '1.25rem' }}>
+            {/* Query Type Selection */}
+            <div style={{ marginBottom: '1rem' }}>
+              <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
+                Query Type <span style={{ color: '#dc2626' }}>*</span>
+              </label>
+              <div style={{ display: 'flex', gap: '0.75rem' }}>
+                <label
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.625rem',
+                    padding: '0.75rem 1rem',
+                    border: formData.queryType === 'normal' ? '2px solid #8b5cf6' : '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    cursor: 'pointer',
+                    background: formData.queryType === 'normal' ? '#f5f3ff' : '#ffffff',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="queryType"
+                    value="normal"
+                    checked={formData.queryType === 'normal'}
+                    onChange={() => setFormData({ ...formData, queryType: 'normal' })}
+                    style={{ accentColor: '#8b5cf6' }}
+                  />
+                  <div>
+                    <div style={{ fontSize: '0.875rem', fontWeight: '600', color: formData.queryType === 'normal' ? '#6d28d9' : '#374151' }}>💬 Normal Query</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>General support question</div>
+                  </div>
+                </label>
+                <label
+                  style={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.625rem',
+                    padding: '0.75rem 1rem',
+                    border: formData.queryType === 'client_rupees' ? '2px solid #f59e0b' : '1px solid #e2e8f0',
+                    borderRadius: '10px',
+                    cursor: 'pointer',
+                    background: formData.queryType === 'client_rupees' ? '#fffbeb' : '#ffffff',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  <input
+                    type="radio"
+                    name="queryType"
+                    value="client_rupees"
+                    checked={formData.queryType === 'client_rupees'}
+                    onChange={() => setFormData({ ...formData, queryType: 'client_rupees' })}
+                    style={{ accentColor: '#f59e0b' }}
+                  />
+                  <div>
+                    <div style={{ fontSize: '0.875rem', fontWeight: '600', color: formData.queryType === 'client_rupees' ? '#b45309' : '#374151' }}>💰 Client Rupees Query</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>Payment / rupees related issue</div>
+                  </div>
+                </label>
+              </div>
+            </div>
             <div style={{ marginBottom: '1rem' }}>
               <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: '600', color: '#374151', marginBottom: '0.5rem' }}>
                 Subject <span style={{ color: '#dc2626' }}>*</span>
@@ -575,6 +639,19 @@ const SupportQueries = () => {
                           gap: '0.25rem'
                         }}>
                           {statusStyle.icon} {statusStyle.label}
+                        </span>
+                        <span style={{
+                          padding: '0.25rem 0.625rem',
+                          borderRadius: '9999px',
+                          background: query.queryType === 'client_rupees' ? '#fffbeb' : '#f0fdf4',
+                          color: query.queryType === 'client_rupees' ? '#b45309' : '#15803d',
+                          fontSize: '0.6875rem',
+                          fontWeight: '600',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.25rem'
+                        }}>
+                          {query.queryType === 'client_rupees' ? '💰 Client Rupees' : '💬 Normal'}
                         </span>
                       </div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: '#64748b' }}>

@@ -22,6 +22,7 @@ const Dashboard = () => {
   const [recentCamps, setRecentCamps] = useState([]);
   const [recentAppUsers, setRecentAppUsers] = useState([]);
   const [recentBusinessUsers, setRecentBusinessUsers] = useState([]);
+  const [revenueChartData, setRevenueChartData] = useState([]);
 
   useEffect(() => {
     fetchAllDashboardData();
@@ -128,7 +129,48 @@ const Dashboard = () => {
               const price = sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0;
               return sum + price;
             }, 0);
+
+            // Generate Chart Data (Last 7 Months)
+            const months = [];
+            for (let i = 6; i >= 0; i--) {
+              const d = new Date();
+              d.setMonth(d.getMonth() - i);
+              months.push({
+                name: format(d, 'MMM'),
+                month: d.getMonth(),
+                year: d.getFullYear(),
+                revenue: 0
+              });
+            }
+
+            completedSubscriptions.forEach(sub => {
+              const date = new Date(sub.purchaseDate);
+              const subMonth = date.getMonth();
+              const subYear = date.getFullYear();
+              const price = sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0;
+
+              const monthData = months.find(m => m.month === subMonth && m.year === subYear);
+              if (monthData) {
+                monthData.revenue += price;
+              }
+            });
+
+            console.log('📈 Revenue Chart Data:', months);
+            setRevenueChartData(months);
             
+            // Calculate Today and Monthly Revenue
+            const now = new Date();
+            const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const startOfLast30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+            const revenueToday = completedSubscriptions
+              .filter(sub => new Date(sub.purchaseDate) >= startOfToday)
+              .reduce((sum, sub) => sum + (sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0), 0);
+
+            const revenueMonthly = completedSubscriptions
+              .filter(sub => new Date(sub.purchaseDate) >= startOfLast30Days)
+              .reduce((sum, sub) => sum + (sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0), 0);
+
             console.log('✅ Completed Subscriptions:', completedSubscriptions.length);
             console.log('💵 Dashboard Total Revenue:', totalRevenue);
             
@@ -137,6 +179,8 @@ const Dashboard = () => {
               ...subData,
               pendingPayments: totalRevenue,
               totalRevenue: totalRevenue,
+              revenueToday,
+              revenueMonthly,
               totalPurchases: userSubscriptions.length,
               completedPurchases: completedSubscriptions.length
             });
@@ -462,6 +506,104 @@ const Dashboard = () => {
               <div className="d-flex flex-column gap-1 small">
                 <span className="d-flex justify-content-between"><strong>Total Plans:</strong> <span className="badge bg-primary">{stats?.plans?.total || 0}</span></span>
                 <span className="d-flex justify-content-between"><strong>Active Plans:</strong> <span className="badge bg-success">{stats?.plans?.active || 0}</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* Revenue Analysis Chart Section */}
+      <div className="row g-0 mb-4">
+        <div className="col-12">
+          <div className="card border-0 rounded-4 shadow-sm">
+            <div className="card-body p-4">
+              <div className="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                  <h5 className="fw-bold mb-1 d-flex align-items-center gap-2">
+                    <FiTrendingUp className="text-primary" />
+                    Revenue Analysis
+                  </h5>
+                  <p className="text-muted small mb-0">Monthly revenue trends from subscriptions</p>
+                </div>
+                <div className="d-flex gap-2">
+                  <span className="badge bg-primary bg-opacity-10 text-primary px-3 py-2 border border-primary border-opacity-25">
+                    Last 7 Months
+                  </span>
+                </div>
+              </div>
+              
+              <div style={{ width: '100%', height: 350 }}>
+                <ResponsiveContainer>
+                  <LineChart data={revenueChartData} margin={{ top: 10, right: 30, left: 10, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1}/>
+                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                    <XAxis 
+                      dataKey="name" 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#64748b', fontSize: 12 }}
+                      dy={10}
+                    />
+                    <YAxis 
+                      axisLine={false} 
+                      tickLine={false} 
+                      tick={{ fill: '#64748b', fontSize: 12 }}
+                      tickFormatter={(value) => `₹${value.toLocaleString()}`}
+                    />
+                    <Tooltip 
+                      contentStyle={{ 
+                        borderRadius: '12px', 
+                        border: 'none', 
+                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                        padding: '12px'
+                      }}
+                      formatter={(value) => [`₹${value.toLocaleString()}`, 'Revenue']}
+                    />
+                    <Line 
+                      type="monotone" 
+                      dataKey="revenue" 
+                      stroke="#3b82f6" 
+                      strokeWidth={4} 
+                      dot={{ r: 6, fill: '#3b82f6', strokeWidth: 2, stroke: '#fff' }}
+                      activeDot={{ r: 8, strokeWidth: 0 }}
+                      animationDuration={1500}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Small Revenue Benefit Cards below Chart */}
+              <div className="row g-1 mt-4">
+                <div className="col-md-6">
+                  <div className="p-3 rounded-4 border-0 shadow-sm h-100" style={{ backgroundColor: '#f0f9ff', border: '1px solid #e0f2fe' }}>
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="rounded-circle bg-white shadow-sm d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
+                        <FiClock className="text-primary" />
+                      </div>
+                      <div>
+                        <p className="text-muted small mb-0 fw-medium">Today's Revenue</p>
+                        <h5 className="fw-bold mb-0 text-primary">₹{subscriptionStats?.revenueToday?.toLocaleString('en-IN') || 0}</h5>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="col-md-6">
+                  <div className="p-3 rounded-4 border-0 shadow-sm h-100" style={{ backgroundColor: '#ecfdf5', border: '1px solid #d1fae5' }}>
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="rounded-circle bg-white shadow-sm d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
+                        <FiTrendingUp className="text-success" />
+                      </div>
+                      <div>
+                        <p className="text-muted small mb-0 fw-medium">Overall Revenue</p>
+                        <h5 className="fw-bold mb-0 text-success">₹{subscriptionStats?.totalRevenue?.toLocaleString('en-IN') || 0}</h5>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>

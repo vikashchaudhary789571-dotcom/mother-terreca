@@ -134,8 +134,6 @@ exports.createAppointment = async (req, res) => {
 
         // If provider not provided, find it from doctorId
         if (!finalProvider && doctorId) {
-            // User selected only doctor, so bookingType is 'doctor'
-            bookingType = 'doctor';
             // Search for the provider that has this doctor
             const hospitals = await User.find({ 
                 role: 'hospital',
@@ -150,6 +148,9 @@ exports.createAppointment = async (req, res) => {
             if (foundProvider) {
                 finalProvider = foundProvider._id;
                 providerUser = foundProvider;
+                // Set bookingType based on found provider's role (doctor selected but we found their provider)
+                bookingType = providerUser.role === 'hospital' ? 'hospital' : 
+                             providerUser.role === 'clinic' ? 'clinic' : 'doctor';
             } else {
                 return res.status(404).json({
                     success: false,
@@ -832,7 +833,7 @@ exports.getProviderStats = async (req, res) => {
 // @access  Private (Admin)
 exports.getAllAppointmentsAdmin = async (req, res) => {
     try {
-        const { status, provider, patient, date, page = 1, limit = 50, search } = req.query;
+        const { status, provider, patient, date, page = 1, limit = 50, search, providerType } = req.query;
 
         const query = {};
 
@@ -860,12 +861,34 @@ exports.getAllAppointmentsAdmin = async (req, res) => {
             query.appointmentDate = { $gte: startDate, $lte: endDate };
         }
 
-        // Search by patient name or phone
+        // Filter by provider type (hospital or clinic)
+        if (providerType && (providerType === 'hospital' || providerType === 'clinic')) {
+            const providersByType = await User.find({
+                role: providerType
+            }).select('_id');
+            
+            const providerTypeIds = providersByType.map(p => p._id);
+            query.provider = { $in: providerTypeIds };
+        }
+
+        // Search by patient name, phone, doctor name, or provider name
         if (search) {
+            // First, find providers whose name or business name matches the search term
+            const providers = await User.find({
+                $or: [
+                    { name: { $regex: search, $options: 'i' } },
+                    { businessName: { $regex: search, $options: 'i' } }
+                ],
+                role: { $in: ['hospital', 'clinic'] }
+            }).select('_id');
+            
+            const providerIds = providers.map(p => p._id);
+
             query.$or = [
                 { patientName: { $regex: search, $options: 'i' } },
                 { patientPhone: { $regex: search, $options: 'i' } },
-                { doctorName: { $regex: search, $options: 'i' } }
+                { doctorName: { $regex: search, $options: 'i' } },
+                { provider: { $in: providerIds } }
             ];
         }
 

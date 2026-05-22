@@ -14,7 +14,7 @@ import type {
 const ClinicRegistration: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
-  
+
   const [currentStep, setCurrentStep] = useState(0);
   const [specializations, setSpecializations] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -40,7 +40,7 @@ const ClinicRegistration: React.FC = () => {
 
   const CLINIC_FACILITIES = [
     'Digital X-Ray', 'Ultrasound', 'ECG Machine', 'Laboratory', 'Pharmacy',
-    'Sterilization Equipment', 'Emergency Services', 'Waiting Area', 
+    'Sterilization Equipment', 'Emergency Services', 'Waiting Area',
     'Parking Facility', 'Wi-Fi', 'Air Conditioning', 'Wheelchair Access',
     'Online Booking', 'Home Visit Service'
   ];
@@ -124,7 +124,7 @@ const ClinicRegistration: React.FC = () => {
   });
 
   const INSURANCE_COMPANIES = [
-    'Bajaj Allianz', 'HDFC ERGO', 'Star Health', 'ICICI Lombard', 
+    'Bajaj Allianz', 'HDFC ERGO', 'Star Health', 'ICICI Lombard',
     'New India Assurance', 'Oriental Insurance', 'United India Insurance',
     'National Insurance', 'Reliance General', 'Tata AIG', 'SBI General'
   ];
@@ -137,10 +137,8 @@ const ClinicRegistration: React.FC = () => {
 
   // Files State
   const [files, setFiles] = useState<ClinicFiles>({
-    logo: undefined,
     banner: undefined,
     gallery: [],
-    certificates: [],
     doctorPhotos: {}
   });
 
@@ -154,7 +152,7 @@ const ClinicRegistration: React.FC = () => {
     { id: 'doctors', title: 'Doctors Management', description: 'Add Clinic Doctors' },
     { id: 'services', title: 'Services & Facilities', description: 'Services & Facilities' },
     { id: 'account', title: 'Account Details', description: 'Banking & Financial Info' },
-    { id: 'files', title: 'Upload Files', description: 'Logo, Banner & Documents' },
+    { id: 'files', title: 'Upload Files', description: 'Banner & Documents' },
     { id: 'submit', title: 'Submit', description: 'Review & Submit' }
   ];
 
@@ -175,28 +173,28 @@ const ClinicRegistration: React.FC = () => {
   // Update Form Data
   const updateFormData = (field: string, value: any) => {
     console.log('🔧 Updating field:', field, 'with value:', value);
-    
+
     setFormData(prev => {
       if (field.includes('.')) {
         const keys = field.split('.');
         const updated = { ...prev };
-        
+
         // Handle nested objects properly
         if (keys[0] === 'address') {
           updated.address = { ...prev.address, [keys[1]]: value };
         } else if (keys[0] === 'geoLocation') {
           if (keys[1] === 'coordinates') {
-            updated.geoLocation = { 
+            updated.geoLocation = {
               type: 'Point',
               coordinates: value as [number, number],
               formattedAddress: prev.geoLocation?.formattedAddress || ''
             };
           } else {
-            updated.geoLocation = { 
+            updated.geoLocation = {
               type: 'Point',
               coordinates: prev.geoLocation?.coordinates || [0, 0],
               formattedAddress: prev.geoLocation?.formattedAddress || '',
-              [keys[1]]: value 
+              [keys[1]]: value
             };
           }
         } else if (keys[0] === 'socialLinks') {
@@ -219,13 +217,13 @@ const ClinicRegistration: React.FC = () => {
             updated.businessHours = { ...prev.businessHours, [keys[1]]: value };
           }
         }
-        
+
         return updated;
       }
-      
+
       return { ...prev, [field]: value };
     });
-    
+
     // Clear error for this field
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
@@ -238,7 +236,7 @@ const ClinicRegistration: React.FC = () => {
     const updatedSpecialties = currentSpecialties.includes(specialtyId)
       ? currentSpecialties.filter(id => id !== specialtyId)
       : [...currentSpecialties, specialtyId];
-    
+
     updateFormData('clinicDetails.specialties', updatedSpecialties);
   };
 
@@ -247,7 +245,7 @@ const ClinicRegistration: React.FC = () => {
     const updatedFacilities = currentFacilities.includes(facility)
       ? currentFacilities.filter(f => f !== facility)
       : [...currentFacilities, facility];
-    
+
     updateFormData('clinicDetails.facilities', updatedFacilities);
   };
 
@@ -256,7 +254,7 @@ const ClinicRegistration: React.FC = () => {
     const updatedInsurance = currentInsurance.includes(insurance)
       ? currentInsurance.filter(ins => ins !== insurance)
       : [...currentInsurance, insurance];
-    
+
     updateFormData('clinicDetails.insuranceAccepted', updatedInsurance);
   };
 
@@ -265,7 +263,7 @@ const ClinicRegistration: React.FC = () => {
     const updatedModes = currentModes.includes(mode)
       ? currentModes.filter(m => m !== mode)
       : [...currentModes, mode];
-    
+
     updateFormData('clinicDetails.paymentModes', updatedModes);
   };
 
@@ -282,7 +280,7 @@ const ClinicRegistration: React.FC = () => {
       timings: { from: '09:00 AM', to: '05:00 PM' },
       isActive: true
     };
-    
+
     const updatedDoctors = [...formData.clinicDetails.doctors, newDoctor];
     updateFormData('clinicDetails.doctors', updatedDoctors);
   };
@@ -291,8 +289,8 @@ const ClinicRegistration: React.FC = () => {
     const updatedDoctors = [...formData.clinicDetails.doctors];
     if (field.includes('.')) {
       const keys = field.split('.');
-      updatedDoctors[index] = { 
-        ...updatedDoctors[index], 
+      updatedDoctors[index] = {
+        ...updatedDoctors[index],
         [keys[0]]: { ...updatedDoctors[index][keys[0] as keyof typeof updatedDoctors[index]], [keys[1]]: value }
       };
     } else {
@@ -313,7 +311,7 @@ const ClinicRegistration: React.FC = () => {
       description: '',
       price: 0
     };
-    
+
     const updatedServices = [...formData.clinicDetails.services, newService];
     updateFormData('clinicDetails.services', updatedServices);
   };
@@ -451,14 +449,14 @@ const ClinicRegistration: React.FC = () => {
     try {
       // Create FormData according to API structure
       const submitData = new FormData();
-      
+
       // Basic Information
       submitData.append('name', formData.name);
       submitData.append('email', formData.email);
       submitData.append('password', formData.password);
       submitData.append('phone', formData.phone);
       submitData.append('role', formData.role);
-      
+
       if (formData.description) submitData.append('description', formData.description);
       if (formData.website) submitData.append('website', formData.website);
 
@@ -468,10 +466,10 @@ const ClinicRegistration: React.FC = () => {
       });
 
       // GeoLocation
-      submitData.append('geoLocation[type]', formData.geoLocation.type);
-      submitData.append('geoLocation[coordinates][0]', formData.geoLocation.coordinates[0].toString());
-      submitData.append('geoLocation[coordinates][1]', formData.geoLocation.coordinates[1].toString());
-      if (formData.geoLocation.formattedAddress) {
+      submitData.append('geoLocation[type]', formData.geoLocation?.type || 'Point');
+      submitData.append('geoLocation[coordinates][0]', (formData.geoLocation?.coordinates[0] || 0).toString());
+      submitData.append('geoLocation[coordinates][1]', (formData.geoLocation?.coordinates[1] || 0).toString());
+      if (formData.geoLocation?.formattedAddress) {
         submitData.append('geoLocation[formattedAddress]', formData.geoLocation.formattedAddress);
       }
 
@@ -494,7 +492,7 @@ const ClinicRegistration: React.FC = () => {
       });
 
       // Social Links
-      Object.entries(formData.socialLinks).forEach(([key, value]) => {
+      Object.entries(formData.socialLinks || {}).forEach(([key, value]) => {
         if (value) submitData.append(`socialLinks[${key}]`, value);
       });
 
@@ -512,18 +510,18 @@ const ClinicRegistration: React.FC = () => {
         submitData.append(`clinicDetails[doctors][${index}][name]`, doctor.name);
         submitData.append(`clinicDetails[doctors][${index}][phone]`, doctor.phone);
         submitData.append(`clinicDetails[doctors][${index}][designation]`, doctor.designation);
-        
+
         doctor.degrees.forEach((degree, degreeIndex) => {
           submitData.append(`clinicDetails[doctors][${index}][degrees][${degreeIndex}]`, degree);
         });
-        
+
         submitData.append(`clinicDetails[doctors][${index}][experience]`, doctor.experience.toString());
         submitData.append(`clinicDetails[doctors][${index}][consultationFee]`, doctor.consultationFee.toString());
-        
+
         doctor.availableDays.forEach((day, dayIndex) => {
           submitData.append(`clinicDetails[doctors][${index}][availableDays][${dayIndex}]`, day);
         });
-        
+
         submitData.append(`clinicDetails[doctors][${index}][timings][from]`, doctor.timings.from);
         submitData.append(`clinicDetails[doctors][${index}][timings][to]`, doctor.timings.to);
         submitData.append(`clinicDetails[doctors][${index}][isActive]`, doctor.isActive.toString());
@@ -557,21 +555,13 @@ const ClinicRegistration: React.FC = () => {
       });
 
       // File Uploads
-      if (files.logo) {
-        submitData.append('logo', files.logo);
-      }
       if (files.banner) {
         submitData.append('banner', files.banner);
       }
-      
+
       // Gallery images
       files.gallery.forEach((image) => {
         submitData.append('gallery', image);
-      });
-
-      // Certificates
-      files.certificates.forEach((cert) => {
-        submitData.append('certificates', cert);
       });
 
       // Doctor photos
@@ -582,32 +572,32 @@ const ClinicRegistration: React.FC = () => {
       // Submit using robust network utility
       try {
         console.log('🚀 Starting comprehensive clinic registration...');
-        
+
         const response = await apiPost('/auth/signup', submitData, {
           timeout: 30000, // 30 second timeout for larger uploads
           retries: 2
         });
 
         const result = await response.json();
-        
+
         console.log('✅ Registration successful:', result);
-        
+
         toast?.success(
-          'Clinic Registration Successful! 🎉', 
+          'Clinic Registration Successful! 🎉',
           'Your comprehensive clinic profile has been registered successfully. Please login to access your dashboard.'
         );
-        
+
         setTimeout(() => {
           navigate('/login');
         }, 2000);
-        
+
       } catch (error: any) {
         console.error('❌ Registration failed:', error);
-        
+
         const errorInfo = classifyNetworkError(error);
-        
+
         let userMessage = 'Registration failed. ';
-        
+
         switch (errorInfo.type) {
           case 'ssl':
             userMessage += 'SSL certificate issue detected. We tried alternative secure connections.';
@@ -624,7 +614,7 @@ const ClinicRegistration: React.FC = () => {
           default:
             userMessage += error.message || 'Please check your information and try again.';
         }
-        
+
         toast?.error('Registration Failed', userMessage);
       }
     } catch (error: any) {
@@ -717,33 +707,33 @@ const ClinicRegistration: React.FC = () => {
         return (
           <div className="form-section">
             <h2>Address Details</h2>
-            
+
             {/* EMERGENCY SIMPLE TEST */}
             <div style={{ backgroundColor: 'red', padding: '10px', margin: '10px 0' }}>
               <h4 style={{ color: 'white' }}>🆘 EMERGENCY TEST - सबसे Simple Input</h4>
               <input type="text" placeholder="यहाँ type करें - Simple Test" />
             </div>
-            
+
             {/* CRITICAL TEST - Multiple Input Types */}
-            <div style={{ 
-              backgroundColor: '#ff9800', 
-              padding: '20px', 
+            <div style={{
+              backgroundColor: '#ff9800',
+              padding: '20px',
               margin: '20px 0',
               border: '5px solid red',
               borderRadius: '8px'
             }}>
               <h3 style={{ color: 'white', margin: '0 0 15px 0' }}>🚨 CRITICAL TYPING TEST 🚨</h3>
-              
+
               <div style={{ marginBottom: '15px' }}>
                 <label style={{ display: 'block', color: 'white', fontWeight: 'bold', marginBottom: '5px' }}>
                   Test 1: Basic HTML Input
                 </label>
-                <input 
-                  type="text" 
-                  placeholder="Type here - Test 1" 
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                <input
+                  type="text"
+                  placeholder="Type here - Test 1"
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: 'none',
                     borderRadius: '4px'
@@ -755,13 +745,13 @@ const ClinicRegistration: React.FC = () => {
                 <label style={{ display: 'block', color: 'white', fontWeight: 'bold', marginBottom: '5px' }}>
                   Test 2: React Uncontrolled Input
                 </label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   placeholder="Type here - Test 2"
                   defaultValue=""
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: 'none',
                     borderRadius: '4px'
@@ -774,11 +764,11 @@ const ClinicRegistration: React.FC = () => {
                 <label style={{ display: 'block', color: 'white', fontWeight: 'bold', marginBottom: '5px' }}>
                   Test 3: Textarea
                 </label>
-                <textarea 
+                <textarea
                   placeholder="Type here - Test 3"
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: 'none',
                     borderRadius: '4px',
@@ -787,7 +777,7 @@ const ClinicRegistration: React.FC = () => {
                 />
               </div>
             </div>
-            
+
             {/* UNCONTROLLED ADDRESS FIELDS */}
             <div className="form-row">
               <div className="form-group full-width">
@@ -801,9 +791,9 @@ const ClinicRegistration: React.FC = () => {
                     console.log('Street onBlur:', e.target.value);
                     updateFormData('address.street', e.target.value);
                   }}
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: '1px solid #ccc',
                     borderRadius: '4px'
@@ -825,9 +815,9 @@ const ClinicRegistration: React.FC = () => {
                     console.log('Landmark onBlur:', e.target.value);
                     updateFormData('address.landmark', e.target.value);
                   }}
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: '1px solid #ccc',
                     borderRadius: '4px'
@@ -846,9 +836,9 @@ const ClinicRegistration: React.FC = () => {
                     console.log('District onBlur:', e.target.value);
                     updateFormData('address.district', e.target.value);
                   }}
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: '1px solid #ccc',
                     borderRadius: '4px'
@@ -868,9 +858,9 @@ const ClinicRegistration: React.FC = () => {
                     console.log('State change:', e.target.value);
                     updateFormData('address.state', e.target.value);
                   }}
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: '1px solid #ccc',
                     borderRadius: '4px'
@@ -925,9 +915,9 @@ const ClinicRegistration: React.FC = () => {
                     console.log('Pincode onBlur:', e.target.value);
                     updateFormData('address.pincode', e.target.value);
                   }}
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: '1px solid #ccc',
                     borderRadius: '4px'
@@ -949,9 +939,9 @@ const ClinicRegistration: React.FC = () => {
                     console.log('Country onBlur:', e.target.value);
                     updateFormData('address.country', e.target.value);
                   }}
-                  style={{ 
-                    width: '100%', 
-                    padding: '12px', 
+                  style={{
+                    width: '100%',
+                    padding: '12px',
                     fontSize: '16px',
                     border: '1px solid #ccc',
                     borderRadius: '4px'
@@ -1040,8 +1030,8 @@ const ClinicRegistration: React.FC = () => {
                       />
                     </div>
                     {formData.contactNumbers.length > 1 && (
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => removeContactNumber(index)}
                         className="btn btn-danger btn-sm"
                       >
@@ -1051,8 +1041,8 @@ const ClinicRegistration: React.FC = () => {
                   </div>
                 </div>
               ))}
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={addContactNumber}
                 className="btn btn-secondary"
               >
@@ -1081,7 +1071,7 @@ const ClinicRegistration: React.FC = () => {
                   {DAYS_OF_WEEK.map(day => {
                     const dayKey = day.toLowerCase() as keyof typeof formData.businessHours;
                     const daySchedule = formData.businessHours[dayKey];
-                    
+
                     if (typeof daySchedule === 'object' && daySchedule !== null && !Array.isArray(daySchedule)) {
                       return (
                         <div key={day} className="day-schedule">
@@ -1093,7 +1083,7 @@ const ClinicRegistration: React.FC = () => {
                               onChange={(e) => updateFormData(`businessHours.${dayKey}.isClosed`, !e.target.checked)}
                             />
                             <label>Open</label>
-                            
+
                             {!daySchedule.isClosed && (
                               <>
                                 <input
@@ -1313,8 +1303,8 @@ const ClinicRegistration: React.FC = () => {
               <div key={index} className="doctor-card">
                 <div className="doctor-header">
                   <h4>Doctor {index + 1}</h4>
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => removeDoctor(index)}
                     className="btn btn-danger btn-sm"
                   >
@@ -1442,8 +1432,8 @@ const ClinicRegistration: React.FC = () => {
               </div>
             ))}
 
-            <button 
-              type="button" 
+            <button
+              type="button"
               onClick={addDoctor}
               className="btn btn-primary"
             >
@@ -1485,8 +1475,8 @@ const ClinicRegistration: React.FC = () => {
                       />
                       {errors[`service${index}Price`] && <span className="error-text">{errors[`service${index}Price`]}</span>}
                     </div>
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       onClick={() => removeService(index)}
                       className="btn btn-danger btn-sm"
                     >
@@ -1506,8 +1496,8 @@ const ClinicRegistration: React.FC = () => {
                   </div>
                 </div>
               ))}
-              <button 
-                type="button" 
+              <button
+                type="button"
                 onClick={addService}
                 className="btn btn-secondary"
               >
@@ -1687,31 +1677,16 @@ const ClinicRegistration: React.FC = () => {
         return (
           <div className="form-section">
             <h2>Upload Files</h2>
-            <p className="section-description">Upload clinic logo, banner, gallery, and certificates</p>
+            <p className="section-description">Upload clinic banner and gallery</p>
 
             <div className="file-upload-section">
               <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="logo">Clinic Logo</label>
-                  <input
-                    type="file"
-                    id="logo"
-                    accept="image/*"
-                    onChange={(e) => {
-                      if (e.target.files?.[0]) {
-                        setFiles(prev => ({ ...prev, logo: e.target.files![0] }));
-                      }
-                    }}
-                  />
-                  <small>Upload your clinic logo (PNG, JPG, JPEG)</small>
-                </div>
-
                 <div className="form-group">
                   <label htmlFor="banner">Clinic Banner</label>
                   <input
                     type="file"
                     id="banner"
-                    accept="image/*"
+                    accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                     onChange={(e) => {
                       if (e.target.files?.[0]) {
                         setFiles(prev => ({ ...prev, banner: e.target.files![0] }));
@@ -1728,7 +1703,7 @@ const ClinicRegistration: React.FC = () => {
                   <input
                     type="file"
                     id="gallery"
-                    accept="image/*"
+                    accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                     multiple
                     onChange={(e) => {
                       if (e.target.files) {
@@ -1740,24 +1715,6 @@ const ClinicRegistration: React.FC = () => {
                 </div>
               </div>
 
-              <div className="form-row">
-                <div className="form-group full-width">
-                  <label htmlFor="certificates">Certificates</label>
-                  <input
-                    type="file"
-                    id="certificates"
-                    accept=".pdf,.jpg,.jpeg,.png"
-                    multiple
-                    onChange={(e) => {
-                      if (e.target.files) {
-                        setFiles(prev => ({ ...prev, certificates: Array.from(e.target.files!) }));
-                      }
-                    }}
-                  />
-                  <small>Upload registration certificates, trade license, etc.</small>
-                </div>
-              </div>
-
               <div className="doctor-photos-section">
                 <h3>Doctor Photos</h3>
                 {formData.clinicDetails.doctors.map((doctor, index) => (
@@ -1766,11 +1723,11 @@ const ClinicRegistration: React.FC = () => {
                     <input
                       type="file"
                       id={`doctorPhoto${index}`}
-                      accept="image/*"
+                      accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                       onChange={(e) => {
                         if (e.target.files?.[0]) {
-                          setFiles(prev => ({ 
-                            ...prev, 
+                          setFiles(prev => ({
+                            ...prev,
                             doctorPhotos: { ...prev.doctorPhotos, [index]: e.target.files![0] }
                           }));
                         }
@@ -1787,7 +1744,7 @@ const ClinicRegistration: React.FC = () => {
         return (
           <div className="form-section">
             <h2>Review & Submit</h2>
-            
+
             <div className="registration-summary">
               <h3>Registration Summary</h3>
               <div className="summary-grid">
@@ -1814,8 +1771,8 @@ const ClinicRegistration: React.FC = () => {
                 <div className="summary-item">
                   <label>Address:</label>
                   <span>
-                    {formData.address.street ? 
-                      `${formData.address.street}, ${formData.address.district}, ${formData.address.state}` : 
+                    {formData.address.street ?
+                      `${formData.address.street}, ${formData.address.district}, ${formData.address.state}` :
                       'Not provided'
                     }
                   </span>
@@ -1921,7 +1878,7 @@ const ClinicRegistration: React.FC = () => {
               Previous
             </button>
           )}
-          
+
           {currentStep < steps.length - 1 ? (
             <button
               type="button"

@@ -43,6 +43,9 @@ exports.uploadVideo = async (req, res) => {
       duration: clientDuration
     } = req.body;
 
+    // Auto-set hospital_id from authenticated user if not provided
+    const finalHospitalId = hospital_id || req.user._id;
+
     // Parse location coordinates and extract city
     let coordinates;
     let locationAddress = '';
@@ -89,8 +92,10 @@ exports.uploadVideo = async (req, res) => {
     const videoData = {
       title,
       description,
-      hospital_id,
+      hospital_id: finalHospitalId,
       hospital_name,
+      hospital_phone: req.user?.phone || '',
+      hospital_whatsapp: req.user?.whatsappNumber || '',
       doctor_name,
       doctor_degree,
       location: {
@@ -124,10 +129,10 @@ exports.uploadVideo = async (req, res) => {
     await video.save();
 
     // Log video upload
-    logger.videoUpload(video._id, hospital_id, videoFile.size);
+    logger.videoUpload(video._id, finalHospitalId, videoFile.size);
     logger.info('Video uploaded successfully', {
       videoId: video._id,
-      hospitalId: hospital_id,
+      hospitalId: finalHospitalId,
       title: title
     });
 
@@ -154,7 +159,7 @@ exports.getVideoById = async (req, res) => {
     const userId = req.user?._id;
 
     const video = await Video.findById(videoId)
-      .populate('hospital_id', 'name email phone location role');
+      .populate('hospital_id', '_id name email phone whatsappNumber uniqueID location role');
 
     if (!video) {
       return res.status(404).json({
@@ -381,7 +386,8 @@ exports.getHospitalVideos = async (req, res) => {
     console.log('Query:', query);
 
     const videos = await Video.find(query)
-      .sort({ createdAt: -1 })
+      .populate('hospital_id', '_id name email phone whatsappNumber uniqueID location role')
+      .sort({ isPriority: -1, priorityOrder: -1, createdAt: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit);
 
@@ -466,19 +472,19 @@ exports.getVideoFeed = async (req, res) => {
     let sortOption = {};
     switch (sort) {
       case 'trending':
-        sortOption = { views_count: -1, likes_count: -1 };
+        sortOption = { isPriority: -1, priorityOrder: -1, views_count: -1, likes_count: -1 };
         break;
       case 'popular':
-        sortOption = { likes_count: -1, comments_count: -1 };
+        sortOption = { isPriority: -1, priorityOrder: -1, likes_count: -1, comments_count: -1 };
         break;
       case 'latest':
       default:
-        sortOption = { published_at: -1 };
+        sortOption = { isPriority: -1, priorityOrder: -1, published_at: -1 };
         break;
     }
 
     const videos = await Video.find(query)
-    //   .populate('hospital_id', 'name email phone location')
+      .populate('hospital_id', '_id name email phone whatsappNumber uniqueID location role')
       .sort(sortOption)
       .limit(limit * 1)
       .skip((page - 1) * limit);
@@ -526,8 +532,8 @@ exports.searchVideos = async (req, res) => {
         { tags: searchRegex }
       ]
     })
-      .populate('hospital_id', 'name email phone location role')
-      .sort({ views_count: -1 })
+      .populate('hospital_id', '_id name email phone whatsappNumber uniqueID location role')
+      .sort({ isPriority: -1, priorityOrder: -1, views_count: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit);
 
@@ -1018,7 +1024,7 @@ exports.getBookmarkedVideos = async (req, res) => {
         path: 'video_id',
         populate: {
           path: 'hospital_id',
-          select: 'name email phone location'
+          select: '_id name email phone whatsappNumber uniqueID location role'
         }
       })
       .sort({ createdAt: -1 })
@@ -1188,8 +1194,8 @@ exports.getFollowingFeed = async (req, res) => {
       hospital_id: { $in: hospitalIds },
       publish_status: 'published'
     })
-      .populate('hospital_id', 'name email phone location role')
-      .sort({ published_at: -1 })
+      .populate('hospital_id', '_id name email phone whatsappNumber uniqueID location role')
+      .sort({ isPriority: -1, priorityOrder: -1, published_at: -1 })
       .limit(limit * 1)
       .skip((page - 1) * limit);
 
@@ -1369,11 +1375,15 @@ exports.getAllVideosForAdmin = async (req, res) => {
     }
 
     // Apply pagination and sorting
-    const sortOption = {};
+    // Always prioritize priority videos first, then sort by requested field
+    const sortOption = {
+      isPriority: -1,        // Priority videos first (true before false)
+      priorityOrder: -1      // Higher priority order first
+    };
     sortOption[sortBy] = sortOrder === 'asc' ? 1 : -1;
 
     const videos = await Video.find(query)
-      .populate('hospital_id', 'name email phone role')
+      .populate('hospital_id', 'name email phone whatsappNumber uniqueID role')
       .sort(sortOption)
       .limit(limit * 1)
       .skip((page - 1) * limit)
@@ -1467,10 +1477,18 @@ exports.getAllCommentsForAdmin = async (req, res) => {
 exports.updateVideoStatus = async (req, res) => {
   try {
     const { videoId } = req.params;
-    const { status, reason } = req.body;
+    const { status, reason, isPriority, priorityOrder } = req.body;
+
+    // At least one field should be provided
+    if (!status && isPriority === undefined && priorityOrder === undefined) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one field (status, isPriority, or priorityOrder) must be provided'
+      });
+    }
 
     const allowedStatuses = ['published', 'draft', 'rejected', 'scheduled'];
-    if (!allowedStatuses.includes(status)) {
+    if (status && !allowedStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
         message: 'Invalid status. Allowed statuses: published, draft, rejected, scheduled'
@@ -1486,22 +1504,42 @@ exports.updateVideoStatus = async (req, res) => {
     }
 
     // Update status and set published_at if status is published
-    const updateData = { publish_status: status };
-    if (status === 'published' && video.publish_status !== 'published') {
-      updateData.published_at = new Date();
+    const updateData = {};
+    
+    if (status) {
+      updateData.publish_status = status;
+      if (status === 'published' && video.publish_status !== 'published') {
+        updateData.published_at = new Date();
+      }
     }
     
     if (reason) {
       updateData.rejection_reason = reason;
     }
 
+    // Update priority fields
+    if (isPriority !== undefined) {
+      updateData.isPriority = isPriority;
+    }
+    
+    if (priorityOrder !== undefined) {
+      updateData.priorityOrder = priorityOrder;
+    }
+
     Object.assign(video, updateData);
     await video.save();
 
+    logger.info(`Video updated by admin: ${videoId}, isPriority: ${video.isPriority}, priorityOrder: ${video.priorityOrder}`);
+
     res.status(200).json({
       success: true,
-      message: 'Video status updated successfully',
-      data: video
+      message: 'Video updated successfully',
+      data: {
+        video_id: video.video_id,
+        publish_status: video.publish_status,
+        isPriority: video.isPriority,
+        priorityOrder: video.priorityOrder
+      }
     });
   } catch (error) {
     console.error('Update video status error:', error);

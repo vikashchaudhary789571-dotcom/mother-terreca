@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { paymentProofAPI } from '../../services/paymentProofAPI';
 import { toast } from 'react-hot-toast';
+import './PaymentProofs.css';
 import { 
   FiSearch, FiEye, FiCheck, FiX, FiDownload, FiFilter,
   FiClock, FiCheckCircle, FiXCircle, FiDollarSign, FiCalendar, FiUser
@@ -26,6 +27,8 @@ const PaymentProofs = () => {
   // Filters
   const [statusFilter, setStatusFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   
@@ -33,11 +36,7 @@ const PaymentProofs = () => {
   const [coinsToAdd, setcoinsToAdd] = useState('');
   const [adminNotes, setAdminNotes] = useState('');
 
-  useEffect(() => {
-    fetchPaymentProofs();
-  }, [statusFilter, searchTerm, currentPage]);
-
-  const fetchPaymentProofs = async () => {
+  const fetchPaymentProofs = useCallback(async () => {
     try {
       setLoading(true);
       const params = {
@@ -47,6 +46,8 @@ const PaymentProofs = () => {
       
       if (statusFilter) params.status = statusFilter;
       if (searchTerm) params.search = searchTerm;
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
 
       const response = await paymentProofAPI.getAllPaymentProofs(params);
       
@@ -61,7 +62,11 @@ const PaymentProofs = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [statusFilter, searchTerm, startDate, endDate, currentPage]);
+
+  useEffect(() => {
+    fetchPaymentProofs();
+  }, [fetchPaymentProofs]);
 
   const handleViewDetails = (proof) => {
     setSelectedProof(proof);
@@ -160,9 +165,9 @@ const PaymentProofs = () => {
   };
 
   return (
-    <div className="container-fluid py-4">
+    <div className="container-fluid py-4 payment-page">
       {/* Stats Cards */}
-      <div className="row mb-4">
+      <div className="row mb-4 payment-stats">
         <div className="col-md-4 mb-3">
           <div className="card border-0 shadow-sm h-100" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
             <div className="card-body text-white">
@@ -216,7 +221,7 @@ const PaymentProofs = () => {
 
           {/* Filters */}
           <div className="row mb-3">
-            <div className="col-md-6 mb-2">
+            <div className="col-md-4 mb-2">
               <div className="input-group">
                 <span className="input-group-text bg-white border-end-0">
                   <FiSearch />
@@ -233,7 +238,7 @@ const PaymentProofs = () => {
                 />
               </div>
             </div>
-            <div className="col-md-3 mb-2">
+            <div className="col-md-2 mb-2">
               <div className="input-group">
                 <span className="input-group-text bg-white border-end-0">
                   <FiFilter />
@@ -253,6 +258,40 @@ const PaymentProofs = () => {
                 </select>
               </div>
             </div>
+            <div className="col-md-3 mb-2">
+              <div className="input-group">
+                <span className="input-group-text bg-white border-end-0">
+                  <FiCalendar />
+                </span>
+                <input
+                  type="date"
+                  className="form-control border-start-0"
+                  placeholder="Start Date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+            </div>
+            <div className="col-md-3 mb-2">
+              <div className="input-group">
+                <span className="input-group-text bg-white border-end-0">
+                  <FiCalendar />
+                </span>
+                <input
+                  type="date"
+                  className="form-control border-start-0"
+                  placeholder="End Date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+            </div>
           </div>
 
           {/* Table */}
@@ -269,7 +308,7 @@ const PaymentProofs = () => {
             </div>
           ) : (
             <>
-              <div className="table-responsive">
+              <div className="table-responsive payment-table-wrap">
                 <table className="table table-hover align-middle">
                   <thead className="bg-light">
                     <tr>
@@ -395,7 +434,7 @@ const PaymentProofs = () => {
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">Payment Proof Details</h5>
-                <button className="btn-close" onClick={() => setShowViewModal(false)}></button>
+                <button onClick={() => setShowViewModal(false)} style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}>×</button>
               </div>
               <div className="modal-body">
                 <div className="row">
@@ -514,7 +553,7 @@ const PaymentProofs = () => {
             <div className="modal-content">
               <div className="modal-header bg-success text-white">
                 <h5 className="modal-title">Approve Payment Proof</h5>
-                <button className="btn-close btn-close-white" onClick={() => setShowApproveModal(false)}></button>
+                <button onClick={() => setShowApproveModal(false)} style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid #fff', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1', color: '#fff' }}>×</button>
               </div>
               <div className="modal-body">
                 <div className="alert alert-info">
@@ -566,7 +605,7 @@ const PaymentProofs = () => {
             <div className="modal-content">
               <div className="modal-header bg-danger text-white">
                 <h5 className="modal-title">Reject Payment Proof</h5>
-                <button className="btn-close btn-close-white" onClick={() => setShowRejectModal(false)}></button>
+                <button onClick={() => setShowRejectModal(false)} style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid #fff', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1', color: '#fff' }}>×</button>
               </div>
               <div className="modal-body">
                 <div className="alert alert-warning">

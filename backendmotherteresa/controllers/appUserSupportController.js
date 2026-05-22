@@ -73,7 +73,7 @@ exports.getMySupportMessages = async (req, res) => {
 
         // Build filter
         const filter = { user: userId };
-        if (status && ['pending', 'in-progress', 'resolved', 'closed'].includes(status)) {
+        if (status && ['pending', 'in-progress', 'resolved', 'cancelled'].includes(status)) {
             filter.status = status;
         }
         if (category && ['technical', 'billing', 'account', 'feedback', 'complaint', 'other'].includes(category)) {
@@ -97,7 +97,7 @@ exports.getMySupportMessages = async (req, res) => {
             pending: await AppUserSupport.countDocuments({ user: userId, status: 'pending' }),
             inProgress: await AppUserSupport.countDocuments({ user: userId, status: 'in-progress' }),
             resolved: await AppUserSupport.countDocuments({ user: userId, status: 'resolved' }),
-            closed: await AppUserSupport.countDocuments({ user: userId, status: 'closed' })
+            cancelled: await AppUserSupport.countDocuments({ user: userId, status: 'cancelled' })
         };
 
         res.status(200).json({
@@ -130,7 +130,7 @@ exports.getSupportMessageById = async (req, res) => {
             .populate('user', 'name email phone')
             .populate('responses.respondedBy', 'name email')
             .populate('resolvedBy', 'name email')
-            .populate('closedBy', 'name email');
+            .populate('cancelledBy', 'name email');
 
         if (!message) {
             return res.status(404).json({
@@ -243,7 +243,7 @@ exports.deleteSupportMessage = async (req, res) => {
             });
         }
 
-        // Only allow deletion if status is pending or closed
+        // Only allow deletion if status is pending or cancelled
         if (supportMessage.status === 'in-progress') {
             return res.status(400).json({
                 success: false,
@@ -280,7 +280,7 @@ exports.getAllAppUserSupport = async (req, res) => {
 
         // Build filter
         const filter = {};
-        if (status && ['pending', 'in-progress', 'resolved', 'closed'].includes(status)) {
+        if (status && ['pending', 'in-progress', 'resolved', 'cancelled'].includes(status)) {
             filter.status = status;
         }
         if (category && ['technical', 'billing', 'account', 'feedback', 'complaint', 'other'].includes(category)) {
@@ -308,7 +308,7 @@ exports.getAllAppUserSupport = async (req, res) => {
             .populate('user', 'name email phone')
             .populate('responses.respondedBy', 'name email')
             .populate('resolvedBy', 'name email')
-            .populate('closedBy', 'name email');
+            .populate('cancelledBy', 'name email');
 
         const total = await AppUserSupport.countDocuments(filter);
 
@@ -318,7 +318,7 @@ exports.getAllAppUserSupport = async (req, res) => {
             pending: await AppUserSupport.countDocuments({ status: 'pending' }),
             inProgress: await AppUserSupport.countDocuments({ status: 'in-progress' }),
             resolved: await AppUserSupport.countDocuments({ status: 'resolved' }),
-            closed: await AppUserSupport.countDocuments({ status: 'closed' }),
+            cancelled: await AppUserSupport.countDocuments({ status: 'cancelled' }),
             urgent: await AppUserSupport.countDocuments({ priority: 'urgent', status: { $in: ['pending', 'in-progress'] } })
         };
 
@@ -422,15 +422,15 @@ exports.updateSupportStatus = async (req, res) => {
         }
 
         // Update status
-        if (status && ['pending', 'in-progress', 'resolved', 'closed'].includes(status)) {
+        if (status && ['pending', 'in-progress', 'resolved', 'cancelled'].includes(status)) {
             supportMessage.status = status;
 
             if (status === 'resolved') {
                 supportMessage.resolvedAt = new Date();
                 supportMessage.resolvedBy = adminId;
-            } else if (status === 'closed') {
-                supportMessage.closedAt = new Date();
-                supportMessage.closedBy = adminId;
+            } else if (status === 'cancelled') {
+                supportMessage.cancelledAt = new Date();
+                supportMessage.cancelledBy = adminId;
             }
         }
 
@@ -447,7 +447,7 @@ exports.updateSupportStatus = async (req, res) => {
         await supportMessage.save();
         await supportMessage.populate('user', 'name email phone');
         await supportMessage.populate('resolvedBy', 'name email');
-        await supportMessage.populate('closedBy', 'name email');
+        await supportMessage.populate('cancelledBy', 'name email');
 
         res.status(200).json({
             success: true,
@@ -505,7 +505,7 @@ exports.getSupportStats = async (req, res) => {
         const pending = await AppUserSupport.countDocuments({ status: 'pending' });
         const inProgress = await AppUserSupport.countDocuments({ status: 'in-progress' });
         const resolved = await AppUserSupport.countDocuments({ status: 'resolved' });
-        const closed = await AppUserSupport.countDocuments({ status: 'closed' });
+        const cancelled = await AppUserSupport.countDocuments({ status: 'cancelled' });
         
         const urgent = await AppUserSupport.countDocuments({ 
             priority: 'urgent', 
@@ -537,7 +537,7 @@ exports.getSupportStats = async (req, res) => {
                     pending,
                     inProgress,
                     resolved,
-                    closed,
+                    cancelled,
                     urgent
                 },
                 categoryBreakdown: categoryStats,

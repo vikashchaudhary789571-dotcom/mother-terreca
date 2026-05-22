@@ -1,4 +1,4 @@
-.clinic-dashboard {
+﻿.clinic-dashboard {
   min-height: 100vh;
   background: #f8fafc;
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -21,7 +21,6 @@
 
 /* Mobile Menu Toggle Button */
 .mobile-menu-toggle {
-  display: none;
   position: fixed;
   top: 1rem;
   left: 1rem;
@@ -36,6 +35,7 @@
   font-size: 1.5rem;
   box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
   transition: all 0.3s ease;
+  display: flex;
   align-items: center;
   justify-content: center;
 }
@@ -47,6 +47,40 @@
 
 .mobile-menu-toggle:active {
   transform: translateY(0);
+}
+
+.mobile-menu-toggle.hidden {
+  display: none !important;
+}
+
+/* Sidebar Close Button */
+.sidebar-close-btn {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  background: rgba(255, 255, 255, 0.15);
+  border: none;
+  color: rgba(255, 255, 255, 0.9);
+  cursor: pointer;
+  padding: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  border-radius: 8px;
+  z-index: 10;
+  width: 36px;
+  height: 36px;
+}
+
+.sidebar-close-btn:hover {
+  color: white;
+  background: rgba(255, 255, 255, 0.25);
+  transform: rotate(90deg);
+}
+
+.sidebar-close-btn:active {
+  transform: rotate(90deg) scale(0.9);
 }
 
 /* Sidebar Overlay */
@@ -65,7 +99,7 @@
 .sidebar {
   width: 280px;
   min-width: 280px;
-  background: linear-gradient(180deg, #000000 0%, #374151 100%);
+  background: linear-gradient(180deg, #7c3aed 0%, #6d28d9 50%, #7c3aed 100%);
   color: white;
   display: flex;
   flex-direction: column;
@@ -80,26 +114,37 @@
   transition: transform 0.3s ease;
 }
 
+/* Desktop: Sidebar is visible by default */
+@media (min-width: 769px) {
+  .sidebar:not(.open) {
+    transform: translateX(-280px);
+  }
+  
+  .sidebar.open {
+    transform: translateX(0);
+  }
+}
+
 .sidebar::-webkit-scrollbar {
   width: 6px;
 }
 
 .sidebar::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(139, 92, 246, 0.2);
 }
 
 .sidebar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.3);
+  background: rgba(167, 139, 250, 0.6);
   border-radius: 3px;
 }
 
 .sidebar::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
+  background: rgba(196, 181, 253, 0.8);
 }
 
 .sidebar-header {
   padding: 2rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .clinic-info {
@@ -132,6 +177,11 @@
   color: white;
 }
 
+.clinic-details {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  flex: 1;
+}
+
 .clinic-details h2 {
   margin: 0 0 0.5rem 0;
   color: white;
@@ -141,8 +191,19 @@
 
 .clinic-details p {
   margin: 0;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.7);
   font-size: 0.9rem;
+}
+
+/* Hide details when collapsed */
+@media (min-width: 769px) {
+  .sidebar:not(.open) .clinic-details {
+    opacity: 0;
+    width: 0;
+    overflow: hidden;
+    position: absolute;
+    pointer-events: none;
+  }
 }
 
 .sidebar-nav {
@@ -169,12 +230,12 @@
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.15);
   color: white;
 }
 
 .nav-item.active {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.25);
   color: white;
   border-right: 4px solid white;
   font-weight: 600;
@@ -193,7 +254,7 @@
 
 .sidebar-footer {
   padding: 1rem 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .logout-btn {
@@ -212,18 +273,40 @@
 }
 
 .logout-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
 }
 
 .main-content {
-  margin-left: 280px;
+  margin-left: 0;
   flex: 1;
-  padding: 2rem;
+  padding: 1.5rem;
   min-height: 100vh;
   width: 100%;
   max-width: 100%;
   overflow-x: hidden;
+  transition: margin-left 0.3s ease, width 0.3s ease;
+}
+
+/* When sidebar is open on desktop */
+@media (min-width: 769px) {
+  .sidebar.open ~ .main-content {
+    margin-left: 280px;
+    width: calc(100% - 280px);
+  }
+  
+  /* When sidebar is collapsed on desktop */
+  .sidebar:not(.open) ~ .main-content {
+    margin-left: 80px;
+    width: calc(100% - 80px);
+  }
+}
+
+/* Mobile padding adjustment */
+@media (max-width: 768px) {
+  .main-content {
+    padding: 1rem;
+  }
 }
 
 .overview-content {
@@ -241,7 +324,7 @@
 .stat-card {
   background: white;
   border-radius: 12px;
-  padding: 1.5rem;
+  padding: 0.5rem;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   border: 1px solid #e2e8f0;
   display: flex;
@@ -338,7 +421,7 @@
 .quick-actions {
   background: white;
   border-radius: 12px;
-  padding: 2rem;
+  padding: 0.5rem;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   border: 1px solid #e2e8f0;
 }
@@ -496,7 +579,7 @@
 }
 
 .post-header {
-  padding: 1rem;
+  padding: 0.5rem;
   display: flex;
   justify-content: space-between;
   border-bottom: 1px solid #e2e8f0;
@@ -543,7 +626,7 @@
 }
 
 .post-content {
-  padding: 1rem;
+  padding: 0.5rem;
 }
 
 .post-content h4 {
@@ -703,9 +786,15 @@
     box-shadow: 4px 0 20px rgba(0, 0, 0, 0.3);
   }
 
+  .sidebar-close-btn {
+    display: flex !important;
+    top: 0rem !important;
+    right: 0rem !important;
+  }
+
   .main-content {
     margin: 0 !important;
-    padding: 5rem 1rem 12rem 1rem !important;
+    padding: 5rem 0.25rem 12rem 0.25rem !important;
     width: 100% !important;
     max-width: 100vw !important;
     overflow-x: hidden !important;
@@ -745,7 +834,7 @@
     width: 100% !important;
     max-width: 100% !important;
     margin: 0 0 1rem 0 !important;
-    padding: 1rem !important;
+    padding: 0.5rem !important;
     box-sizing: border-box !important;
   }
 
@@ -785,10 +874,26 @@
     width: 100%;
   }
 
+  /* Force parent grid containing camps and specializations to single column */
+  .overview-content > div[style*="gridTemplateColumns"],
+  div[style*="grid"][style*="1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Camps and Specializations sections full width */
+  .camps-section,
+  .specializations-section {
+    width: 100% !important;
+    margin-bottom: 1rem !important;
+  }
+
   .posts-grid,
   .doctors-grid,
   .schedule-grid,
-  .content-types {
+  .content-types,
+  .specialties-grid,
+  .camps-grid,
+  .upcoming-camps-grid {
     grid-template-columns: 1fr !important;
     gap: 0.75rem !important;
     width: 100% !important;
@@ -833,6 +938,10 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 0.5rem;
+  }
+
+  .profile-stats {
+    grid-template-columns: 1fr !important;
   }
 
   /* Make tables scrollable horizontally on mobile - ENHANCED */
@@ -922,15 +1031,29 @@
   }
 
   .section-header {
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: 0.75rem;
-    width: 100%;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
+    width: 100% !important;
   }
 
-  .section-header h2 {
+  .section-header h2,
+  .section-header h3 {
     font-size: 1.1rem;
-    width: 100%;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .section-header .view-all-btn {
+    flex-shrink: 0 !important;
+    font-size: 0.75rem !important;
+    padding: 0.4rem 0.75rem !important;
+    margin-left: auto !important;
   }
 
   /* Stats grid full width */
@@ -963,6 +1086,18 @@
   button {
     max-width: 100%;
     word-wrap: break-word;
+  }
+
+  /* Protect appointment table action buttons from broad overrides */
+  .appointments-table-section td button {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    padding: 0 !important;
+    font-size: inherit !important;
+    border-radius: 6px !important;
   }
 
   /* Fix input fields */
@@ -1027,7 +1162,10 @@
   .clinic-dashboard .stats-grid,
   .clinic-dashboard .doctors-grid,
   .clinic-dashboard .posts-grid,
-  .clinic-dashboard .schedule-grid {
+  .clinic-dashboard .schedule-grid,
+  .clinic-dashboard .specialties-grid,
+  .clinic-dashboard .camps-grid,
+  .clinic-dashboard .upcoming-camps-grid {
     grid-template-columns: repeat(2, 1fr) !important;
   }
 
@@ -1039,7 +1177,7 @@
 /* Small Mobile Devices */
 @media (max-width: 480px) {
   .clinic-dashboard .main-content {
-    padding: 4rem 0.5rem 8rem 0.5rem !important;
+    padding: 4rem 0.25rem 8rem 0.25rem !important;
   }
 
   .clinic-dashboard .overview-content,
@@ -1053,7 +1191,7 @@
   .clinic-dashboard .schedule-content,
   .clinic-dashboard .services-content,
   .clinic-dashboard .settings-content {
-    padding: 0.5rem !important;
+    padding: 0.25rem !important;
     padding-bottom: 6rem !important;
   }
 
@@ -1072,6 +1210,28 @@
     gap: 0.75rem !important;
   }
 
+  /* Override inline grid styles for parent container */
+  .clinic-dashboard .overview-content > div[style*="gridTemplateColumns"],
+  .clinic-dashboard div[style*="grid"][style*="1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .clinic-dashboard .camps-section,
+  .clinic-dashboard .specializations-section {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 1rem !important;
+  }
+
+  .clinic-dashboard .specialties-grid,
+  .clinic-dashboard .camps-grid,
+  .clinic-dashboard .upcoming-camps-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+
   .clinic-dashboard table th,
   .clinic-dashboard table td {
     padding: 0.5rem 0.25rem !important;
@@ -1085,7 +1245,7 @@
 .consultations-content,
 .analytics-content,
 .profile-content {
-  padding: 2rem;
+  padding: 0.5rem;
 }
 
 .patients-stats,
@@ -1339,7 +1499,7 @@
 .profile-card {
   background: white;
   border-radius: 12px;
-  padding: 1.5rem;
+  padding: 0.5rem;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
   border: 1px solid #e2e8f0;
 }
@@ -1623,7 +1783,7 @@
 
 /* ==================== PAYMENTS & WALLET MANAGEMENT ==================== */
 .payments-content {
-  padding: 2rem;
+  padding: 0.5rem;
   max-width: 1400px;
   margin: 0 auto;
   animation: fadeIn 0.3s ease-in;
@@ -2207,12 +2367,15 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.5rem;
+  gap: 1rem;
+  flex-wrap: nowrap;
 }
 
 .section-header h3 {
   font-size: 1.5rem;
   color: #1f2937;
   margin: 0;
+  flex: 0 1 auto;
 }
 
 .view-all-btn {
@@ -2225,6 +2388,9 @@
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
+  margin-left: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .view-all-btn:hover {
@@ -2411,7 +2577,7 @@
 /* Responsive Design */
 @media (max-width: 768px) {
   .content-stats {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
   }
 
   .content-item {
@@ -2562,7 +2728,10 @@
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .posts-grid {
+  .posts-grid,
+  .specialties-grid,
+  .camps-grid,
+  .upcoming-camps-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
@@ -2570,7 +2739,14 @@
 /* Tablet Portrait */
 @media (max-width: 992px) {
   .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .specialties-grid,
+  .camps-grid,
+  .upcoming-camps-grid {
+    grid-template-columns: 1fr;
     gap: 1rem;
   }
 
@@ -2579,7 +2755,7 @@
   }
 
   .action-buttons {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2603,14 +2779,31 @@
 
   /* Page Headers */
   .page-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0.5rem !important;
     padding: 1rem 0;
   }
 
+  .page-header > div:first-child {
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  .page-header > div:last-child {
+    display: none !important;
+  }
+
   .page-header h1 {
-    font-size: 1.4rem;
+    font-size: 1.4rem !important;
+    text-align: center !important;
+    width: 100% !important;
+  }
+
+  .page-header p {
+    text-align: center !important;
+    width: 100% !important;
   }
 
   /* Stats Grid */
@@ -2646,13 +2839,27 @@
   }
 
   .section-header {
-    flex-direction: column;
-    align-items: flex-start !important;
-    gap: 0.75rem;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 0.5rem !important;
   }
 
   .section-header h2 {
     font-size: 1.1rem !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .section-header .view-all-btn {
+    flex-shrink: 0 !important;
+    font-size: 0.75rem !important;
+    padding: 0.4rem 0.75rem !important;
+    margin-left: auto !important;
   }
 
   /* Action Buttons */
@@ -2666,8 +2873,32 @@
     font-size: 0.85rem !important;
   }
 
+  /* Force parent grid to single column */
+  .overview-content > div[style*="gridTemplateColumns"],
+  div[style*="grid"][style*="1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Camps and Specializations sections */
+  .camps-section,
+  .specializations-section {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 1rem !important;
+  }
+
   /* Posts Grid */
   .posts-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.75rem !important;
+  }
+
+  /* Specialties & Camps Grid */
+  .specialties-grid,
+  .camps-grid,
+  .upcoming-camps-grid {
     grid-template-columns: 1fr !important;
     gap: 0.75rem !important;
   }
@@ -2677,13 +2908,46 @@
   }
 
   /* Cards General */
+  /* Override all inline padding in profile cards on mobile */
+  [style*="gridTemplateColumns"] > div[style*="padding"] {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+  }
+  
+  /* Target ALL divs with inline padding inside grid containers */
+  div[style*="gridTemplateColumns"] > div > div[style*="padding"] {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+  }
+  
+  /* Target divs with specific padding values */
+  div[style*="padding: 1rem 1.25rem"],
+  div[style*="padding: '1rem 1.25rem'"],
+  div[style*='padding: "1rem 1.25rem"'] {
+    padding-left: 1.25rem !important;
+    padding-right: 1.25rem !important;
+  }
+
   .card,
   .info-card,
   .doctor-card,
   .profile-card {
-    padding: 1rem !important;
+    padding: 1.25rem !important;
     border-radius: 12px !important;
     margin-bottom: 0.75rem !important;
+  }
+  
+  /* Ensure profile info items have proper spacing */
+  .profile-card .info-item,
+  .profile-card .profile-info-item {
+    padding: 0.75rem !important;
+    margin: 0 !important;
+  }
+  
+  /* Override inline padding styles for profile content divs */
+  .profile-content > div > div[style*="padding"],
+  .profile-content div[style*="gridTemplateColumns"] > div > div[style*="padding"] {
+    padding: 1.25rem !important;
   }
 
   /* Form Grids */
@@ -2835,6 +3099,18 @@
     font-size: 0.85rem !important;
   }
 
+  /* Protect appointment table action buttons */
+  .appointments-table-section td button {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    padding: 0 !important;
+    font-size: inherit !important;
+    border-radius: 6px !important;
+  }
+
   .btn-primary,
   .btn-secondary {
     width: 100%;
@@ -2894,16 +3170,16 @@
 
   /* Videos Section */
   .videos-grid {
-    grid-template-columns: 1fr !important;
-    gap: 1rem !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.5rem !important;
   }
 
   .video-card {
-    padding: 1rem !important;
+    padding: 0 !important;
   }
 
   .video-thumbnail {
-    height: 150px !important;
+    height: 100% !important;
   }
 
   /* Settings Page */
@@ -2991,12 +3267,54 @@
     padding: 65px 8px 90px 8px !important;
   }
 
+  /* Force parent grid to single column on small mobile */
+  .overview-content > div[style*="gridTemplateColumns"],
+  div[style*="grid"][style*="1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Camps and Specializations sections */
+  .camps-section,
+  .specializations-section {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 1rem !important;
+  }
+
   .page-header h1 {
     font-size: 1.2rem;
   }
 
   .stat-card {
     padding: 0.85rem !important;
+  }
+  
+  .profile-card,
+  .info-card,
+  .doctor-card {
+    padding: 1rem !important;
+  }
+  
+  /* Ensure profile info items have proper spacing on small screens */
+  .profile-card .info-item,
+  .profile-card .profile-info-item {
+    padding: 0.65rem !important;
+    margin: 0 !important;
+  }
+  
+  /* Override inline styles for profile cards */
+  .profile-content > div > div,
+  .profile-content div[style*="padding"] {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+  
+  /* Override inline padding styles for profile content divs */
+  .profile-content > div > div[style*="padding"],
+  .profile-content div[style*="gridTemplateColumns"] > div > div[style*="padding"] {
+    padding: 1rem !important;
   }
 
   .stat-icon {
@@ -3015,6 +3333,19 @@
 
   .section-header h2 {
     font-size: 1rem !important;
+  }
+
+  /* Grids on smaller mobile */
+  .specialties-grid,
+  .camps-grid,
+  .upcoming-camps-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.5rem !important;
+  }
+
+  .specialty-item,
+  .camp-item {
+    padding: 0.75rem !important;
   }
 
   .action-btn {
@@ -3059,6 +3390,36 @@
     padding: 0.65rem 0.85rem !important;
     font-size: 0.8rem !important;
   }
+
+  /* Protect appointment table action buttons */
+  .appointments-table-section td button {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    min-height: 28px !important;
+    max-width: 28px !important;
+    padding: 0 !important;
+    font-size: inherit !important;
+  }
+
+  /* Profile page — hide icon, center heading */
+  .clinic-profile-title-icon {
+    display: none !important;
+  }
+
+  .clinic-profile-title-wrap {
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  .clinic-profile-title {
+    justify-content: center !important;
+    text-align: center !important;
+  }
+
+  .clinic-profile-title + p {
+    text-align: center !important;
+  }
 }
 
 /* Touch-friendly enhancements */
@@ -3069,6 +3430,14 @@
   .tab-btn,
   .action-btn {
     min-height: 44px;
+  }
+
+  /* Protect appointment table action buttons from touch override */
+  .appointments-table-section td button {
+    min-height: 28px !important;
+    width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
   }
 
   input,
@@ -3093,5 +3462,908 @@
   .main-content {
     padding-top: 60px !important;
     padding-bottom: 80px !important;
+  }
+}
+
+/* ============================================================ */
+/* ============ CLINIC ADD DOCTOR MODAL STYLES ================= */
+/* ============================================================ */
+
+.clinic-doctor-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1rem;
+}
+
+.clinic-doctor-modal {
+  background: #ffffff;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 800px;
+  max-height: 95vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  animation: slideUp 0.3s ease;
+}
+
+.clinic-doctor-modal-header {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  border-radius: 16px 16px 0 0;
+  flex-shrink: 0;
+}
+
+.clinic-doctor-modal-header h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0;
+}
+
+.clinic-doctor-modal-close {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border: none !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  border-radius: 8px !important;
+  cursor: pointer;
+  color: #ffffff !important;
+  font-size: 1.25rem !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+.clinic-doctor-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.clinic-doctor-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.clinic-doctor-form-full {
+  grid-column: 1 / -1;
+}
+
+.clinic-doctor-form-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.clinic-doctor-label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+.clinic-doctor-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  font-size: 0.9375rem;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  background: #ffffff;
+}
+
+.clinic-doctor-input:focus {
+  border-color: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+}
+
+.clinic-doctor-checkbox-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+}
+
+.clinic-doctor-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: #000000 !important;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  font-size: 0.8125rem;
+  transition: all 0.2s;
+}
+
+.clinic-doctor-checkbox-label:hover {
+  border-color: #8b5cf6;
+  background: #f5f3ff;
+}
+
+/* Ensure checkbox label span has black text */
+.clinic-doctor-checkbox-label span {
+  color: #000000 !important;
+}
+
+/* Service Discounts Inner Form */
+.clinic-discount-form-box {
+  background: #ffffff;
+  padding: 1rem;
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  border: 1px solid #e2e8f0;
+}
+
+/* Mobile-first: everything stacks in a column */
+.clinic-discount-input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin-bottom: 0.625rem;
+}
+
+.clinic-discount-name-input,
+.clinic-discount-desc-input {
+  width: 100%;
+  padding: 0.625rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  box-sizing: border-box;
+}
+
+.clinic-discount-percent-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.clinic-discount-percent-input {
+  flex: 1;
+  padding: 0.625rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  text-align: center;
+  max-width: 120px;
+  box-sizing: border-box;
+}
+
+.clinic-discount-percent-sign {
+  font-weight: 600;
+  color: #22c55e;
+  font-size: 1rem;
+}
+
+.clinic-discount-action-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.clinic-discount-add-btn {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+}
+
+/* Desktop (768px+): side-by-side layout */
+@media (min-width: 768px) {
+  .clinic-discount-input-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+
+  .clinic-discount-name-input {
+    flex: 1;
+  }
+
+  .clinic-discount-percent-wrap {
+    width: 100px;
+    flex-shrink: 0;
+  }
+
+  .clinic-discount-percent-input {
+    flex: 1;
+    max-width: unset;
+  }
+
+  .clinic-discount-action-row {
+    flex-direction: row;
+  }
+
+  .clinic-discount-desc-input {
+    flex: 1;
+    width: auto;
+  }
+
+  .clinic-discount-add-btn {
+    width: auto;
+    white-space: nowrap;
+  }
+}
+
+/* Certificate Inner Form */
+.clinic-cert-input-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Modal Footer */
+.clinic-doctor-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.clinic-doctor-cancel-btn {
+  padding: 0.75rem 1.5rem !important;
+  background: #f1f5f9 !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #64748b !important;
+  font-size: 0.9375rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+}
+
+/* Privacy Policy — ensure section content is always left-aligned */
+.privacy-viewer-container .section-body,
+.privacy-viewer-container .section-body p,
+.privacy-viewer-container .section-body p:last-child,
+.privacy-viewer-container .policy-content-html p,
+.privacy-viewer-container .policy-content-html li {
+  text-align: left !important;
+}
+
+.privacy-viewer-container .section-heading {
+  justify-content: flex-start !important;
+}
+
+.clinic-doctor-cancel-btn:hover {
+  background: #e2e8f0 !important;
+}
+
+.clinic-doctor-submit-btn {
+  padding: 0.75rem 1.5rem !important;
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%) !important;
+  border: none !important;
+  border-radius: 10px !important;
+  color: #ffffff !important;
+  font-size: 0.9375rem !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0.5rem !important;
+}
+
+.clinic-doctor-submit-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+/* ============================================================ */
+/* ========= CLINIC DOCTOR MODAL - MOBILE RESPONSIVE ========== */
+/* ============================================================ */
+
+@media (max-width: 768px) {
+  .clinic-doctor-modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .clinic-doctor-modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 98vh;
+    height: 98vh;
+    border-radius: 16px 16px 0 0;
+    margin: 0;
+  }
+
+  .clinic-doctor-modal-header {
+    padding: 1rem 1.25rem;
+    border-radius: 16px 16px 0 0;
+  }
+
+  .clinic-doctor-modal-header h2 {
+    font-size: 1.1rem;
+  }
+
+  .clinic-doctor-modal-body {
+    padding: 1rem 1.25rem;
+    max-height: calc(98vh - 80px);
+  }
+
+  /* Single column form grid on mobile */
+  .clinic-doctor-form-grid {
+    grid-template-columns: 1fr !important;
+    gap: 0.875rem;
+  }
+
+  .clinic-doctor-form-full {
+    grid-column: 1;
+  }
+
+  .clinic-doctor-input {
+    padding: 0.875rem 1rem;
+    font-size: 16px; /* prevents iOS zoom */
+  }
+
+  /* Service discounts already column by default (mobile-first in base CSS) */
+  .clinic-discount-percent-input {
+    max-width: 100px;
+  }
+
+  /* Certificate form - stack vertically */
+  .clinic-cert-input-row {
+    grid-template-columns: 1fr !important;
+    gap: 0.5rem;
+  }
+
+  /* Checkbox grid adjustments */
+  .clinic-doctor-checkbox-grid {
+    gap: 0.375rem;
+  }
+
+  .clinic-doctor-checkbox-label {
+    padding: 0.4rem 0.625rem;
+    font-size: 0.75rem;
+  }
+
+  /* Footer buttons full width */
+  .clinic-doctor-modal-footer {
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .clinic-doctor-cancel-btn,
+  .clinic-doctor-submit-btn {
+    width: 100% !important;
+    justify-content: center !important;
+    text-align: center;
+  }
+
+  /* Photo gallery adjustments */
+  .clinic-doctor-form-full > div[style*="padding"] {
+    padding: 1rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .clinic-doctor-modal {
+    max-height: 100vh;
+    height: 100vh;
+    border-radius: 0;
+  }
+
+  .clinic-doctor-modal-header {
+    border-radius: 0;
+    padding: 0.875rem 1rem;
+  }
+
+  .clinic-doctor-modal-header h2 {
+    font-size: 1rem;
+  }
+
+  .clinic-doctor-modal-body {
+    padding: 0.875rem 1rem;
+  }
+
+  .clinic-doctor-form-grid {
+    gap: 0.75rem;
+  }
+
+  .clinic-doctor-label {
+    font-size: 0.8125rem;
+  }
+
+  .clinic-doctor-checkbox-label {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.6875rem;
+  }
+
+  .clinic-doctor-cancel-btn,
+  .clinic-doctor-submit-btn {
+    padding: 0.875rem 1rem !important;
+    font-size: 0.875rem !important;
+  }
+}
+
+/* Wallet Responsive UI Styles */
+.wallet-tab-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 0.5rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.wallet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.5rem;
+  gap: 1.5rem;
+  background: transparent !important;
+}
+
+.wallet-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  letter-spacing: -0.025em;
+}
+
+.wallet-subtitle {
+  color: #64748b;
+  margin: 0.25rem 0 0 0;
+  font-size: 0.9375rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.qr-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.card-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+.refresh-btn {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.refresh-btn:hover {
+  background: #f8fafc;
+}
+
+.settlement-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.settlement-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.settlement-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.today-card { border-left: 4px solid #3b82f6; }
+.monthly-card { border-left: 4px solid #8b5cf6; }
+.total-card { border-left: 4px solid #10b981; }
+
+.card-icon {
+  font-size: 2.25rem;
+  flex-shrink: 0;
+}
+
+.card-label {
+  font-size: 0.75rem;
+  color: #64748b;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+.card-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0.125rem 0;
+}
+
+.card-footer {
+  font-size: 0.8125rem;
+  color: #94a3b8;
+}
+
+.wallet-section-container {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  margin-top: 1rem;
+}
+
+.section-header-row {
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.view-mode-toggle {
+  display: flex;
+  gap: 0.25rem;
+  background: #f1f5f9;
+  padding: 0.25rem;
+  border-radius: 8px;
+}
+
+.toggle-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  background: transparent;
+  color: #64748b;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.toggle-btn.active {
+  background: #ffffff;
+  color: #1e293b;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.section-filters-group {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.section-filters-group select {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #334155;
+  background-color: #ffffff;
+  outline: none;
+  cursor: pointer;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.settlement-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.settlement-table th {
+  background: #f8fafc;
+  padding: 1rem;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.settlement-table td {
+  padding: 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.9375rem;
+  color: #1e293b;
+}
+
+.amount-cell {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.text-right { text-align: right !important; }
+.text-center { text-align: center !important; }
+
+.status-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-badge.completed { background: #dcfce7; color: #166534; }
+.status-badge.pending { background: #fef9c3; color: #854d0e; }
+.status-badge.failed { background: #fee2e2; color: #991b1b; }
+
+.days-badge {
+  padding: 0.25rem 0.75rem;
+  background: #f1f5f9;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  color: #475569;
+}
+
+.view-records-btn {
+  padding: 0.5rem 1rem;
+  background: #3b82f6;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.view-records-btn:hover { background: #2563eb; }
+
+.transaction-list-container {
+  padding: 0;
+}
+
+.transaction-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 0.2s;
+}
+
+.transaction-item:hover {
+  background: #f8fafc;
+}
+
+.tx-info-group {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.tx-icon {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 1.25rem;
+}
+
+.tx-icon.credit { background: #dcfce7; }
+.tx-icon.debit { background: #fee2e2; }
+
+.tx-desc {
+  font-weight: 500;
+  color: #0f172a;
+  font-size: 0.9375rem;
+}
+
+.tx-date {
+  font-size: 0.8125rem;
+  color: #64748b;
+  margin-top: 0.125rem;
+}
+
+.tx-amount {
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.tx-amount.credit { color: #10b981; }
+.tx-amount.debit { color: #ef4444; }
+
+.loading-state, .empty-state {
+  padding: 3rem;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.9375rem;
+}
+
+/* Mobile Responsiveness for Wallet */
+@media (max-width: 768px) {
+  .wallet-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 1rem;
+  }
+
+  .header-info {
+    text-align: center;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .action-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .refresh-btn {
+    grid-column: span 2;
+  }
+
+  .settlement-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .settlement-card {
+    padding: 1.25rem;
+  }
+
+  .section-header-row {
+    padding: 1rem;
+  }
+
+  .section-filters-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .toggle-btn {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .transaction-item {
+    padding: 1rem;
+  }
+
+  .tx-icon {
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+  }
+
+  .tx-desc {
+    font-size: 0.875rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .wallet-title {
+    font-size: 1.5rem;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .header-actions .action-btn {
+    flex: 1;
+    justify-content: center;
+    padding: 0.75rem 0.5rem !important;
+    font-size: 0.8rem !important;
+  }
+
+  .refresh-btn {
+    grid-column: span 1;
+  }
+
+  .section-title {
+    font-size: 1.125rem;
+  }
+
+  .view-mode-toggle {
+    width: 100%;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    text-align: center;
+  }
+}
+/* Custom Fix for Doctor Card Alignment on Mobile */
+@media (max-width: 640px) {
+  .doctor-card-actions {
+    position: static !important;
+    display: flex !important;
+    justify-content: flex-end !important;
+    margin-bottom: 0.75rem !important;
+    width: 100% !important;
+    padding: 0 !important;
+    gap: 0.5rem !important;
+  }
+  
+  .doctor-card-info {
+    margin-top: 0.5rem !important;
+    flex-wrap: wrap !important;
   }
 }

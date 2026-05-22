@@ -10,6 +10,7 @@ const Appointments = () => {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState('all');
+  const [filterProviderType, setFilterProviderType] = useState('all');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedAppointment, setSelectedAppointment] = useState(null);
@@ -26,7 +27,7 @@ const Appointments = () => {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [searchTerm, filterStatus, page]);
+  }, [searchTerm, filterStatus, filterProviderType, page]);
 
   const fetchStats = async () => {
     try {
@@ -57,6 +58,11 @@ const Appointments = () => {
       // Only add status filter if not 'all'
       if (filterStatus && filterStatus !== 'all') {
         params.status = filterStatus;
+      }
+      
+      // Only add provider type filter if not 'all'
+      if (filterProviderType && filterProviderType !== 'all') {
+        params.providerType = filterProviderType;
       }
       
       // Only add search if it has value
@@ -242,19 +248,19 @@ const Appointments = () => {
       <div className="card border-0 shadow-lg rounded-4 mb-4 hover-lift">
         <div className="card-body p-4">
           <div className="row g-3">
-            <div className="col-md-6">
+            <div className="col-md-4">
               <div className="d-flex align-items-center gap-3">
                 <FiSearch size={20} className="text-muted" />
                 <input
                   type="text"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search by patient name, doctor, or provider..."
+                  placeholder="Search by patient, doctor, provider..."
                   className="form-control form-control-lg border-0 bg-light rounded-3"
                 />
               </div>
             </div>
-            <div className="col-md-6">
+            <div className="col-md-4">
               <div className="d-flex align-items-center gap-3">
                 <FiFilter size={20} className="text-muted" />
                 <select
@@ -271,6 +277,20 @@ const Appointments = () => {
                 </select>
               </div>
             </div>
+            <div className="col-md-4">
+              <div className="d-flex align-items-center gap-3">
+                <FiFilter size={20} className="text-muted" />
+                <select
+                  value={filterProviderType}
+                  onChange={(e) => setFilterProviderType(e.target.value)}
+                  className="form-select form-select-lg border-0 bg-light rounded-3"
+                >
+                  <option value="all">All Providers</option>
+                  <option value="hospital">Hospital</option>
+                  <option value="clinic">Clinic</option>
+                </select>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -278,19 +298,19 @@ const Appointments = () => {
       {/* Appointments Table */}
       <div className="card border-0 shadow-sm rounded-4">
         <div className="card-body p-0">
-          <div className="table-responsive">
-            <table className="table table-hover align-middle mb-0">
-              <thead style={{ backgroundColor: '#f8f9fa' }}>
+          <div className="table-responsive" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+            <table className="table table-hover align-middle mb-0" style={{ minWidth: '1200px' }}>
+              <thead style={{ backgroundColor: '#f8f9fa', position: 'sticky', top: 0, zIndex: 10 }}>
                 <tr>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">S.No</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">Patient</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">Hospital/Clinic</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">Doctor</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">Booked With</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">Date & Time</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">Type</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0">Status</th>
-                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0 text-center">Actions</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ whiteSpace: 'nowrap' }}>S.No</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ minWidth: '180px' }}>Patient</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ minWidth: '180px' }}>Hospital/Clinic</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ minWidth: '150px' }}>Doctor</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ minWidth: '130px', whiteSpace: 'nowrap' }}>Booked With</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ minWidth: '150px', whiteSpace: 'nowrap' }}>Date & Time</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ minWidth: '100px', whiteSpace: 'nowrap' }}>Type</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0" style={{ minWidth: '100px', whiteSpace: 'nowrap' }}>Status</th>
+                  <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border-0 text-center" style={{ minWidth: '80px', whiteSpace: 'nowrap' }}>Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -318,56 +338,61 @@ const Appointments = () => {
                 ) : (
                   appointments.map((appointment, index) => (
                     <tr key={appointment._id}>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" style={{ whiteSpace: 'nowrap' }}>
                         <div className="fw-semibold">{(page - 1) * 20 + index + 1}</div>
                       </td>
                       <td className="px-4 py-3">
                         <div className="d-flex align-items-center gap-2">
                           <div 
                             className="rounded-circle bg-white d-flex align-items-center justify-content-center"
-                            style={{ width: '36px', height: '36px', border: '1px solid #dee2e6' }}
+                            style={{ width: '36px', height: '36px', minWidth: '36px', border: '1px solid #dee2e6' }}
                           >
                             <FiUser size={18} className="text-primary" />
                           </div>
-                          <div>
-                            <div className="fw-semibold">{appointment.patient?.name || appointment.patientName || 'N/A'}</div>
-                            <div className="small" style={{ color: '#0066cc', fontFamily: 'monospace' }}>
+                          <div style={{ minWidth: 0 }}>
+                            <div className="fw-semibold" style={{ whiteSpace: 'nowrap' }}>{appointment.patient?.name || appointment.patientName || 'N/A'}</div>
+                            <div className="small text-truncate" style={{ color: '#0066cc', fontFamily: 'monospace', maxWidth: '150px' }}>
                               {appointment.patient?.referralCode || ''}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="fw-semibold">{appointment.provider?.businessName || appointment.provider?.name || 'N/A'}</div>
+                        <div className="fw-semibold" style={{ whiteSpace: 'nowrap' }}>{appointment.provider?.businessName || appointment.provider?.name || 'N/A'}</div>
                         <div className="small text-muted">
                           {appointment.provider?.role === 'hospital' ? 'Hospital' : 
                            appointment.provider?.role === 'clinic' ? 'Clinic' : 'Provider'}
                         </div>
                       </td>
                       <td className="px-4 py-3">
-                        <div className="fw-semibold">{appointment.doctorName || 'N/A'}</div>
-                        <div className="small text-muted">{appointment.department || ''}</div>
+                        <div className="fw-semibold" style={{ whiteSpace: 'nowrap' }}>{appointment.doctorName || 'N/A'}</div>
+                        <div className="small text-muted text-truncate" style={{ maxWidth: '130px' }}>{appointment.department || ''}</div>
                       </td>
-                      <td className="px-4 py-3">
-                        <span className={`badge ${
-                          appointment.bookingType === 'doctor' ? 'bg-info' :
-                          appointment.bookingType === 'hospital' ? 'bg-primary' :
-                          appointment.bookingType === 'clinic' ? 'bg-success' :
-                          'bg-secondary'
-                        }`}>
-                          {appointment.bookingType === 'doctor' ? 'Direct Doctor' :
-                           appointment.bookingType === 'hospital' ? 'Hospital' :
-                           appointment.bookingType === 'clinic' ? 'Clinic' :
-                           'N/A'}
-                        </span>
+                      <td className="px-4 py-3" style={{ whiteSpace: 'nowrap' }}>
+                        {(() => {
+                          const type = appointment.provider?.role || appointment.bookingType || 'hospital';
+                          return (
+                            <span className={`badge ${
+                              type === 'doctor' ? 'bg-info' :
+                              type === 'clinic' ? 'bg-success' :
+                              type === 'hospital' ? 'bg-primary' :
+                              'bg-secondary'
+                            }`}>
+                              {type === 'doctor' ? 'Direct Doctor' :
+                               type === 'clinic' ? 'Clinic' :
+                               type === 'hospital' ? 'Hospital' :
+                               'N/A'}
+                            </span>
+                          );
+                        })()}
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" style={{ whiteSpace: 'nowrap' }}>
                         <div className="fw-semibold">
                           {appointment.appointmentDate ? format(new Date(appointment.appointmentDate), 'MMM dd, yyyy') : 'N/A'}
                         </div>
                         <div className="small text-muted">{appointment.timeSlot || appointment.appointmentTime || 'N/A'}</div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" style={{ whiteSpace: 'nowrap' }}>
                         <span className={`badge ${
                           appointment.appointmentType === 'Emergency' ? 'bg-danger' :
                           appointment.appointmentType === 'Online' ? 'bg-info' :
@@ -376,12 +401,12 @@ const Appointments = () => {
                           {appointment.appointmentType || 'OPD'}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-4 py-3" style={{ whiteSpace: 'nowrap' }}>
                         <span className="badge px-3 py-2" style={getStatusBadgeStyle(appointment.status)}>
                           {appointment.status}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-center">
+                      <td className="px-4 py-3 text-center" style={{ whiteSpace: 'nowrap' }}>
                         <button
                           className="btn btn-sm btn-outline-primary"
                           onClick={() => {
@@ -443,64 +468,90 @@ const Appointments = () => {
       {/* Appointment Details Modal */}
       {showDetailModal && selectedAppointment && (
         <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }} onClick={() => setShowDetailModal(false)}>
-          <div className="modal-dialog modal-dialog-centered modal-lg" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog modal-dialog-centered modal-lg" style={{ maxWidth: '90%', margin: 'clamp(10px, 3vw, 30px) auto' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-content border-0 shadow-lg rounded-4">
-              <div className="modal-header border-0">
-                <h5 className="modal-title fw-bold">Appointment Details</h5>
-                <button type="button" className="btn-close" onClick={() => setShowDetailModal(false)}></button>
+              <div className="modal-header border-0 position-sticky" style={{ backgroundColor: '#d97706', padding: 'clamp(1rem, 3vw, 2rem) clamp(1rem, 2vw, 1.5rem)', minHeight: '60px', top: 0, zIndex: 1040 }}>
+                <h5 style={{ color: '#000000', fontWeight: 'bold', fontSize: 'clamp(1rem, 3vw, 1.25rem)', margin: 0 }}>Appointment Details</h5>
+                <button 
+                  type="button" 
+                  className="btn btn-sm position-absolute"
+                  onClick={() => setShowDetailModal(false)}
+                  style={{ 
+                    top: '15px',
+                    right: '15px',
+                    width: '35px',
+                    height: '35px',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '20px',
+                    fontWeight: 'bold',
+                    padding: 0,
+                    lineHeight: 1,
+                    zIndex: 1050,
+                    backgroundColor: '#0d6efd',
+                    color: '#ffffff',
+                    border: 'none'
+                  }}
+                >
+                  ×
+                </button>
               </div>
 
               <div className="modal-body p-0">
                 {/* Patient Information Table */}
                 <div className="mb-0">
-                  <div className="bg-primary bg-opacity-10 px-4 py-2 border-bottom">
-                    <h6 className="mb-0 fw-bold text-primary">
+                  <div className="px-3 px-md-4 py-2 py-md-3 border-bottom" style={{ backgroundColor: '#4f46e5' }}>
+                    <h6 className="mb-0 fw-bold text-white" style={{ fontSize: 'clamp(0.85rem, 2.5vw, 1rem)' }}>
                       <FiUser className="me-2" />
                       Patient Information
                     </h6>
                   </div>
-                  <table className="table table-bordered mb-0">
-                    <tbody>
-                      <tr>
-                        <td className="bg-light fw-semibold" style={{ width: '30%' }}>Patient Name</td>
-                        <td>{selectedAppointment.patient?.name || selectedAppointment.patientName || 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td className="bg-light fw-semibold">Referral Code</td>
-                        <td>
-                          <code className="badge bg-primary">{selectedAppointment.patient?.referralCode || 'N/A'}</code>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="bg-light fw-semibold">Phone</td>
-                        <td>{selectedAppointment.patient?.phone || selectedAppointment.patientPhone || 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td className="bg-light fw-semibold">Email</td>
-                        <td>{selectedAppointment.patient?.email || 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td className="bg-light fw-semibold">Gender</td>
-                        <td className="text-capitalize">{selectedAppointment.patientGender || 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td className="bg-light fw-semibold">Age</td>
-                        <td>{selectedAppointment.patientAge || 'N/A'}</td>
-                      </tr>
-                      {selectedAppointment.patientWeight && (
+                  <div className="table-responsive">
+                    <table className="table table-bordered mb-0" style={{ fontSize: 'clamp(0.75rem, 2vw, 0.9rem)' }}>
+                      <tbody>
                         <tr>
-                          <td className="bg-light fw-semibold">Weight</td>
-                          <td>{selectedAppointment.patientWeight} kg</td>
+                          <td className="bg-light fw-semibold" style={{ width: '30%' }}>Patient Name</td>
+                          <td>{selectedAppointment.patient?.name || selectedAppointment.patientName || 'N/A'}</td>
                         </tr>
-                      )}
-                    </tbody>
-                  </table>
+                        <tr>
+                          <td className="bg-light fw-semibold">Referral Code</td>
+                          <td>
+                            <code className="badge bg-primary">{selectedAppointment.patient?.referralCode || 'N/A'}</code>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="bg-light fw-semibold">Phone</td>
+                          <td className="text-break">{selectedAppointment.patient?.phone || selectedAppointment.patientPhone || 'N/A'}</td>
+                        </tr>
+                        <tr>
+                          <td className="bg-light fw-semibold">Email</td>
+                          <td className="text-break">{selectedAppointment.patient?.email || 'N/A'}</td>
+                        </tr>
+                        <tr>
+                          <td className="bg-light fw-semibold">Gender</td>
+                          <td className="text-capitalize">{selectedAppointment.patientGender || 'N/A'}</td>
+                        </tr>
+                        <tr>
+                          <td className="bg-light fw-semibold">Age</td>
+                          <td>{selectedAppointment.patientAge || 'N/A'}</td>
+                        </tr>
+                        {selectedAppointment.patientWeight && (
+                          <tr>
+                            <td className="bg-light fw-semibold">Weight</td>
+                            <td>{selectedAppointment.patientWeight} kg</td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
                 {/* Provider Information Table */}
                 <div className="mb-0">
-                  <div className="bg-success bg-opacity-10 px-4 py-2 border-bottom border-top">
-                    <h6 className="mb-0 fw-bold text-success">
+                  <div className="px-4 py-3 border-bottom border-top" style={{ backgroundColor: '#10b981' }}>
+                    <h6 className="mb-0 fw-bold text-white">
                       <FiCalendar className="me-2" />
                       Provider Information
                     </h6>
@@ -539,8 +590,8 @@ const Appointments = () => {
 
                 {/* Appointment Details Table */}
                 <div className="mb-0">
-                  <div className="bg-info bg-opacity-10 px-4 py-2 border-bottom border-top">
-                    <h6 className="mb-0 fw-bold text-info">
+                  <div className="px-4 py-3 border-bottom border-top" style={{ backgroundColor: '#3b82f6' }}>
+                    <h6 className="mb-0 fw-bold text-white">
                       <FiClock className="me-2" />
                       Appointment Details
                     </h6>
@@ -607,8 +658,8 @@ const Appointments = () => {
                 {(selectedAppointment.symptoms || selectedAppointment.problem || selectedAppointment.notes || 
                   selectedAppointment.diagnosis || selectedAppointment.prescription) && (
                   <div className="mb-0">
-                    <div className="bg-warning bg-opacity-10 px-4 py-2 border-bottom border-top">
-                      <h6 className="mb-0 fw-bold text-warning">
+                    <div className="px-4 py-3 border-bottom border-top" style={{ backgroundColor: '#f59e0b' }}>
+                      <h6 className="mb-0 fw-bold text-white">
                         <FiEdit className="me-2" />
                         Medical Information
                       </h6>

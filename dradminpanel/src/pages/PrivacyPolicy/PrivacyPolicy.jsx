@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { privacyPolicyAPI } from '../../services/privacyPolicyAPI';
 import { toast } from 'react-hot-toast';
+import './PrivacyPolicy.css';
 import { 
   FiEdit, FiEye, FiToggleLeft, FiToggleRight, FiSave, FiX, 
   FiClock, FiCheckCircle, FiFileText, FiUsers, FiActivity,
@@ -201,7 +202,57 @@ const PrivacyPolicy = () => {
   };
 
   return (
-    <div className="container-fluid py-4">
+    <div className="container-fluid py-4 privacy-page">
+      <style>{`
+        .privacy-view-modal-title,
+        .privacy-view-modal-title *,
+        .privacy-view-modal-title span,
+        .privacy-view-modal-title svg {
+          color: #ffffff !important;
+          fill: #ffffff !important;
+        }
+        .privacy-modal-close-btn {
+          background: rgba(255, 255, 255, 0.2) !important;
+          border: 2px solid #ffffff !important;
+          color: #ffffff !important;
+          opacity: 1 !important;
+          width: 32px !important;
+          height: 32px !important;
+          border-radius: 6px !important;
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          font-size: 24px !important;
+          font-weight: bold !important;
+          cursor: pointer !important;
+        }
+        .privacy-modal-close-btn:hover {
+          background: rgba(255, 255, 255, 0.3) !important;
+        }
+        .privacy-view-modal-wrapper {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          margin: 0 !important;
+          padding: 20px !important;
+        }
+        .privacy-view-modal-dialog {
+          min-width: 1200px !important;
+          max-width: 1800px !important;
+          width: 95% !important;
+          margin: 0 !important;
+          position: relative !important;
+        }
+        .privacy-view-modal-dialog .modal-content {
+          width: 100% !important;
+        }
+      `}</style>
+      
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -360,7 +411,7 @@ const PrivacyPolicy = () => {
                   <FiShield />
                   {selectedPolicy ? 'Edit' : 'Create'} Privacy Policy - {entityTypeConfig[editEntityType]?.label}
                 </h5>
-                <button className="btn-close btn-close-white" onClick={() => setShowEditModal(false)}></button>
+                <button onClick={() => setShowEditModal(false)} style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid #fff', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1', color: '#fff' }}>×</button>
               </div>
               <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                 <div className="mb-3">
@@ -486,15 +537,38 @@ const PrivacyPolicy = () => {
 
       {/* View Modal */}
       {showViewModal && selectedPolicy && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="modal-dialog modal-xl">
-            <div className="modal-content">
-              <div className="modal-header" style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)', color: 'white' }}>
-                <h5 className="modal-title d-flex align-items-center gap-2">
-                  <FiShield />
-                  {selectedPolicy.title || `Privacy Policy - ${entityTypeConfig[selectedPolicy.entityType]?.label}`}
-                </h5>
-                <button className="btn-close btn-close-white" onClick={() => setShowViewModal(false)}></button>
+        <div className="modal show d-block privacy-view-modal-wrapper" style={{ backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 9999 }} data-version="v2">
+          <div className="privacy-view-modal-dialog" style={{ minWidth: '1200px', maxWidth: '1800px', width: '95%', margin: 0 }} data-width="large">
+            <div className="modal-content" style={{ width: '100%', minWidth: '1200px', maxWidth: '1800px' }}>
+              <div style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)', padding: '1rem 1.5rem', borderBottom: '1px solid rgba(255,255,255,0.2)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#ffffff', fontSize: '1.25rem', fontWeight: '500' }}>
+                  <FiShield style={{ color: '#ffffff' }} size={20} />
+                  <span style={{ color: '#ffffff' }}>
+                    {selectedPolicy.title || `Privacy Policy - ${entityTypeConfig[selectedPolicy.entityType]?.label}`}
+                  </span>
+                </div>
+                <button 
+                  type="button"
+                  onClick={() => setShowViewModal(false)}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.2)',
+                    border: '2px solid #ffffff',
+                    color: '#ffffff',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '6px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '24px',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    padding: 0
+                  }}
+                  aria-label="Close"
+                >
+                  ×
+                </button>
               </div>
               <div className="modal-body">
                 <div className="mb-3">
@@ -594,7 +668,7 @@ const PrivacyPolicy = () => {
                   <FiClock />
                   Version History
                 </h5>
-                <button className="btn-close btn-close-white" onClick={() => setShowHistoryModal(false)}></button>
+                <button onClick={() => setShowHistoryModal(false)} style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid #fff', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1', color: '#fff' }}>×</button>
               </div>
               <div className="modal-body">
                 {history.length === 0 ? (

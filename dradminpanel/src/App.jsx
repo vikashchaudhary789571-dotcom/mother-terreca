@@ -32,6 +32,8 @@ import PaymentProofs from './pages/PaymentProofs/PaymentProofs';
 import TermsAndConditions from './pages/TermsAndConditions/TermsAndConditions';
 import PrivacyPolicy from './pages/PrivacyPolicy/PrivacyPolicy';
 import WithdrawalRequests from './pages/WithdrawalRequests/WithdrawalRequests';
+import Agreements from './pages/Agreements/Agreements';
+import PaymentCards from './pages/PaymentCards/PaymentCards';
 
 function App() {
   return (
@@ -96,6 +98,8 @@ function App() {
             <Route path="privacy-policy" element={<PrivacyPolicy />} />
             <Route path="specializations" element={<Specializations />} />
             <Route path="diseases" element={<Diseases />} />
+            <Route path="agreements" element={<Agreements />} />
+            <Route path="payment-cards" element={<PaymentCards />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />
             <Route path="app-user-support" element={<AppUserSupport />} />

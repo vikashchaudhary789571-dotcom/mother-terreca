@@ -195,65 +195,65 @@ const Referrals = () => {
 
       {/* Stats Cards */}
       {stats && (
-        <div className="row g-0 mb-4">
-          <div className="col-md-3">
+        <div className="row g-2 mb-4">
+          <div className="col-12 col-md-3">
             <div className="card border-0 rounded-3 h-100 shadow-sm" style={{ background: '#f59e0b' }}>
-              <div className="card-body p-2">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px', background: 'rgba(255,255,255,0.25)' }}>
+              <div className="card-body" style={{ padding: 'clamp(0.5rem, 2vw, 0.75rem)' }}>
+                <div className="d-flex align-items-center" style={{ gap: 'clamp(0.4rem, 1.5vw, 0.5rem)' }}>
+                  <div className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 'clamp(32px, 8vw, 40px)', height: 'clamp(32px, 8vw, 40px)', background: 'rgba(255,255,255,0.25)' }}>
                     <FiUsers className="text-white" size={20} />
                   </div>
-                  <div>
-                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '1.5rem' }}>{stats.totalReferrals || 0}</h3>
-                    <p className="mb-0 text-white small" style={{ opacity: 0.9 }}>Total Referrals</p>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: 'clamp(1rem, 4vw, 1.5rem)', lineHeight: 1.2 }}>{stats.totalReferrals || 0}</h3>
+                    <p className="mb-0 text-white" style={{ opacity: 0.9, fontSize: 'clamp(0.65rem, 2.5vw, 0.875rem)', lineHeight: 1.3 }}>Total Referrals</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="col-md-3">
+          <div className="col-12 col-md-3">
             <div className="card border-0 rounded-3 h-100 shadow-sm" style={{ background: '#10b981' }}>
-              <div className="card-body p-2">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px', background: 'rgba(255,255,255,0.25)' }}>
+              <div className="card-body" style={{ padding: 'clamp(0.5rem, 2vw, 0.75rem)' }}>
+                <div className="d-flex align-items-center" style={{ gap: 'clamp(0.4rem, 1.5vw, 0.5rem)' }}>
+                  <div className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 'clamp(32px, 8vw, 40px)', height: 'clamp(32px, 8vw, 40px)', background: 'rgba(255,255,255,0.25)' }}>
                     <FiDollarSign className="text-white" size={20} />
                   </div>
-                  <div>
-                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '1.5rem' }}>₹{stats.totalCommissionPaid || 0}</h3>
-                    <p className="mb-0 text-white small" style={{ opacity: 0.9 }}>Total Commission</p>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: 'clamp(1rem, 4vw, 1.5rem)', lineHeight: 1.2 }}>₹{stats.totalCommissionPaid || 0}</h3>
+                    <p className="mb-0 text-white" style={{ opacity: 0.9, fontSize: 'clamp(0.65rem, 2.5vw, 0.875rem)', lineHeight: 1.3 }}>Total Commission</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="col-md-3">
+          <div className="col-12 col-md-3">
             <div className="card border-0 rounded-3 h-100 shadow-sm" style={{ background: '#8b5cf6' }}>
-              <div className="card-body p-2">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px', background: 'rgba(255,255,255,0.25)' }}>
+              <div className="card-body" style={{ padding: 'clamp(0.5rem, 2vw, 0.75rem)' }}>
+                <div className="d-flex align-items-center" style={{ gap: 'clamp(0.4rem, 1.5vw, 0.5rem)' }}>
+                  <div className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 'clamp(32px, 8vw, 40px)', height: 'clamp(32px, 8vw, 40px)', background: 'rgba(255,255,255,0.25)' }}>
                     <FiClock className="text-white" size={20} />
                   </div>
-                  <div>
-                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '1.5rem' }}>{stats.pendingReferrals || 0}</h3>
-                    <p className="mb-0 text-white small" style={{ opacity: 0.9 }}>Pending</p>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: 'clamp(1rem, 4vw, 1.5rem)', lineHeight: 1.2 }}>{stats.pendingReferrals || 0}</h3>
+                    <p className="mb-0 text-white" style={{ opacity: 0.9, fontSize: 'clamp(0.65rem, 2.5vw, 0.875rem)', lineHeight: 1.3 }}>Pending</p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="col-md-3">
+          <div className="col-12 col-md-3">
             <div className="card border-0 rounded-3 h-100 shadow-sm" style={{ background: '#06b6d4' }}>
-              <div className="card-body p-2">
-                <div className="d-flex align-items-center gap-2">
-                  <div className="rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px', background: 'rgba(255,255,255,0.25)' }}>
+              <div className="card-body" style={{ padding: 'clamp(0.5rem, 2vw, 0.75rem)' }}>
+                <div className="d-flex align-items-center" style={{ gap: 'clamp(0.4rem, 1.5vw, 0.5rem)' }}>
+                  <div className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 'clamp(32px, 8vw, 40px)', height: 'clamp(32px, 8vw, 40px)', background: 'rgba(255,255,255,0.25)' }}>
                     <FiTrendingUp className="text-white" size={20} />
                   </div>
-                  <div>
-                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '1.5rem' }}>{stats.activeReferrers || 0}</h3>
-                    <p className="mb-0 text-white small" style={{ opacity: 0.9 }}>Active Referrers</p>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3 className="fw-bold mb-0 text-white" style={{ fontSize: 'clamp(1rem, 4vw, 1.5rem)', lineHeight: 1.2 }}>{stats.activeReferrers || 0}</h3>
+                    <p className="mb-0 text-white" style={{ opacity: 0.9, fontSize: 'clamp(0.65rem, 2.5vw, 0.875rem)', lineHeight: 1.3 }}>Active Referrers</p>
                   </div>
                 </div>
               </div>
@@ -338,17 +338,17 @@ const Referrals = () => {
 
       {/* Referrals Table */}
       <div className="card border-0 shadow-lg rounded-4 overflow-hidden hover-lift">
-        <div className="table-responsive">
-          <table className="table table-hover align-middle mb-0">
-            <thead style={{ backgroundColor: '#f8f9fa' }}>
+        <div className="table-responsive" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <table className="table table-hover align-middle mb-0" style={{ minWidth: '1100px' }}>
+            <thead style={{ backgroundColor: '#f8f9fa', position: 'sticky', top: 0, zIndex: 10 }}>
               <tr>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border text-center" style={{ width: '60px' }}>S.No</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Referrer</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Referred User</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Commission</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Status</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Date</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border text-end">Actions</th>
+                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border text-center" style={{ minWidth: '70px', whiteSpace: 'nowrap' }}>S.No</th>
+                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '200px', whiteSpace: 'nowrap' }}>Referrer</th>
+                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '200px', whiteSpace: 'nowrap' }}>Referred User</th>
+                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '130px', whiteSpace: 'nowrap' }}>Commission</th>
+                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '120px', whiteSpace: 'nowrap' }}>Status</th>
+                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '130px', whiteSpace: 'nowrap' }}>Date</th>
+                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border text-end" style={{ minWidth: '150px', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -375,51 +375,53 @@ const Referrals = () => {
                       <span className="badge bg-light text-dark border fw-bold">{index + 1}</span>
                     </td>
                     <td className="px-4 py-3 border">
-                      <div className="d-flex align-items-center gap-2">
+                      <div className="d-flex align-items-center gap-2" style={{ minWidth: '180px' }}>
                         <div 
                           className="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold"
                           style={{ 
+                            minWidth: '36px',
                             width: '36px', 
                             height: '36px',
                             background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                            fontSize: '14px'
+                            fontSize: '14px',
+                            flexShrink: 0
                           }}
                         >
                           {referral.referrer?.name?.charAt(0).toUpperCase() || 'R'}
                         </div>
-                        <div>
-                          <div className="fw-semibold">{referral.referrer?.name || 'N/A'}</div>
-                          <div className="small" style={{ color: '#0066cc', fontFamily: 'monospace' }}>{referral.referrer?.referralCode || ''}</div>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="fw-semibold" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{referral.referrer?.name || 'N/A'}</div>
+                          <div className="small" style={{ color: '#0066cc', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{referral.referrer?.referralCode || ''}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div>
-                        <div className="fw-semibold">{referral.referred?.name || 'N/A'}</div>
-                        <div className="small" style={{ color: '#0066cc', fontFamily: 'monospace' }}>{referral.referred?.referralCode || ''}</div>
+                    <td className="px-4 py-3 border">
+                      <div style={{ minWidth: '180px' }}>
+                        <div className="fw-semibold" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{referral.referred?.name || 'N/A'}</div>
+                        <div className="small" style={{ color: '#0066cc', fontFamily: 'monospace', whiteSpace: 'nowrap' }}>{referral.referred?.referralCode || ''}</div>
                       </div>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="fw-semibold text-success">
+                    <td className="px-4 py-3 border">
+                      <div className="fw-semibold text-success" style={{ whiteSpace: 'nowrap' }}>
                         ₹{referral.commission?.amount || 0}
                       </div>
-                      <div className="small text-muted">
+                      <div className="small text-muted" style={{ whiteSpace: 'nowrap' }}>
                         From Plan Bonus
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-3 border">
                       {getStatusBadge(referral.status)}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="small">
+                    <td className="px-4 py-3 border">
+                      <div className="small" style={{ whiteSpace: 'nowrap' }}>
                         {referral.createdAt ? format(new Date(referral.createdAt), 'MMM dd, yyyy') : 'N/A'}
                       </div>
-                      <div className="small text-muted">
+                      <div className="small text-muted" style={{ whiteSpace: 'nowrap' }}>
                         {referral.createdAt ? format(new Date(referral.createdAt), 'HH:mm') : ''}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-end">
-                      <div className="d-flex gap-2 justify-content-end">
+                    <td className="px-4 py-3 text-end border">
+                      <div className="d-flex gap-2 justify-content-end" style={{ whiteSpace: 'nowrap' }}>
                         <button
                           className="btn btn-sm btn-outline-primary rounded-3"
                           onClick={() => handleView(referral._id)}

@@ -21,9 +21,12 @@ import QRCodeGenerator from '../shared/QRCodeGenerator';
 import SupportQueries from '../shared/SupportQueries';
 import ProviderWithdrawalManagement from '../hospital/ProviderWithdrawalManagement';
 import DoctorHospitalTerms from '../shared/DoctorHospitalTerms';
+import PrivacyPolicyViewer from '../shared/PrivacyPolicyViewer';
 import CardPaymentModal from '../shared/CardPaymentModal';
 import ProfileEditModal from './ProfileEditModal';
+import AgreementUpload from '../shared/AgreementUpload';
 import './ClinicDashboard.css';
+import '../shared/PhotoCarousel.css';
 import '../shared/PaymentModal.css';
 
 const ClinicDashboard = () => {
@@ -40,14 +43,44 @@ const ClinicDashboard = () => {
 
   // Persist activeTab in localStorage to maintain state on refresh
   const [activeTab, setActiveTab] = useState(() => {
+    // Always start with overview on fresh login
     const saved = localStorage.getItem('clinic_dashboard_tab');
     return saved || 'overview';
+  });
+
+  // Reset to overview when component first mounts (after login)
+  useEffect(() => {
+    // Check if this is a fresh login by seeing if tab was cleared
+    const wasCleared = !localStorage.getItem('clinic_dashboard_tab');
+    if (wasCleared) {
+      setActiveTab('overview');
+      localStorage.setItem('clinic_dashboard_tab', 'overview');
+    }
+  }, []);
+
+  // Mobile Sidebar State
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
+    return typeof window !== 'undefined' && window.innerWidth > 768;
   });
 
   // Save activeTab to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('clinic_dashboard_tab', activeTab);
   }, [activeTab]);
+
+  // Handle window resize for sidebar responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 768 && !isSidebarOpen) {
+        setIsSidebarOpen(true);
+      } else if (window.innerWidth <= 768 && isSidebarOpen) {
+        setIsSidebarOpen(false);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isSidebarOpen]);
   // const [posts] = useState<Post[]>([]); // Not currently used
   const [showContentCreator, setShowContentCreator] = useState(false);
   const [showPatientHistory, setShowPatientHistory] = useState(false);
@@ -70,7 +103,7 @@ const ClinicDashboard = () => {
   const [selectedMonthDetails, setSelectedMonthDetails] = useState<any>(null);
   const [monthDetailRecords, setMonthDetailRecords] = useState<any[]>([]);
   const [monthDetailsLoading, setMonthDetailsLoading] = useState(false);
-  
+
   // ============ NEW EARNING SUMMARY STATE ============
   const [earningSummary, setEarningSummary] = useState({
     todayRupees: 0,
@@ -83,7 +116,7 @@ const ClinicDashboard = () => {
   const [reportViewMode, setReportViewMode] = useState<'daywise' | 'monthwise'>('daywise');
   const [reportYear, setReportYear] = useState(new Date().getFullYear());
   const [reportMonth, setReportMonth] = useState(new Date().getMonth() + 1);
-  const [transactions, setTransactions] = useState<{id: string, type: string, amount: number, description: string, timestamp: Date}[]>([]);
+  const [transactions, setTransactions] = useState<{ id: string, type: string, amount: number, description: string, timestamp: Date }[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
   const [transactionFilter, setTransactionFilter] = useState<'all' | 'credit' | 'debit'>('all');
   const [paymentHistory, setPaymentHistory] = useState<any[]>([]);
@@ -134,7 +167,7 @@ const ClinicDashboard = () => {
   });
 
   const [showViewModal, setShowViewModal] = useState(false);
-  const [selectedAppointment, setSelectedAppointment] = useState<{_id: string, patientId: string, doctorId: string, appointmentDate: string, problem: string, status: string, notes?: string} | null>(null);
+  const [selectedAppointment, setSelectedAppointment] = useState<{ _id: string, patientId: string, doctorId: string, appointmentDate: string, problem: string, status: string, notes?: string } | null>(null);
 
   // Free Camps States
   const [camps, setCamps] = useState<Record<string, unknown>[]>([]);
@@ -152,7 +185,7 @@ const ClinicDashboard = () => {
   const [showPatientsListModal, setShowPatientsListModal] = useState(false);
   const [selectedCamp, setSelectedCamp] = useState<any>(null);
   const [patientSearchQuery, setPatientSearchQuery] = useState('');
-  
+
   // Create Camp Form States
   const [campFormData, setCampFormData] = useState({
     name: '',
@@ -173,9 +206,9 @@ const ClinicDashboard = () => {
   const [campImages, setCampImages] = useState<File[]>([]);
   const [campImagePreviews, setCampImagePreviews] = useState<string[]>([]);
   const [isSubmittingCamp, setIsSubmittingCamp] = useState(false);
-  
+
   // Doctor Management States
-  const [doctors, setDoctors] = useState<Array<{_id: string, name: string, phone: string, designation: string, specialization: string, degrees: string[], experience: number, consultationFee: number, availableDays: string[], timings: {from: string, to: string}, isActive: boolean, photos?: Array<{url: string, caption: string, uploadedAt: string}>}>>([]);
+  const [doctors, setDoctors] = useState<Array<{ _id: string, name: string, phone: string, designation: string, specialization: string, degrees: string[], experience: number, consultationFee: number, availableDays: string[], timings: { from: string, to: string }, isActive: boolean, photos?: Array<{ url: string, caption: string, uploadedAt: string }> }>>([]);
   const [doctorsLoading, setDoctorsLoading] = useState(false);
   const [showAddDoctor, setShowAddDoctor] = useState(false);
   const [showProfileEdit, setShowProfileEdit] = useState(false);
@@ -185,22 +218,22 @@ const ClinicDashboard = () => {
   const [selectedDegrees, setSelectedDegrees] = useState<string[]>([]);
   const [showOtherDegree, setShowOtherDegree] = useState(false);
   const [otherDegreeValue, setOtherDegreeValue] = useState('');
-  
+
   // Doctor Photo Gallery States
   const [showPhotoGallery, setShowPhotoGallery] = useState(false);
   const [selectedDoctorForGallery, setSelectedDoctorForGallery] = useState<any>(null);
-  const [doctorPhotos, setDoctorPhotos] = useState<Array<{url: string, caption: string, uploadedAt: string, file?: File}>>([]);
+  const [doctorPhotos, setDoctorPhotos] = useState<Array<{ url: string, caption: string, uploadedAt: string, file?: File }>>([]);
   const [photoUploadLoading, setPhotoUploadLoading] = useState(false);
   const [photoCaption, setPhotoCaption] = useState('');
   const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null);
-  
+
   // Photo Carousel Modal States
   const [showPhotoCarousel, setShowPhotoCarousel] = useState(false);
   const [carouselPhotos, setCarouselPhotos] = useState<any[]>([]);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
-  
+
   // Doctor Certificates State
-  const [doctorCertificates, setDoctorCertificates] = useState<Array<{name: string, type: string, file: File, preview?: string}>>([]);
+  const [doctorCertificates, setDoctorCertificates] = useState<Array<{ name: string, type: string, file: File, preview?: string }>>([]);
   const [newCertificateName, setNewCertificateName] = useState('');
   const [newCertificateType, setNewCertificateType] = useState<'degree' | 'certificate' | 'license' | 'other'>('certificate');
   // Existing certificates from server (for edit mode - to track deletions)
@@ -210,15 +243,12 @@ const ClinicDashboard = () => {
     type: string;
     uploadedAt?: string;
   }>>([]);
-  
+
   // Doctor Service Discounts State
-  const [doctorServiceDiscounts, setDoctorServiceDiscounts] = useState<Array<{serviceName: string, discountPercentage: number, description?: string, isActive?: boolean}>>([]);
+  const [doctorServiceDiscounts, setDoctorServiceDiscounts] = useState<Array<{ serviceName: string, discountPercentage: number, description?: string, isActive?: boolean }>>([]);
   const [newDoctorServiceName, setNewDoctorServiceName] = useState('');
   const [newDoctorDiscountPercentage, setNewDoctorDiscountPercentage] = useState(0);
   const [newDoctorServiceDescription, setNewDoctorServiceDescription] = useState('');
-
-  // Mobile Sidebar State
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Degree and Day options for doctor form
   const degreeOptions = ['MBBS', 'MD', 'MS', 'BDS', 'MDS', 'BAMS', 'BHMS', 'BUMS', 'BPT', 'MPT', 'DNB', 'DM', 'MCh', 'OTHER'];
@@ -281,22 +311,22 @@ const ClinicDashboard = () => {
         videoAPI.getHospitalVideos(userId, { limit: 1000 }), // Use correct endpoint: /videos/hospital/:hospitalId
         freeCampsAPI.getAllCamps()
       ]);
-      
+
       console.log('✅ API Responses received');
-      
+
       // Process appointment count
       let appointmentsCount = 0;
       let todayAppointmentsCount = 0;
       if (appointmentStatsRes.status === 'fulfilled' && appointmentStatsRes.value?.data?.success) {
         appointmentsCount = appointmentStatsRes.value.data.data?.total || 0;
       }
-      
+
       // Process recent appointments for table
       let recentAppointments: any[] = [];
       if (appointmentsListRes.status === 'fulfilled' && appointmentsListRes.value?.data?.success) {
         recentAppointments = appointmentsListRes.value.data.data || [];
         console.log('📋 Recent Appointments:', recentAppointments);
-      
+
         // Calculate today's appointments count
         const today = new Date();
         const todayDateStr = today.toISOString().split('T')[0]; // Format: YYYY-MM-DD
@@ -306,7 +336,7 @@ const ClinicDashboard = () => {
         }).length;
         console.log('📅 Today\'s Appointments:', todayAppointmentsCount, 'of', recentAppointments.length);
       }
-      
+
       // Process video count - videoAPI.getAll() returns /videos/my-videos (clinic's own videos)
       let videosCount = 0;
       if (videosRes.status === 'fulfilled' && videosRes.value?.data?.success) {
@@ -314,7 +344,7 @@ const ClinicDashboard = () => {
         videosCount = videosRes.value.data.totalVideos || videosRes.value.data.data?.length || 0;
         console.log('📹 Videos Response:', videosRes.value.data, 'Count:', videosCount);
       }
-      
+
       // Process free camps count - freeCampsAPI returns { success, data } directly (not nested)
       let freeCampsCount = 0;
       let upcomingCamps: any[] = [];
@@ -322,7 +352,7 @@ const ClinicDashboard = () => {
         // freeCampsAPI.getAllCamps() returns response.data which has { success, data: camps[] }
         const response = freeCampsRes.value;
         console.log('🏕️ Free Camps Response:', response);
-      
+
         if (response?.success && response?.data) {
           const camps: any[] = Array.isArray(response.data) ? response.data : [];
           // Filter camps by current clinic - check both hospitalId and hospital._id
@@ -331,7 +361,7 @@ const ClinicDashboard = () => {
             return campHospitalId === userId || String(campHospitalId) === String(userId);
           });
           freeCampsCount = myCamps.length;
-      
+
           // Filter upcoming camps (future dates only)
           const today = new Date();
           today.setHours(0, 0, 0, 0);
@@ -339,12 +369,12 @@ const ClinicDashboard = () => {
             .filter((camp: any) => new Date(camp.date) >= today)
             .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
             .slice(0, 5); // Show only 5 upcoming camps
-      
+
           console.log('🏕️ My Camps:', myCamps.length, 'of', camps.length);
           console.log('📅 Upcoming Camps:', upcomingCamps.length);
         }
       }
-      
+
       setOverviewStats({
         appointmentsCount,
         todayAppointmentsCount,
@@ -356,7 +386,7 @@ const ClinicDashboard = () => {
         loading: false,
         error: null
       });
-      
+
       console.log('✅ Clinic overview stats loaded:', { appointmentsCount, todayAppointmentsCount, videosCount, freeCampsCount, subscriptionsCount: 0 });
     } catch (error) {
       console.error('❌ Error fetching overview stats:', error);
@@ -418,7 +448,7 @@ const ClinicDashboard = () => {
       setCampsLoading(true);
       console.log('🏕️ Fetching free camps for clinic...');
       const response = await freeCampsAPI.getAllCamps();
-      
+
       if (response?.success && response?.data) {
         const allCamps = Array.isArray(response.data) ? response.data : [];
         // Filter camps by current clinic
@@ -427,13 +457,13 @@ const ClinicDashboard = () => {
           const userId = (user?._id || user?.id) ?? '';
           return campHospitalId === userId || String(campHospitalId) === String(userId);
         });
-        
+
         // Add original index for serial numbers
         const campsWithIndex = myCamps.map((camp: any, index: number) => ({
           ...camp,
           originalIndex: index + 1
         }));
-        
+
         setCamps(campsWithIndex);
         console.log('✅ Free camps fetched:', myCamps.length);
       }
@@ -490,7 +520,7 @@ const ClinicDashboard = () => {
     try {
       // Get user ID properly - check both _id and id fields
       const userId = user?._id || user?.id;
-      
+
       if (!userId) {
         alert('❌ User ID not found. Please logout and login again.');
         setIsSubmittingCamp(false);
@@ -568,16 +598,16 @@ const ClinicDashboard = () => {
       console.error('❌ Error creating camp:', error);
       console.error('❌ Error response:', error.response);
       console.error('❌ Error message:', error.message);
-      
+
       // Extract detailed error message
       let errorMessage = 'Failed to create camp. Please try again.';
-      
+
       if (error.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error.message) {
         errorMessage = error.message;
       }
-      
+
       // Check for specific validation errors
       if (error.response?.status === 400) {
         if (errorMessage.includes('hospitalId')) {
@@ -586,7 +616,7 @@ const ClinicDashboard = () => {
           errorMessage = `❌ Validation Error: ${errorMessage}`;
         }
       }
-      
+
       alert(errorMessage);
     } finally {
       setIsSubmittingCamp(false);
@@ -642,7 +672,7 @@ const ClinicDashboard = () => {
         : [...prev, specId]
     );
   };
-  
+
   const getFilteredCamps = () => {
     return camps.filter(camp => {
       // Apply status filter
@@ -651,49 +681,49 @@ const ClinicDashboard = () => {
         const campDate = new Date(camp.date as string || '');
         const isToday = campDate.toDateString() === now.toDateString();
         const isUpcoming = campDate > now;
-        
+
         if (campFilters.status === 'active' && !isToday) return false;
         if (campFilters.status === 'upcoming' && !isUpcoming) return false;
         if (campFilters.status === 'completed' && (isUpcoming || isToday)) return false;
       }
-      
+
       // Apply location filter
       if (campFilters.location !== 'all') {
         const location = (camp.location as { district?: string })?.district?.toLowerCase() || '';
         if (!location.includes(campFilters.location.toLowerCase())) return false;
       }
-      
+
       // Apply date range filter
       if (campFilters.dateFrom) {
         const campDate = new Date((camp.date as string) || '');
         const fromDate = new Date(campFilters.dateFrom);
         if (campDate < fromDate) return false;
       }
-      
+
       if (campFilters.dateTo) {
         const campDate = new Date((camp.date as string) || '');
         const toDate = new Date(campFilters.dateTo);
         if (campDate > toDate) return false;
       }
-      
+
       // Apply search query
       if (campSearchQuery) {
         const query = campSearchQuery.toLowerCase();
         const matchesTitle = camp.title?.toString()?.toLowerCase().includes(query);
         const matchesName = camp.name?.toString()?.toLowerCase().includes(query);
         const location = camp.location as any;
-        const matchesLocation = location?.area?.toLowerCase().includes(query) || 
-                             location?.address?.toLowerCase().includes(query) || 
-                             location?.district?.toLowerCase().includes(query) || 
-                             location?.pincode?.toLowerCase().includes(query);
-        
+        const matchesLocation = location?.area?.toLowerCase().includes(query) ||
+          location?.address?.toLowerCase().includes(query) ||
+          location?.district?.toLowerCase().includes(query) ||
+          location?.pincode?.toLowerCase().includes(query);
+
         if (!(matchesTitle || matchesName || matchesLocation)) return false;
       }
-      
+
       return true;
     });
   };
-  
+
   const handleViewCamp = async (camp: any) => {
     try {
       // Fetch full camp details with populated user data (including referralCode)
@@ -711,14 +741,14 @@ const ClinicDashboard = () => {
     }
     setShowViewCamp(true);
   };
-  
+
   const handleEditCamp = async (camp: any) => {
     try {
       // Fetch full camp details with populated user data
       const response = await freeCampsAPI.getCampById(camp._id);
       if (response.success && response.data) {
         setSelectedCamp(response.data);
-        
+
         // Populate form with existing camp data
         setCampFormData({
           name: response.data.name || '',
@@ -735,7 +765,7 @@ const ClinicDashboard = () => {
           phone: response.data.phone || '',
           isActive: response.data.isActive !== undefined ? response.data.isActive : true
         });
-        
+
         // Set specializations
         if (response.data.specializations && Array.isArray(response.data.specializations)) {
           const specIds = response.data.specializations.map((s: any) => typeof s === 'object' ? s._id : s);
@@ -750,19 +780,19 @@ const ClinicDashboard = () => {
     }
     setShowEditCamp(true);
   };
-  
+
   const handleDeleteCamp = async (campId: string) => {
     if (!window.confirm('Are you sure you want to delete this camp?')) return;
-    
+
     try {
       console.log('🗑️ Deleting camp:', campId);
       const response = await freeCampsAPI.deleteCamp(campId);
-      
+
       if (response.success) {
         console.log('✅ Camp deleted successfully');
         // Refresh camps list
         fetchCamps();
-        
+
         addNotification({
           type: 'success',
           title: '✅ Camp Deleted!',
@@ -778,7 +808,7 @@ const ClinicDashboard = () => {
       });
     }
   };
-  
+
   const handleViewPatients = async (camp: any) => {
     try {
       // Fetch full camp details with populated user data (including referralCode)
@@ -846,17 +876,17 @@ const ClinicDashboard = () => {
       setMonthDetailsLoading(true);
       setSelectedMonthDetails(monthData);
       setShowMonthDetailsModal(true);
-      
+
       // Convert month name to month number
-      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
-                         'July', 'August', 'September', 'October', 'November', 'December'];
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
       const monthNumber = monthNames.indexOf(monthData.monthName) + 1;
-      
+
       const response = await settlementAPI.getDaywiseSummary({
         year: reportYear,
         month: monthNumber
       });
-      
+
       if (response.data.success) {
         setMonthDetailRecords(response.data.data || []);
       }
@@ -978,7 +1008,7 @@ const ClinicDashboard = () => {
         if (hasPhoto) {
           submitData.append('photo', photoFile);
         }
-        
+
         // Add gallery photos with captions
         if (hasGalleryPhotos) {
           // Process gallery photos first to handle async operations
@@ -1003,17 +1033,17 @@ const ClinicDashboard = () => {
               }
             }
           }
-          
+
           // Wait for all file conversions to complete
           const processedPhotos = await Promise.all(photoPromises);
-          
+
           // Now append the processed photos to FormData
           processedPhotos.forEach(({ index, file, caption }) => {
             submitData.append(`doctorPhoto${index}`, file);
             submitData.append(`doctorPhoto${index}Caption`, caption);
           });
         }
-        
+
         submitData.append('name', formData.get('name') as string);
         submitData.append('phone', formData.get('phone') as string);
         submitData.append('designation', formData.get('designation') as string);
@@ -1126,7 +1156,7 @@ const ClinicDashboard = () => {
       alert(error.response?.data?.message || error.response?.data?.error || 'Failed to add doctor');
     }
   };
-  
+
   // Helper function to convert data URL to File
   const dataURLtoFile = (dataurl: string, filename: string): Promise<File> => {
     return new Promise((resolve) => {
@@ -1167,13 +1197,45 @@ const ClinicDashboard = () => {
 
       // Check if new photo is uploaded
       const hasNewPhoto = editDoctorPhoto && editDoctorPhoto.size > 0;
+      const hasNewCertificates = doctorCertificates.length > 0;
+      const hasGalleryPhotos = doctorPhotos.some(p => p.file || (p.url && (p.url.startsWith('blob:') || p.url.startsWith('data:'))));
 
-      let response;
-      
-      if (hasNewPhoto) {
-        // Use FormData for multipart upload with photo
+      // Use FormData if there are files (photo, certificates or new gallery photos)
+      if (hasNewPhoto || hasNewCertificates || hasGalleryPhotos) {
         const submitData = new FormData();
-        submitData.append('photo', editDoctorPhoto);
+
+        // Add photo if uploaded
+        if (hasNewPhoto) {
+          submitData.append('photo', editDoctorPhoto);
+        }
+
+        // Add gallery photos with captions
+        if (doctorPhotos.length > 0) {
+          const photoPromises: Promise<{ index: number; file: File; caption: string }>[] = [];
+          for (let index = 0; index < doctorPhotos.length; index++) {
+            const photo = doctorPhotos[index];
+            if (photo.url.startsWith('blob:') || photo.url.startsWith('data:')) {
+              if (photo.file) {
+                photoPromises.push(Promise.resolve({ index, file: photo.file, caption: photo.caption || '' }));
+              } else {
+                photoPromises.push(
+                  dataURLtoFile(photo.url, `doctorPhoto${index}.jpg`).then(file => ({
+                    index,
+                    file,
+                    caption: photo.caption || ''
+                  }))
+                );
+              }
+            }
+          }
+
+          const processedPhotos = await Promise.all(photoPromises);
+          processedPhotos.forEach(({ index, file, caption }) => {
+            submitData.append(`doctorPhoto${index}`, file);
+            submitData.append(`doctorPhoto${index}Caption`, caption);
+          });
+        }
+
         submitData.append('name', formData.get('name') as string);
         submitData.append('phone', formData.get('phone') as string);
         submitData.append('designation', formData.get('designation') as string);
@@ -1186,12 +1248,65 @@ const ClinicDashboard = () => {
           from: formData.get('timingsFrom') as string,
           to: formData.get('timingsTo') as string
         }));
+        submitData.append('serviceDiscounts', JSON.stringify(doctorServiceDiscounts));
 
-        console.log('✏️ Updating doctor with photo:', selectedDoctor._id);
-        response = await authAPI.updateDoctor(selectedDoctor._id, submitData);
+        // Add existing certificates (after any deletions)
+        submitData.append('certificates', JSON.stringify(existingCertificates));
+
+        // Add new certificates
+        if (hasNewCertificates) {
+          const certificatesMetadata: Array<{ name: string; type: string }> = [];
+          doctorCertificates.forEach((cert, index) => {
+            if (cert.file) {
+              submitData.append(`certificate${index}`, cert.file);
+              certificatesMetadata.push({ name: cert.name, type: cert.type });
+            }
+          });
+          submitData.append('certificatesMetadata', JSON.stringify(certificatesMetadata));
+        }
+
+        // Keep existing gallery photos that are not blob URLs
+        const existingPhotos = doctorPhotos
+          .filter(p => p.url && !p.url.startsWith('blob:') && !p.url.startsWith('data:'))
+          .map(p => ({
+            _id: p._id,
+            url: p.url,
+            caption: p.caption || '',
+            uploadedAt: p.uploadedAt || undefined
+          }));
+        submitData.append('existingPhotos', JSON.stringify(existingPhotos));
+
+        const doctorIdStr = typeof selectedDoctor._id === 'object' ? (selectedDoctor._id?._id || selectedDoctor._id?.$oid || String(selectedDoctor._id)) : String(selectedDoctor._id);
+        console.log('✏️ Updating doctor with files. ID:', doctorIdStr);
+        const response = await authAPI.updateDoctor(doctorIdStr, submitData);
+
+        if (response.data.success) {
+          console.log('✅ Doctor updated successfully with files');
+          await refreshUser();
+          fetchDoctors();
+          setShowEditDoctor(false);
+          setSelectedDoctor(null);
+          setSelectedDegrees([]);
+          setShowOtherDegree(false);
+          setOtherDegreeValue('');
+          setEditDoctorPhoto(null);
+          setEditDoctorPhotoPreview(null);
+          setDoctorServiceDiscounts([]);
+          setDoctorCertificates([]);
+          setDoctorPhotos([]);
+          setExistingCertificates([]);
+          form.reset();
+          addNotification({
+            type: 'success',
+            title: '✅ Doctor Updated!',
+            message: 'Doctor details have been updated successfully'
+          });
+        }
       } else {
-        // No new photo - send as JSON
-        const doctorData = {
+        // No new files - but may have deleted existing certificates or updated discounts
+        const certificatesChanged = JSON.stringify(existingCertificates) !== JSON.stringify(selectedDoctor.certificates || []);
+
+        const doctorData: any = {
           name: formData.get('name') as string,
           phone: formData.get('phone') as string,
           designation: formData.get('designation') as string,
@@ -1203,29 +1318,52 @@ const ClinicDashboard = () => {
           timings: {
             from: formData.get('timingsFrom') as string,
             to: formData.get('timingsTo') as string
-          }
+          },
+          serviceDiscounts: doctorServiceDiscounts
         };
 
-        console.log('✏️ Updating doctor without photo:', selectedDoctor._id, doctorData);
-        response = await authAPI.updateDoctor(selectedDoctor._id, doctorData);
-      }
+        // Include certificates if they were modified (deleted)
+        if (certificatesChanged) {
+          doctorData.certificates = existingCertificates;
+        }
 
-      if (response.data.success) {
-        console.log('✅ Doctor updated successfully');
-        fetchDoctors();
-        setShowEditDoctor(false);
-        setSelectedDoctor(null);
-        setSelectedDegrees([]);
-        setShowOtherDegree(false);
-        setOtherDegreeValue('');
-        setEditDoctorPhoto(null);
-        setEditDoctorPhotoPreview(null);
-        form.reset();
-        addNotification({
-          type: 'success',
-          title: '✅ Doctor Updated!',
-          message: 'Doctor details have been updated successfully'
-        });
+        // Include existing gallery photos (may have been deleted)
+        const updatedPhotos = doctorPhotos
+          .filter(p => p.url && !p.url.startsWith('blob:') && !p.url.startsWith('data:'))
+          .map(p => ({
+            _id: p._id,
+            url: p.url,
+            caption: p.caption || '',
+            uploadedAt: p.uploadedAt || undefined
+          }));
+        doctorData.photos = updatedPhotos;
+
+        const doctorIdStr = typeof selectedDoctor._id === 'object' ? (selectedDoctor._id?._id || selectedDoctor._id?.$oid || String(selectedDoctor._id)) : String(selectedDoctor._id);
+        console.log('✏️ Updating doctor without files. ID:', doctorIdStr, 'Data:', doctorData);
+        const response = await authAPI.updateDoctor(doctorIdStr, doctorData);
+
+        if (response.data.success) {
+          console.log('✅ Doctor updated successfully');
+          await refreshUser();
+          fetchDoctors();
+          setShowEditDoctor(false);
+          setSelectedDoctor(null);
+          setSelectedDegrees([]);
+          setShowOtherDegree(false);
+          setOtherDegreeValue('');
+          setEditDoctorPhoto(null);
+          setEditDoctorPhotoPreview(null);
+          setDoctorServiceDiscounts([]);
+          setDoctorCertificates([]);
+          setDoctorPhotos([]);
+          setExistingCertificates([]);
+          form.reset();
+          addNotification({
+            type: 'success',
+            title: '✅ Doctor Updated!',
+            message: 'Doctor details have been updated successfully'
+          });
+        }
       }
     } catch (error: any) {
       console.error('❌ Error updating doctor:', error);
@@ -1326,7 +1464,7 @@ const ClinicDashboard = () => {
 
   const handlePhotoDelete = async (photoId: string) => {
     if (!confirm('Are you sure you want to delete this photo?')) return;
-    
+
     try {
       const response = await authAPI.removeDoctorPhoto(selectedDoctorForGallery._id, photoId);
       if (response.data.success) {
@@ -1353,10 +1491,10 @@ const ClinicDashboard = () => {
 
   const getSpecializationName = (specId: any) => {
     // Handle ObjectId object or plain string
-    const id = typeof specId === 'object' 
-      ? (specId?._id || specId?.$oid || String(specId)) 
+    const id = typeof specId === 'object'
+      ? (specId?._id || specId?.$oid || String(specId))
       : specId;
-    
+
     const spec = specializations.find((s: any) => {
       const sId = typeof s._id === 'object' ? (s._id?.$oid || s._id) : s._id;
       return sId === id || String(sId) === String(id);
@@ -1562,24 +1700,49 @@ const ClinicDashboard = () => {
   return (
     <div className="clinic-dashboard">
       {/* Mobile Menu Toggle */}
-      <button 
-        className="mobile-menu-toggle" 
+      <button
+        className={`mobile-menu-toggle ${isSidebarOpen ? 'hidden' : ''}`}
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
         aria-label="Toggle Menu"
       >
-        {isSidebarOpen ? '\u2715' : '\u2630'}
+        ☰
       </button>
 
       {/* Sidebar Overlay */}
       {isSidebarOpen && (
-        <div 
-          className="sidebar-overlay" 
+        <div
+          className="sidebar-overlay"
           onClick={() => setIsSidebarOpen(false)}
         />
       )}
 
       <aside className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
+          {/* Close button - shows when open */}
+          <button
+            className="sidebar-close-btn"
+            onClick={() => setIsSidebarOpen(false)}
+            aria-label="Close Menu"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+
+          {/* Expand button - shows when collapsed */}
+          <button
+            className="sidebar-expand-btn"
+            onClick={() => setIsSidebarOpen(true)}
+            aria-label="Expand Menu"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+
           <div className="clinic-info">
             <div className="clinic-avatar">
               {user?.profileImage ? (
@@ -1604,13 +1767,22 @@ const ClinicDashboard = () => {
             // { id: 'analytics', label: 'Analytics', icon: '📈' },
             { id: 'wallet', label: 'Payments & Wallet', icon: '💰' },
             { id: 'support', label: 'Support', icon: '💬' },
-            { id: 'profile', label: 'Profile', icon: '👤' },
-            { id: 'settings', label: 'Settings', icon: '⚙️' }
+            { id: 'agreements', label: 'Agreements', icon: '📄' },
+            { id: 'terms', label: 'Terms & Conditions', icon: '📋' },
+            { id: 'privacy', label: 'Privacy Policy', icon: '🔒' },
+            { id: 'profile', label: 'Profile', icon: '👤' }
           ].map(tab => (
             <button
               key={tab.id}
               className={`nav-item ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => { setActiveTab(tab.id); setIsSidebarOpen(false); }}
+              data-tooltip={tab.label}
+              onClick={() => {
+                setActiveTab(tab.id);
+                // Only close sidebar on mobile screens
+                if (window.innerWidth <= 768) {
+                  setIsSidebarOpen(false);
+                }
+              }}
             >
               <span className="nav-icon">{tab.icon}</span>
               <span className="nav-label">{tab.label}</span>
@@ -1619,7 +1791,7 @@ const ClinicDashboard = () => {
         </nav>
 
         <div className="sidebar-footer">
-          <button onClick={logout} className="logout-btn">
+          <button onClick={logout} className="logout-btn" data-tooltip="Logout">
             <span className="nav-icon">🚪</span>
             <span className="nav-label">Logout</span>
           </button>
@@ -2080,16 +2252,16 @@ const ClinicDashboard = () => {
                       {((user?.clinicDetails?.specialties && user.clinicDetails.specialties.length > 0) || (user?.clinicDetails?.specializations && user.clinicDetails.specializations.length > 0)) ? (
                         (user?.clinicDetails?.specialties || user?.clinicDetails?.specializations || []).map((specialtyItem: any, index: number) => {
                           // Extract ID - handle ObjectId object or plain string
-                          const specialtyId = typeof specialtyItem === 'object' 
-                            ? (specialtyItem?._id || specialtyItem?.$oid || String(specialtyItem)) 
+                          const specialtyId = typeof specialtyItem === 'object'
+                            ? (specialtyItem?._id || specialtyItem?.$oid || String(specialtyItem))
                             : specialtyItem;
-                          
+
                           // Find matching specialization from the list
                           const specialtyData = specializations.find((s: any) => {
                             const sId = typeof s._id === 'object' ? (s._id?.$oid || s._id) : s._id;
                             return sId === specialtyId || String(sId) === String(specialtyId);
                           });
-                          
+
                           const specialtyName = specialtyData?.name ||
                             (typeof specialtyItem === 'object' && specialtyItem?.name) ||
                             'Specialty';
@@ -2310,280 +2482,258 @@ const ClinicDashboard = () => {
           </div>
         )}
 
-        {activeTab === 'payments' && (
-          <div style={{ fontFamily: 'Inter, sans-serif' }}>
-            {/* Professional Header */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '1.5rem'
-            }}>
-              <div>
-                <h1 style={{
-                  fontSize: '1.75rem',
-                  fontWeight: '700',
-                  color: '#0f172a',
-                  margin: 0,
-                  letterSpacing: '-0.025em'
-                }}>Payments & Wallet</h1>
-                <p style={{
-                  fontSize: '0.9375rem',
-                  color: '#64748b',
-                  margin: '0.25rem 0 0 0'
-                }}>Manage your payments and wallet transactions</p>
-              </div>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <button
-                  onClick={fetchPaymentHistory}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.625rem 1.25rem',
-                    background: '#f1f5f9',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '10px',
-                    color: '#475569',
-                    fontSize: '0.9375rem',
-                    fontWeight: '600',
-                    cursor: 'pointer'
-                  }}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="3" y="4" width="18" height="14" rx="2" ry="2" />
-                    <line x1="3" y1="10" x2="21" y2="10" />
-                  </svg>
-                  Payment History
-                </button>
-                <button
-                  onClick={fetchWalletData}
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                    padding: '0.625rem 1.25rem',
-                    background: '#10b981',
-                    border: 'none',
-                    borderRadius: '10px',
-                    color: '#ffffff',
-                    fontSize: '0.9375rem',
-                    fontWeight: '600',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 4px rgba(16, 185, 129, 0.2)'
-                  }}
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <polyline points="23 4 23 10 17 10" />
-                    <polyline points="1 20 1 14 7 14" />
-                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                  </svg>
-                  Refresh
-                </button>
-              </div>
-            </div>
-
+        {activeTab === 'wallet' && (
+          <div className="wallet-tab-container">
             {walletLoading ? (
-              <div style={{
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                height: '200px',
-                background: '#ffffff',
-                borderRadius: '12px',
-                border: '1px solid #e2e8f0'
-              }}>
-                <div style={{ textAlign: 'center' }}>
-                  <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⏳</div>
-                  <p style={{ color: '#64748b', margin: 0 }}>Loading wallet data...</p>
-                </div>
+              <div className="loading-state-container">
+                <div className="loading-spinner"></div>
+                <p>Loading wallet data...</p>
               </div>
             ) : walletData ? (
               <>
-                {/* Wallet Stats */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-                  gap: '1rem',
-                  marginBottom: '1.5rem'
-                }}>
-                  <div style={{
-                    background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                    borderRadius: '12px',
-                    padding: '1.25rem',
-                    color: '#ffffff',
-                    boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)'
-                  }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: '500', opacity: 0.9, marginBottom: '0.25rem' }}>Rupees Balance</div>
-                    <div style={{ fontSize: '2rem', fontWeight: '700', lineHeight: '1' }}>{walletData.balances.coins}</div>
-                    <div style={{ fontSize: '0.8125rem', opacity: 0.9, marginTop: '0.25rem' }}>≈ ₹{walletData.balances.rupees}</div>
+                {/* Professional Header */}
+                <div className="wallet-header">
+                  <div className="header-info">
+                    <h1 className="wallet-title">Rupees Wallet</h1>
+                    <p className="wallet-subtitle">Manage your clinic's earnings and transactions</p>
                   </div>
-                  <div style={{
-                    background: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '1.25rem',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                    border: '1px solid #e2e8f0'
-                  }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: '500', color: '#64748b', marginBottom: '0.25rem' }}>Lifetime Earned</div>
-                    <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#3b82f6', lineHeight: '1' }}>+{walletData.lifetime.coinsEarned}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>HealthCoins</div>
-                  </div>
-                  <div style={{
-                    background: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '1.25rem',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                    border: '1px solid #e2e8f0'
-                  }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: '500', color: '#64748b', marginBottom: '0.25rem' }}>Lifetime Spent</div>
-                    <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#ef4444', lineHeight: '1' }}>-{walletData.lifetime.coinsSpent}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>HealthCoins</div>
-                  </div>
-                  <div style={{
-                    background: '#ffffff',
-                    borderRadius: '12px',
-                    padding: '1.25rem',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                    border: '1px solid #e2e8f0'
-                  }}>
-                    <div style={{ fontSize: '0.8125rem', fontWeight: '500', color: '#64748b', marginBottom: '0.25rem' }}>Locked Rupees</div>
-                    <div style={{ fontSize: '1.5rem', fontWeight: '700', color: '#f97316', lineHeight: '1' }}>🔒 {walletData.balances.lockedCoins}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Pending</div>
+                  <div className="header-actions">
+                    <button
+                      onClick={() => setShowQRGenerator(true)}
+                      className="action-btn qr-btn"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="3" y="3" width="7" height="7" />
+                        <rect x="14" y="3" width="7" height="7" />
+                        <rect x="3" y="14" width="7" height="7" />
+                        <rect x="14" y="14" width="7" height="7" />
+                      </svg>
+                      <span>Generate QR</span>
+                    </button>
+                    <button
+                      onClick={() => setShowCardPayment(true)}
+                      className="action-btn card-btn"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+                        <line x1="1" y1="10" x2="23" y2="10" />
+                      </svg>
+                      <span>Card Payment</span>
+                    </button>
                   </div>
                 </div>
 
-                {/* Quick Actions */}
-                <div style={{
-                  background: '#ffffff',
-                  borderRadius: '12px',
-                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                  border: '1px solid #e2e8f0',
-                  padding: '1.25rem',
-                  marginBottom: '1.5rem'
-                }}>
-                  <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#0f172a', margin: '0 0 1rem 0' }}>Quick Actions</h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem' }}>
-                    {[
-                      { icon: '🎫', label: 'Generate QR', action: () => setShowQRGenerator(true), color: '#8b5cf6' },
-                      { icon: '💰', label: 'Withdraw', action: () => setActiveTab('withdrawals'), color: '#10b981' },
-                      { icon: '🔄', label: 'Exchange', action: () => { }, color: '#3b82f6' },
-                      { icon: '📤', label: 'Transfer', action: () => { }, color: '#f97316' }
-                    ].map((action, index) => (
-                      <button
-                        key={index}
-                        onClick={action.action}
-                        style={{
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'center',
-                          gap: '0.5rem',
-                          padding: '1rem',
-                          background: '#f8fafc',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '10px',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        <span style={{ fontSize: '1.5rem' }}>{action.icon}</span>
-                        <span style={{ fontSize: '0.8125rem', fontWeight: '500', color: '#0f172a' }}>{action.label}</span>
-                      </button>
-                    ))}
+                {/* Stats Cards Grid */}
+                <div className="settlement-cards-grid">
+                  {/* Today */}
+                  <div className="settlement-card today-card">
+                    <div className="card-icon">📅</div>
+                    <div className="card-content">
+                      <div className="card-label">Today Settlement</div>
+                      <div className="card-value">₹{earningSummary.todayRupees || walletData?.balances?.coins || 0}</div>
+                      <div className="card-footer">Auto-settles tonight</div>
+                    </div>
+                  </div>
+
+                  {/* Monthly */}
+                  <div className="settlement-card monthly-card">
+                    <div className="card-icon">📊</div>
+                    <div className="card-content">
+                      <div className="card-label">Monthly Settlement</div>
+                      <div className="card-value">₹{earningSummary.monthlyRupees || settlementSummary?.currentMonth?.totalCoins || 0}</div>
+                      <div className="card-footer">{settlementSummary?.currentMonth?.daysSettled || 0} settlements</div>
+                    </div>
+                  </div>
+
+                  {/* Total */}
+                  <div className="settlement-card total-card">
+                    <div className="card-icon">🏆</div>
+                    <div className="card-content">
+                      <div className="card-label">Total Settlement</div>
+                      <div className="card-value">₹{earningSummary.totalRupees || walletData?.lifetime?.rupeesEarned || walletData?.lifetime?.coinsEarned || 0}</div>
+                      <div className="card-footer">Lifetime Earnings</div>
+                    </div>
                   </div>
                 </div>
 
-                {/* Transactions List */}
-                <div style={{
-                  background: '#ffffff',
-                  borderRadius: '12px',
-                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                  border: '1px solid #e2e8f0',
-                  overflow: 'hidden'
-                }}>
-                  <div style={{
-                    padding: '1rem 1.25rem',
-                    borderBottom: '1px solid #e2e8f0',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center'
-                  }}>
-                    <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#0f172a', margin: 0 }}>Recent Transactions</h3>
-                  </div>
-                  <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                    {transactionsLoading ? (
-                      <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>Loading transactions...</div>
-                    ) : transactions.length > 0 ? (
-                      transactions.map((transaction: any, index: number) => (
-                        <div
-                          key={transaction._id || index}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '1rem',
-                            padding: '1rem 1.25rem',
-                            borderBottom: index < transactions.length - 1 ? '1px solid #f1f5f9' : 'none'
-                          }}
-                        >
-                          <div style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '10px',
-                            background: transaction.type === 'credit' ? '#dcfce7' : '#fee2e2',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '1.25rem'
-                          }}>
-                            {transaction.type === 'credit' ? '⬇️' : '⬆️'}
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: '0.9375rem', fontWeight: '500', color: '#0f172a' }}>{transaction.description}</div>
-                            <div style={{ fontSize: '0.8125rem', color: '#64748b' }}>
-                              {transaction.source} • {new Date(transaction.date).toLocaleString()}
-                            </div>
-                          </div>
-                          <div style={{
-                            fontSize: '1rem',
-                            fontWeight: '600',
-                            color: transaction.type === 'credit' ? '#10b981' : '#ef4444'
-                          }}>
-                            {transaction.type === 'credit' ? '+' : '-'}{transaction.amount} 🪙
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div style={{ padding: '2rem', textAlign: 'center', color: '#64748b' }}>
-                        <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>📭</div>
-                        No transactions found
+                {/* Settlement Reports Section */}
+                <div className="wallet-section-container">
+                  <div className="section-header-row">
+                    <div className="section-title-group">
+                      <h2 className="section-title">Admin Settlement Report</h2>
+                      <div className="view-mode-toggle">
+                        <button
+                          onClick={() => setReportViewMode('daywise')}
+                          className={`toggle-btn ${reportViewMode === 'daywise' ? 'active' : ''}`}
+                        >Day-wise</button>
+                        <button
+                          onClick={() => setReportViewMode('monthwise')}
+                          className={`toggle-btn ${reportViewMode === 'monthwise' ? 'active' : ''}`}
+                        >Month-wise</button>
                       </div>
+                    </div>
+
+                    <div className="section-filters-group">
+                      <select
+                        value={reportYear}
+                        onChange={(e) => setReportYear(parseInt(e.target.value))}
+                      >
+                        {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(year => (
+                          <option key={year} value={year}>{year}</option>
+                        ))}
+                      </select>
+
+                      {reportViewMode === 'daywise' && (
+                        <select
+                          value={reportMonth}
+                          onChange={(e) => setReportMonth(parseInt(e.target.value))}
+                        >
+                          {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
+                            <option key={month} value={month}>
+                              {new Date(2000, month - 1).toLocaleDateString('en-IN', { month: 'long' })}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      <button onClick={fetchSettlementData} className="action-btn-mini refresh-btn">🔄</button>
+                    </div>
+                  </div>
+
+                  <div className="table-responsive">
+                    {settlementLoading ? (
+                      <div className="loading-state">
+                        <div className="loading-spinner"></div>
+                        <p>Loading reports...</p>
+                      </div>
+                    ) : (
+                      <table className="settlement-table">
+                        <thead>
+                          <tr>
+                            <th>{reportViewMode === 'daywise' ? 'Date' : 'Month'}</th>
+                            <th className="text-right">Amount (₹)</th>
+                            <th className="text-center">{reportViewMode === 'daywise' ? 'Status' : 'Days Active'}</th>
+                            {reportViewMode === 'monthwise' && (
+                              <>
+                                <th className="text-right">Daily Avg</th>
+                                <th className="text-center">Actions</th>
+                              </>
+                            )}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {reportViewMode === 'daywise' ? (
+                            dayWiseSettlements.length > 0 ? dayWiseSettlements.map((record: any) => (
+                              <tr key={record._id}>
+                                <td>{new Date(record.settlementDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+                                <td className="text-right amount-cell">₹{record.coinsTransferred?.toLocaleString('en-IN')}</td>
+                                <td className="text-center">
+                                  <span className={`status-badge ${record.status}`}>{record.status}</span>
+                                </td>
+                              </tr>
+                            )) : (
+                              <tr><td colSpan={3} className="empty-state">No records found for this month</td></tr>
+                            )
+                          ) : (
+                            monthWiseSettlements.length > 0 ? monthWiseSettlements.map((record: any, idx: number) => (
+                              <tr key={idx}>
+                                <td>{record.monthName} {reportYear}</td>
+                                <td className="text-right amount-cell">₹{record.totalCoins?.toLocaleString('en-IN')}</td>
+                                <td className="text-center">
+                                  <span className="days-badge">{record.totalDays} days</span>
+                                </td>
+                                <td className="text-right">₹{record.dailyAverage?.toLocaleString('en-IN')}</td>
+                                <td className="text-center">
+                                  <button onClick={() => fetchMonthDetails(record)} className="view-records-btn">View All Records</button>
+                                </td>
+                              </tr>
+                            )) : (
+                              <tr><td colSpan={5} className="empty-state">No records found for this year</td></tr>
+                            )
+                          )}
+                        </tbody>
+                      </table>
                     )}
                   </div>
                 </div>
+
+                {/* Transaction History */}
+                <div className="wallet-section-container">
+                  <div className="section-header-row">
+                    <h3 className="section-title">Transaction History</h3>
+                    <div className="view-mode-toggle">
+                      <button onClick={() => setTransactionFilter('all')} className={`toggle-btn ${transactionFilter === 'all' ? 'active' : ''}`}>All</button>
+                      <button onClick={() => setTransactionFilter('credit')} className={`toggle-btn ${transactionFilter === 'credit' ? 'active' : ''}`}>Credit</button>
+                      <button onClick={() => setTransactionFilter('debit')} className={`toggle-btn ${transactionFilter === 'debit' ? 'active' : ''}`}>Debit</button>
+                    </div>
+                  </div>
+
+                  {transactionsLoading ? (
+                    <div className="loading-state">
+                      <div className="loading-spinner"></div>
+                      <p>Loading transactions...</p>
+                    </div>
+                  ) : transactions.length > 0 ? (
+                    <div className="transaction-list-container">
+                      {transactions
+                        .filter(t => transactionFilter === 'all' ? true : t.type === transactionFilter)
+                        .slice(0, 10)
+                        .map((transaction, index) => (
+                          <div key={transaction._id || index} className="transaction-item">
+                            <div className="tx-info-group">
+                              <div className={`tx-icon ${transaction.type}`}>
+                                {transaction.type === 'credit' ? '⬇️' : '⬆️'}
+                              </div>
+                              <div className="tx-details">
+                                <div className="tx-desc">{transaction.description}</div>
+                                <div className="tx-date">
+                                  {new Date(transaction.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} • {transaction.source}
+                                </div>
+                              </div>
+                            </div>
+                            <div className={`tx-amount ${transaction.type}`}>
+                              {transaction.type === 'credit' ? '+' : '-'}₹{transaction.amount}
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  ) : (
+                    <div className="empty-state">No transactions found</div>
+                  )}
+                </div>
+
+                {/* Patient Payment History */}
+                {paymentHistory.length > 0 && (
+                  <div className="wallet-section-container">
+                    <div className="section-header-row">
+                      <h3 className="section-title">Patient Payment History</h3>
+                      <button onClick={fetchPaymentHistory} className="action-btn-mini refresh-btn">🔄 Refresh</button>
+                    </div>
+                    <div className="transaction-list-container">
+                      {paymentHistory.map((payment: any, index: number) => (
+                        <div key={payment._id || index} className="transaction-item">
+                          <div className="tx-info-group">
+                            <div className="tx-icon credit">💳</div>
+                            <div className="tx-details">
+                              <div className="tx-desc">{payment.description}</div>
+                              <div className="tx-date">
+                                {new Date(payment.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} • {payment.source}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="tx-amount credit">+₹{payment.amount}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             ) : (
-              <div style={{
-                background: '#ffffff',
-                borderRadius: '12px',
-                padding: '3rem',
-                textAlign: 'center',
-                border: '1px solid #e2e8f0'
-              }}>
-                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
-                <p style={{ color: '#64748b', marginBottom: '1rem' }}>Failed to load wallet data</p>
-                <button
-                  onClick={fetchWalletData}
-                  style={{
-                    padding: '0.625rem 1.5rem',
-                    background: '#3b82f6',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: '#ffffff',
-                    fontWeight: '600',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Retry
-                </button>
+              <div className="error-state-container">
+                <div className="error-icon">💳</div>
+                <h3 className="error-title">Failed to Load Wallet</h3>
+                <p className="error-subtitle">Unable to retrieve wallet data</p>
+                <button onClick={fetchWalletData} className="retry-btn">Retry</button>
               </div>
             )}
           </div>
@@ -3383,7 +3533,7 @@ const ClinicDashboard = () => {
         )}
 
         {activeTab === 'profile' && (
-          <div style={{ fontFamily: 'Inter, sans-serif' }}>
+          <div style={{ fontFamily: 'Inter, sans-serif', padding: '1rem' }}>
             {/* Profile Header */}
             <div style={{
               display: 'flex',
@@ -3393,8 +3543,8 @@ const ClinicDashboard = () => {
               flexWrap: 'wrap',
               gap: '1rem'
             }}>
-              <div>
-                <h2 style={{
+              <div className="clinic-profile-title-wrap">
+                <h2 className="clinic-profile-title" style={{
                   fontSize: '1.5rem',
                   fontWeight: '700',
                   color: '#0f172a',
@@ -3403,7 +3553,7 @@ const ClinicDashboard = () => {
                   alignItems: 'center',
                   gap: '0.5rem'
                 }}>
-                  <div style={{
+                  <div className="clinic-profile-title-icon" style={{
                     width: '40px',
                     height: '40px',
                     borderRadius: '10px',
@@ -3422,61 +3572,67 @@ const ClinicDashboard = () => {
                 <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>
                   Manage your clinic information and settings
                 </p>
+                {user?.uniqueID && (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', padding: '0.4rem 0.875rem', background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)', borderRadius: '8px', border: '1px solid #bfdbfe' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '500' }}>Unique ID:</span>
+                    <span style={{ fontSize: '0.9rem', color: '#1d4ed8', fontWeight: '700', letterSpacing: '0.5px' }}>{user.uniqueID}</span>
+                  </div>
+                )}
               </div>
               <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <button
-                onClick={() => setShowProfileEdit(true)}
-                style={{
-                  padding: '0.625rem 1.25rem',
-                  background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  fontSize: '0.875rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                </svg>
-                Edit Profile
-              </button>
-              <button
-                onClick={() => setShowAddDoctor(true)}
-                style={{
-                  padding: '0.625rem 1.25rem',
-                  background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  fontSize: '0.875rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem',
-                  boxShadow: '0 4px 12px rgba(139, 92, 246, 0.3)'
-                }}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="8.5" cy="7" r="4" />
-                  <line x1="20" y1="8" x2="20" y2="14" />
-                  <line x1="23" y1="11" x2="17" y2="11" />
-                </svg>
-                ➕ Add Doctor
-              </button>
+                <button
+                  onClick={() => setShowProfileEdit(true)}
+                  style={{
+                    padding: '0.625rem 1.25rem',
+                    background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '10px',
+                    fontSize: '0.875rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)'
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                  </svg>
+                  Edit Profile
+                </button>
+                <button
+                  onClick={() => setShowAddDoctor(true)}
+                  style={{
+                    padding: '0.625rem 1.25rem',
+                    background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
+                    color: '#ffffff',
+                    border: 'none',
+                    borderRadius: '10px',
+                    fontSize: '0.875rem',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.5rem',
+                    boxShadow: '0 4px 12px rgba(139, 92, 246, 0.3)'
+                  }}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                    <circle cx="8.5" cy="7" r="4" />
+                    <line x1="20" y1="8" x2="20" y2="14" />
+                    <line x1="23" y1="11" x2="17" y2="11" />
+                  </svg>
+                  ➕ Add Doctor
+                </button>
               </div>
             </div>
 
             {/* Profile Cards Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1rem' }}>
               {/* Basic Information */}
               <div style={{
                 background: '#ffffff',
@@ -3486,7 +3642,7 @@ const ClinicDashboard = () => {
                 overflow: 'hidden'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -3501,8 +3657,9 @@ const ClinicDashboard = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#1e40af', margin: 0 }}>Basic Information</h3>
                 </div>
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem' }}>
                   {[
+                    { label: 'Unique ID', value: user?.uniqueID },
                     { label: 'Clinic Name', value: user?.name },
                     { label: 'Registration No', value: user?.clinicDetails?.registrationNumber },
                     { label: 'Email', value: user?.email },
@@ -3516,7 +3673,7 @@ const ClinicDashboard = () => {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '0.625rem 0',
-                      borderBottom: index < 6 ? '1px solid #f1f5f9' : 'none'
+                      borderBottom: index < 7 ? '1px solid #f1f5f9' : 'none'
                     }}>
                       <span style={{ fontSize: '0.8125rem', color: '#64748b', fontWeight: '500' }}>{item.label}</span>
                       <span style={{ fontSize: '0.875rem', color: '#0f172a', fontWeight: '600' }}>{item.value || 'N/A'}</span>
@@ -3534,7 +3691,7 @@ const ClinicDashboard = () => {
                 overflow: 'hidden'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -3549,7 +3706,7 @@ const ClinicDashboard = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#b45309', margin: 0 }}>Address & Location</h3>
                 </div>
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem' }}>
                   {[
                     { label: 'Street', value: user?.address?.street },
                     { label: 'Landmark', value: user?.address?.landmark },
@@ -3583,7 +3740,7 @@ const ClinicDashboard = () => {
                   gridColumn: '1 / -1'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
+                    padding: '1.25rem 1.5rem',
                     background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
@@ -3614,7 +3771,7 @@ const ClinicDashboard = () => {
                 overflow: 'hidden'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -3628,13 +3785,13 @@ const ClinicDashboard = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#047857', margin: 0 }}>Specializations</h3>
                 </div>
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem' }}>
                   {((user?.clinicDetails?.specialties && user.clinicDetails.specialties.length > 0) || (user?.clinicDetails?.specializations && user.clinicDetails.specializations.length > 0)) ? (
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       {(user?.clinicDetails?.specialties || user?.clinicDetails?.specializations || []).map((specialtyItem: any, index: number) => {
                         // Extract ID - handle ObjectId object or plain string
-                        const specialtyId = typeof specialtyItem === 'object' 
-                          ? (specialtyItem?._id || specialtyItem?.$oid || String(specialtyItem)) 
+                        const specialtyId = typeof specialtyItem === 'object'
+                          ? (specialtyItem?._id || specialtyItem?.$oid || String(specialtyItem))
                           : specialtyItem;
                         return (
                           <span key={index} style={{
@@ -3668,39 +3825,43 @@ const ClinicDashboard = () => {
                   gridColumn: '1 / -1'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
-                    background: 'linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%)',
+                    padding: '1.25rem 1.5rem',
+                    background: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between'
                   }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
-                          <path d="M6 9H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2m-4-3V7a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v1m4-3h4" />
-                          <circle cx="9" cy="15" r="1" />
-                          <circle cx="9" cy="15" r="4" fill="none" />
-                        </svg>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#9333ea', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
+                            <path d="M6 9H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-2m-4-3V7a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v1m4-3h4" />
+                            <circle cx="9" cy="15" r="1" />
+                            <circle cx="9" cy="15" r="4" fill="none" />
+                          </svg>
+                        </div>
+                        <h3 style={{ fontSize: '1.125rem', fontWeight: '700', color: '#7e22ce', margin: 0 }}>Service Discounts</h3>
                       </div>
-                      <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#047857', margin: 0 }}>Service Discounts</h3>
                       <span style={{
-                        marginLeft: '0.5rem',
-                        padding: '0.25rem 0.75rem',
-                        background: '#d1fae5',
-                        color: '#047857',
+                        marginLeft: '44px',
+                        padding: '0.375rem 0.875rem',
+                        background: 'linear-gradient(135deg, #9333ea 0%, #7e22ce 100%)',
+                        color: 'white',
                         borderRadius: '9999px',
-                        fontSize: '0.75rem',
-                        fontWeight: '600'
+                        fontSize: '0.8125rem',
+                        fontWeight: '600',
+                        alignSelf: 'flex-start',
+                        boxShadow: '0 2px 8px rgba(147, 51, 234, 0.3)'
                       }}>
-                        {user.serviceDiscounts.filter((s: any) => s.isActive !== false).length} Active
+                        {user.serviceDiscounts.filter((s: any) => s.isActive !== false).length} Active Discounts
                       </span>
                     </div>
                     <button
                       onClick={() => setShowProfileEdit(true)}
                       style={{
                         padding: '0.5rem 1rem',
-                        background: '#10b981',
+                        background: '#9333ea',
                         color: 'white',
                         border: 'none',
                         borderRadius: '8px',
@@ -3710,7 +3871,7 @@ const ClinicDashboard = () => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '0.375rem',
-                        boxShadow: '0 2px 8px rgba(16, 185, 129, 0.3)'
+                        boxShadow: '0 2px 8px rgba(147, 51, 234, 0.3)'
                       }}
                     >
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -3721,7 +3882,7 @@ const ClinicDashboard = () => {
                     </button>
                   </div>
 
-                  <div style={{ padding: '1rem 1.25rem' }}>
+                  <div style={{ padding: '1.25rem 1.5rem' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
                       {user.serviceDiscounts
                         .filter((service: any) => service.isActive !== false)
@@ -3888,11 +4049,28 @@ const ClinicDashboard = () => {
                                     setShowOtherDegree(false);
                                     setOtherDegreeValue('');
                                   }
+                                  // Load existing photo preview
+                                  setEditDoctorPhoto(null);
+                                  setEditDoctorPhotoPreview(doctor.photo || null);
+                                  // Load existing service discounts
                                   setDoctorServiceDiscounts(doctor.serviceDiscounts || []);
+                                  // Load existing certificates
                                   setExistingCertificates(doctor.certificates || []);
                                   setDoctorCertificates([]);
                                   setNewCertificateName('');
                                   setNewCertificateType('certificate');
+                                  // Load existing gallery photos
+                                  const existingPhotos = (doctor.photos || []).map((photo: any) => ({
+                                    _id: photo._id,
+                                    url: typeof photo === 'string' ? photo : photo.url,
+                                    caption: typeof photo === 'string' ? '' : (photo.caption || ''),
+                                    uploadedAt: typeof photo === 'string' ? '' : (photo.uploadedAt || ''),
+                                  }));
+                                  setDoctorPhotos(existingPhotos);
+                                  // Reset service discount form
+                                  setNewDoctorServiceName('');
+                                  setNewDoctorDiscountPercentage(0);
+                                  setNewDoctorServiceDescription('');
                                   setShowEditDoctor(true);
                                 }}
                                 style={{
@@ -3940,22 +4118,6 @@ const ClinicDashboard = () => {
                                 title={doctor.isActive ? 'Active' : 'Inactive'}
                               >
                                 {doctor.isActive ? '✓' : '✗'}
-                              </button>
-                              <button
-                                onClick={() => openPhotoGallery(doctor)}
-                                style={{
-                                  padding: '0.375rem 0.625rem',
-                                  background: '#f59e0b',
-                                  color: 'white',
-                                  border: 'none',
-                                  borderRadius: '6px',
-                                  cursor: 'pointer',
-                                  fontSize: '0.6875rem',
-                                  fontWeight: '600'
-                                }}
-                                title="Photo Gallery"
-                              >
-                                📷
                               </button>
                             </div>
 
@@ -4119,7 +4281,7 @@ const ClinicDashboard = () => {
                             {/* Photo Gallery Display */}
                             {doctor.photos && doctor.photos.length > 0 && (
                               <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #e2e8f0' }}>
-                                <div 
+                                <div
                                   style={{
                                     fontSize: '0.6875rem',
                                     fontWeight: '600',
@@ -4179,7 +4341,7 @@ const ClinicDashboard = () => {
                                   })}
                                 </div>
                                 {doctor.photos.length > 6 && (
-                                  <div 
+                                  <div
                                     style={{ marginTop: '0.375rem', fontSize: '0.6875rem', color: '#64748b', textAlign: 'center', cursor: 'pointer' }}
                                     onClick={() => {
                                       setCarouselPhotos(doctor.photos);
@@ -4315,7 +4477,7 @@ const ClinicDashboard = () => {
                   overflow: 'hidden'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
+                    padding: '1.25rem 1.5rem',
                     background: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
@@ -4330,7 +4492,7 @@ const ClinicDashboard = () => {
                     </div>
                     <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#be185d', margin: 0 }}>Insurance & Payment</h3>
                   </div>
-                  <div style={{ padding: '1rem 1.25rem' }}>
+                  <div style={{ padding: '1.25rem 1.5rem' }}>
                     {user?.clinicDetails?.insuranceAccepted && user.clinicDetails.insuranceAccepted.length > 0 && (
                       <div style={{ marginBottom: user?.clinicDetails?.paymentModes?.length > 0 ? '1rem' : 0 }}>
                         <div style={{ fontSize: '0.75rem', fontWeight: '600', color: '#64748b', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Insurance Accepted</div>
@@ -4381,7 +4543,7 @@ const ClinicDashboard = () => {
                     </div>
                     <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#b45309', margin: 0 }}>Accreditations & Certifications</h3>
                   </div>
-                  <div style={{ padding: '1rem 1.25rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                  <div style={{ padding: '1.25rem 1.5rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
                     {user.clinicDetails.accreditations.map((acc: any, index: number) => (
                       <div key={index} style={{
                         padding: '0.75rem',
@@ -4409,9 +4571,9 @@ const ClinicDashboard = () => {
                   overflow: 'hidden',
                   gridColumn: '1 / -1'
                 }}>
-                  <div 
+                  <div
                     style={{
-                      padding: '1rem 1.25rem',
+                      padding: '1.25rem 1.5rem',
                       background: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
                       borderBottom: '1px solid #e2e8f0',
                       display: 'flex',
@@ -4447,10 +4609,10 @@ const ClinicDashboard = () => {
                     </div>
                   </div>
                   <div style={{ padding: '1.25rem' }}>
-                    <div style={{ 
-                      display: 'grid', 
-                      gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', 
-                      gap: '1rem' 
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))',
+                      gap: '1rem'
                     }}>
                       {user.images.gallery.map((img: any, index: number) => (
                         <div key={index} style={{
@@ -4479,14 +4641,14 @@ const ClinicDashboard = () => {
                             setShowPhotoCarousel(true);
                           }}
                         >
-                          <div style={{ 
-                            position: 'relative', 
+                          <div style={{
+                            position: 'relative',
                             paddingTop: '75%',
                             overflow: 'hidden',
                             background: 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)'
                           }}>
-                            <img 
-                              src={getImageUrl(img.url)} 
+                            <img
+                              src={getImageUrl(img.url)}
                               alt={img.caption || `Gallery ${index + 1}`}
                               style={{
                                 position: 'absolute',
@@ -4506,11 +4668,11 @@ const ClinicDashboard = () => {
                             />
                           </div>
                           {img.caption && (
-                            <div style={{ 
+                            <div style={{
                               padding: '0.75rem',
                               background: 'white'
                             }}>
-                              <p style={{ 
+                              <p style={{
                                 margin: 0,
                                 fontSize: '0.8125rem',
                                 color: '#64748b',
@@ -4545,1088 +4707,114 @@ const ClinicDashboard = () => {
           </div>
         )}
 
-        {activeTab === 'settings' && (
-          <div style={{ fontFamily: 'Inter, sans-serif', padding: '1rem' }}>
-            {/* Settings Cards Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-              {/* Terms & Conditions Link */}
-              <div style={{
-                background: '#ffffff',
-                borderRadius: '16px',
-                boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)',
-                border: '1px solid #e2e8f0',
-                overflow: 'hidden',
-                gridColumn: '1 / -1'
-              }}>
-                <div style={{
-                  padding: '1rem 1.25rem',
-                  background: 'linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)',
-                  borderBottom: '1px solid #e2e8f0',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem'
-                }}>
-                  <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <span style={{ fontSize: '1rem' }}>📋</span>
-                  </div>
-                  <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#6d28d9', margin: 0 }}>Legal & Policies</h3>
-                </div>
-                <div style={{ padding: '1.25rem' }}>
-                  <button
-                    onClick={() => setShowTermsModal(true)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '0.75rem',
-                      width: '100%',
-                      padding: '1rem 1.25rem',
-                      background: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
-                      border: '1px solid #ddd6fe',
-                      borderRadius: '12px',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s',
-                      textAlign: 'left'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = '#8b5cf6';
-                      e.currentTarget.style.boxShadow = '0 4px 12px rgba(139, 92, 246, 0.15)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = '#ddd6fe';
-                      e.currentTarget.style.boxShadow = 'none';
-                    }}
-                  >
-                    <div style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '10px',
-                      background: 'linear-gradient(135deg, #8b5cf6 0%, #6366f1 100%)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      flexShrink: 0
-                    }}>
-                      <span style={{ fontSize: '1.25rem' }}>📜</span>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#1e1b4b', marginBottom: '0.25rem' }}>
-                        Terms & Conditions
-                      </div>
-                      <div style={{ fontSize: '0.8125rem', color: '#6b7280' }}>
-                        View our platform policies and guidelines
-                      </div>
-                    </div>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8b5cf6" strokeWidth="2">
-                      <path d="M9 18l6-6-6-6" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-
-
-          </div>
-        )}
-
         {/* Add Doctor Modal - Moved outside profile tab for proper z-index stacking */}
         {showAddDoctor && (
-              <div
-                style={{
-                  position: 'fixed',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  background: 'rgba(0, 0, 0, 0.5)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 1000
-                }}
-                onClick={() => {
-                  setShowAddDoctor(false);
-                  setDoctorServiceDiscounts([]);
-                  setNewDoctorServiceName('');
-                  setNewDoctorDiscountPercentage(0);
-                  setNewDoctorServiceDescription('');
-                  setDoctorCertificates([]);
-                  setNewCertificateName('');
-                  setNewCertificateType('certificate');
-                }}
-              >
-                <div
-                  style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    width: '90%',
-                    maxWidth: '700px',
-                    maxHeight: '90vh',
-                    overflow: 'auto',
-                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+          <div
+            className="clinic-doctor-modal-overlay"
+            onClick={() => {
+              setShowAddDoctor(false);
+              setDoctorServiceDiscounts([]);
+              setNewDoctorServiceName('');
+              setNewDoctorDiscountPercentage(0);
+              setNewDoctorServiceDescription('');
+              setDoctorCertificates([]);
+              setNewCertificateName('');
+              setNewCertificateType('certificate');
+            }}
+          >
+            <div
+              className="clinic-doctor-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="clinic-doctor-modal-header">
+                <h2>➕ Add New Doctor</h2>
+                <button
+                  className="clinic-doctor-modal-close"
+                  onClick={() => {
+                    setShowAddDoctor(false);
+                    setDoctorServiceDiscounts([]);
+                    setNewDoctorServiceName('');
+                    setNewDoctorDiscountPercentage(0);
+                    setNewDoctorServiceDescription('');
+                    setDoctorCertificates([]);
+                    setNewCertificateName('');
+                    setNewCertificateType('certificate');
                   }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div style={{
-                    padding: '1.25rem 1.5rem',
-                    borderBottom: '1px solid #e2e8f0',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)'
-                  }}>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#ffffff', margin: 0 }}>➕ Add New Doctor</h2>
-                    <button
-                      onClick={() => {
-                        setShowAddDoctor(false);
-                        setDoctorServiceDiscounts([]);
-                        setNewDoctorServiceName('');
-                        setNewDoctorDiscountPercentage(0);
-                        setNewDoctorServiceDescription('');
-                        setDoctorCertificates([]);
-                        setNewCertificateName('');
-                        setNewCertificateType('certificate');
-                      }}
-                      style={{
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        border: 'none',
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        color: '#ffffff',
-                        fontSize: '1.25rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >✕</button>
-                  </div>
-                  <form onSubmit={handleAddDoctor} style={{ padding: '1.5rem' }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                      
-                      {/* ====== PHOTO GALLERY SECTION ====== */}
-                      <div style={{ gridColumn: 'span 2', marginBottom: '0.5rem' }}>
+                >✕</button>
+              </div>
+              <div className="clinic-doctor-modal-body">
+                <form onSubmit={handleAddDoctor}>
+                  <div className="clinic-doctor-form-grid">
+
+                    {/* ====== PHOTO GALLERY SECTION ====== */}
+                    <div className="clinic-doctor-form-full">
+                      <div style={{
+                        background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
+                        padding: '1.25rem',
+                        borderRadius: '12px',
+                        border: '1px solid #93c5fd',
+                        overflow: 'hidden',
+                        maxWidth: '100%'
+                      }}>
                         <div style={{
-                          background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-                          padding: '1.25rem',
-                          borderRadius: '12px',
-                          border: '1px solid #93c5fd'
-                        }}>
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            marginBottom: '1rem'
-                          }}>
-                            <h4 style={{
-                              margin: 0,
-                              color: '#1d4ed8',
-                              fontSize: '1rem',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.5rem'
-                            }}>
-                              📷 Main Profile Photo & Gallery
-                              <span style={{
-                                background: '#3b82f6',
-                                color: 'white',
-                                padding: '0.125rem 0.5rem',
-                                borderRadius: '9999px',
-                                fontSize: '0.75rem',
-                                fontWeight: '600'
-                              }}>
-                                {doctorPhotos.length}/10
-                              </span>
-                            </h4>
-                          </div>
-                          
-                          {/* Main Profile Photo */}
-                          <div style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '1rem',
-                            padding: '1rem',
-                            border: '2px dashed #93c5fd',
-                            borderRadius: '12px',
-                            background: '#f0f9ff',
-                            marginBottom: '1rem'
-                          }}>
-                            <div id="addDoctorPhotoPreviewContainer" style={{
-                              width: '80px',
-                              height: '80px',
-                              borderRadius: '50%',
-                              background: '#e0f2fe',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              overflow: 'hidden',
-                              flexShrink: 0
-                            }}>
-                              <span id="addDoctorPhotoPlaceholder" style={{ fontSize: '2rem' }}>👤</span>
-                              <img id="addDoctorPhotoPreview" alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'none' }} />
-                            </div>
-                            <div style={{ flex: 1 }}>
-                              <input
-                                type="file"
-                                id="addDoctorPhoto"
-                                name="photo"
-                                accept="image/*"
-                                style={{ display: 'none' }}
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  const preview = document.getElementById('addDoctorPhotoPreview') as HTMLImageElement;
-                                  const placeholder = document.getElementById('addDoctorPhotoPlaceholder');
-                                  if (file && preview && placeholder) {
-                                    const reader = new FileReader();
-                                    reader.onload = (ev) => {
-                                      preview.src = ev.target?.result as string;
-                                      preview.style.display = 'block';
-                                      placeholder.style.display = 'none';
-                                    };
-                                    reader.readAsDataURL(file);
-                                  }
-                                }}
-                              />
-                              <label htmlFor="addDoctorPhoto" style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '0.5rem',
-                                padding: '0.5rem 1rem',
-                                background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-                                color: 'white',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                fontSize: '0.875rem',
-                                fontWeight: '500'
-                              }}>
-                                📸 Upload Profile Photo
-                              </label>
-                              <p style={{ fontSize: '0.75rem', color: '#1e40af', margin: '0.5rem 0 0 0' }}>
-                                Main profile photo (JPG, PNG - Max 5MB)
-                              </p>
-                            </div>
-                          </div>
-                          
-                          {/* Additional Gallery Photos */}
-                          <div>
-                            <label style={{
-                              display: 'block',
-                              fontWeight: '500',
-                              color: '#1e40af',
-                              marginBottom: '0.5rem',
-                              fontSize: '0.875rem'
-                            }}>
-                              Additional Gallery Photos (up to 10 total)
-                            </label>
-                            
-                            <div style={{
-                              border: '2px dashed #93c5fd',
-                              borderRadius: '12px',
-                              padding: '1rem',
-                              background: '#f0f9ff',
-                              marginBottom: '1rem'
-                            }}>
-                              <input
-                                type="file"
-                                id="addDoctorGalleryPhotos"
-                                name="galleryPhotos"
-                                accept="image/*"
-                                multiple
-                                style={{ display: 'none' }}
-                                onChange={(e) => {
-                                  const files = e.target.files;
-                                  if (files && files.length > 0) {
-                                    const remainingSlots = Math.min(10 - doctorPhotos.length, files.length);
-                                    for (let i = 0; i < remainingSlots; i++) {
-                                      const file = files[i];
-                                      const reader = new FileReader();
-                                      reader.onload = (ev) => {
-                                        const newPhoto = {
-                                          url: ev.target?.result as string,
-                                          caption: '',
-                                          uploadedAt: new Date().toISOString(),
-                                          file: file
-                                        };
-                                        setDoctorPhotos(prev => [...prev, newPhoto]);
-                                      };
-                                      reader.readAsDataURL(file);
-                                    }
-                                    
-                                    if (files.length > (10 - doctorPhotos.length)) {
-                                      alert(`Maximum 10 photos allowed. Only ${remainingSlots} of ${files.length} photos were added.`);
-                                    }
-                                  }
-                                }}
-                              />
-                              <label
-                                htmlFor="addDoctorGalleryPhotos"
-                                style={{
-                                  display: 'block',
-                                  textAlign: 'center',
-                                  padding: '1rem',
-                                  background: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%)',
-                                  color: 'white',
-                                  borderRadius: '8px',
-                                  cursor: 'pointer',
-                                  fontSize: '0.875rem',
-                                  fontWeight: '500',
-                                  margin: '0'
-                                }}
-                              >
-                                🖼️ Add Multiple Gallery Photos
-                              </label>
-                              <p style={{
-                                fontSize: '0.75rem',
-                                color: '#1e40af',
-                                margin: '0.5rem 0 0 0',
-                                textAlign: 'center'
-                              }}>
-                                Select multiple images (JPG, PNG - Max 5MB each)
-                              </p>
-                            </div>
-                            
-                            {/* Gallery Preview */}
-                            {doctorPhotos.length > 0 && (
-                              <div style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
-                                gap: '0.5rem',
-                                marginTop: '0.5rem'
-                              }}>
-                                {doctorPhotos.map((photo, index) => (
-                                  <div key={index} style={{ position: 'relative' }}>
-                                    <img
-                                      src={photo.url}
-                                      alt={`Gallery ${index + 1}`}
-                                      style={{
-                                        width: '100%',
-                                        height: '100px',
-                                        objectFit: 'cover',
-                                        borderRadius: '8px',
-                                        border: '1px solid #93c5fd'
-                                      }}
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setDoctorPhotos(prev => prev.filter((_, i) => i !== index));
-                                      }}
-                                      style={{
-                                        position: 'absolute',
-                                        top: '4px',
-                                        right: '4px',
-                                        background: '#ef4444',
-                                        color: 'white',
-                                        border: 'none',
-                                        borderRadius: '50%',
-                                        width: '20px',
-                                        height: '20px',
-                                        fontSize: '0.75rem',
-                                        cursor: 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center'
-                                      }}
-                                    >
-                                      ×
-                                    </button>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Doctor Name *</label>
-                        <input
-                          type="text"
-                          name="name"
-                          required
-                          placeholder="e.g., Dr. Rajesh Kumar"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Phone Number *</label>
-                        <input
-                          type="tel"
-                          name="phone"
-                          required
-                          placeholder="e.g., 9876543210"
-                          pattern="[0-9]{10}"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Designation *</label>
-                        <input
-                          type="text"
-                          name="designation"
-                          required
-                          placeholder="e.g., Senior Consultant"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Specialization *</label>
-                        <select
-                          name="specialization"
-                          required
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box',
-                            background: '#ffffff'
-                          }}
-                        >
-                          <option value="">Select Specialization</option>
-                          {specializations.map((spec: any) => (
-                            <option key={spec._id} value={spec._id}>{spec.name}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Degrees *</label>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          {degreeOptions.map((degree) => (
-                            <label key={degree} style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.375rem',
-                              color: '#374151',
-                              padding: '0.5rem 0.75rem',
-                              background: '#f8fafc',
-                              borderRadius: '8px',
-                              border: '1px solid #e2e8f0',
-                              cursor: 'pointer',
-                              fontSize: '0.8125rem'
-                            }}>
-                              <input
-                                type="checkbox"
-                                name={`degree_${degree}`}
-                                value={degree}
-                                onChange={(e) => {
-                                  if (degree === 'OTHER') {
-                                    setShowOtherDegree(e.target.checked);
-                                    if (!e.target.checked) setOtherDegreeValue('');
-                                  }
-                                }}
-                              />
-                              <span>{degree}</span>
-                            </label>
-                          ))}
-                        </div>
-                        {showOtherDegree && (
-                          <input
-                            type="text"
-                            placeholder="Enter other degree"
-                            style={{
-                              width: '100%',
-                              padding: '0.75rem 1rem',
-                              borderRadius: '10px',
-                              border: '1px solid #e2e8f0',
-                              fontSize: '0.9375rem',
-                              outline: 'none',
-                              boxSizing: 'border-box',
-                              marginTop: '0.75rem'
-                            }}
-                            value={otherDegreeValue}
-                            onChange={(e) => setOtherDegreeValue(e.target.value)}
-                          />
-                        )}
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Experience (Years)</label>
-                        <input
-                          type="number"
-                          name="experience"
-                          placeholder="e.g., 10"
-                          min="0"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Consultation Fee (₹)</label>
-                        <input
-                          type="number"
-                          name="consultationFee"
-                          placeholder="e.g., 500"
-                          min="0"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available Days</label>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          {daysOptions.map(day => (
-                            <label key={day} style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.375rem',
-                              color: '#374151',
-                              padding: '0.5rem 0.75rem',
-                              background: '#f8fafc',
-                              borderRadius: '8px',
-                              border: '1px solid #e2e8f0',
-                              cursor: 'pointer',
-                              fontSize: '0.8125rem'
-                            }}>
-                              <input
-                                type="checkbox"
-                                name={`day_${day}`}
-                              />
-                              <span>{day}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available From</label>
-                        <input
-                          type="time"
-                          name="timingsFrom"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available To</label>
-                        <input
-                          type="time"
-                          name="timingsTo"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      {/* ====== SERVICE DISCOUNTS SECTION ====== */}
-                      <div style={{ gridColumn: 'span 2', marginTop: '0.5rem' }}>
-                        <div style={{
-                          background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-                          borderRadius: '16px',
-                          padding: '1.5rem',
-                          border: '1px solid #86efac'
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          marginBottom: '1rem'
                         }}>
                           <h4 style={{
-                            margin: '0 0 1rem 0',
+                            margin: 0,
+                            color: '#1d4ed8',
+                            fontSize: '1rem',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: '0.5rem',
-                            color: '#166534',
-                            fontSize: '1rem',
-                            fontWeight: '600'
+                            gap: '0.5rem'
                           }}>
-                            💰 Service Discounts
+                            📷 Main Profile Photo & Gallery
                             <span style={{
-                              background: '#22c55e',
+                              background: '#3b82f6',
                               color: 'white',
-                              padding: '2px 8px',
-                              borderRadius: '12px',
-                              fontSize: '0.75rem'
+                              padding: '0.125rem 0.5rem',
+                              borderRadius: '9999px',
+                              fontSize: '0.75rem',
+                              fontWeight: '600'
                             }}>
-                              {doctorServiceDiscounts.length}
+                              {doctorPhotos.length}/10
                             </span>
                           </h4>
-                          <p style={{ fontSize: '0.8125rem', color: '#15803d', margin: '0 0 1rem 0' }}>
-                            Add special discounts this doctor offers on various services
-                          </p>
-
-                          {/* Quick Add Buttons */}
-                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-                            {commonDoctorServices
-                              .filter((s: any) => !doctorServiceDiscounts.some((d: any) => d.serviceName.toLowerCase() === s.name.toLowerCase()))
-                              .slice(0, 6)
-                              .map((service: any, idx: number) => (
-                                <button
-                                  key={idx}
-                                  type="button"
-                                  onClick={() => {
-                                    setNewDoctorServiceName(service.name);
-                                    setNewDoctorServiceDescription(service.description);
-                                  }}
-                                  style={{
-                                    padding: '0.375rem 0.75rem',
-                                    fontSize: '0.75rem',
-                                    background: '#fff',
-                                    border: '1px solid #22c55e',
-                                    borderRadius: '20px',
-                                    color: '#16a34a',
-                                    cursor: 'pointer'
-                                  }}
-                                >
-                                  + {service.name}
-                                </button>
-                              ))}
-                          </div>
-
-                          {/* Add New Discount Form */}
-                          <div style={{
-                            background: '#ffffff',
-                            padding: '1rem',
-                            borderRadius: '12px',
-                            marginBottom: '1rem',
-                            border: '1px solid #e2e8f0'
-                          }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 100px', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                              <input
-                                type="text"
-                                value={newDoctorServiceName}
-                                onChange={(e) => setNewDoctorServiceName(e.target.value)}
-                                placeholder="Service name (e.g., OPD, X-ray)"
-                                style={{
-                                  padding: '0.625rem',
-                                  border: '1px solid #d1d5db',
-                                  borderRadius: '8px',
-                                  fontSize: '0.875rem'
-                                }}
-                              />
-                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                                <input
-                                  type="number"
-                                  value={newDoctorDiscountPercentage}
-                                  onChange={(e) => setNewDoctorDiscountPercentage(Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
-                                  placeholder="0"
-                                  min="0"
-                                  max="100"
-                                  style={{
-                                    padding: '0.625rem',
-                                    border: '1px solid #d1d5db',
-                                    borderRadius: '8px',
-                                    fontSize: '0.875rem',
-                                    width: '60px',
-                                    textAlign: 'center'
-                                  }}
-                                />
-                                <span style={{ fontWeight: '600', color: '#22c55e' }}>%</span>
-                              </div>
-                            </div>
-                            <div style={{ display: 'flex', gap: '0.75rem' }}>
-                              <input
-                                type="text"
-                                value={newDoctorServiceDescription}
-                                onChange={(e) => setNewDoctorServiceDescription(e.target.value)}
-                                placeholder="Description (optional)"
-                                style={{
-                                  flex: 1,
-                                  padding: '0.625rem',
-                                  border: '1px solid #d1d5db',
-                                  borderRadius: '8px',
-                                  fontSize: '0.875rem'
-                                }}
-                              />
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (newDoctorServiceName.trim() && newDoctorDiscountPercentage >= 0) {
-                                    setDoctorServiceDiscounts([...doctorServiceDiscounts, {
-                                      serviceName: newDoctorServiceName.trim(),
-                                      discountPercentage: newDoctorDiscountPercentage,
-                                      description: newDoctorServiceDescription.trim(),
-                                      isActive: true
-                                    }]);
-                                    setNewDoctorServiceName('');
-                                    setNewDoctorDiscountPercentage(0);
-                                    setNewDoctorServiceDescription('');
-                                  }
-                                }}
-                                disabled={!newDoctorServiceName.trim()}
-                                style={{
-                                  padding: '0.625rem 1rem',
-                                  background: newDoctorServiceName.trim() ? 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)' : '#d1d5db',
-                                  color: 'white',
-                                  border: 'none',
-                                  borderRadius: '8px',
-                                  cursor: newDoctorServiceName.trim() ? 'pointer' : 'not-allowed',
-                                  fontWeight: '600',
-                                  fontSize: '0.875rem'
-                                }}
-                              >
-                                ➕ Add
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Added Discounts List */}
-                          {doctorServiceDiscounts.length > 0 && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                              {doctorServiceDiscounts.map((discount: any, idx: number) => (
-                                <div
-                                  key={idx}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    background: '#fff',
-                                    padding: '0.75rem 1rem',
-                                    borderRadius: '10px',
-                                    border: '1px solid #e2e8f0'
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    <div style={{
-                                      background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
-                                      color: 'white',
-                                      padding: '0.375rem 0.75rem',
-                                      borderRadius: '8px',
-                                      fontWeight: '700',
-                                      fontSize: '0.875rem',
-                                      minWidth: '55px',
-                                      textAlign: 'center'
-                                    }}>
-                                      {discount.discountPercentage}%
-                                    </div>
-                                    <div>
-                                      <div style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.875rem' }}>
-                                        {discount.serviceName}
-                                      </div>
-                                      {discount.description && (
-                                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                                          {discount.description}
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      setDoctorServiceDiscounts(doctorServiceDiscounts.filter((_: any, i: number) => i !== idx));
-                                    }}
-                                    style={{
-                                      background: '#fee2e2',
-                                      border: 'none',
-                                      padding: '0.5rem',
-                                      borderRadius: '6px',
-                                      cursor: 'pointer',
-                                      fontSize: '0.875rem'
-                                    }}
-                                  >
-                                    🗑️
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {doctorServiceDiscounts.length === 0 && (
-                            <div style={{
-                              textAlign: 'center',
-                              padding: '1.5rem',
-                              background: '#f8fafc',
-                              borderRadius: '10px',
-                              border: '2px dashed #d1d5db'
-                            }}>
-                              <span style={{ fontSize: '2rem' }}>💰</span>
-                              <p style={{ margin: '0.5rem 0 0 0', color: '#64748b', fontSize: '0.8125rem' }}>
-                                No service discounts added yet
-                              </p>
-                            </div>
-                          )}
                         </div>
-                      </div>
 
-                      {/* ====== CERTIFICATES SECTION ====== */}
-                      <div style={{ gridColumn: 'span 2', marginTop: '0.5rem' }}>
+                        {/* Main Profile Photo */}
                         <div style={{
-                          background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
-                          padding: '1.25rem',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '1rem',
+                          padding: '1rem',
+                          border: '2px dashed #93c5fd',
                           borderRadius: '12px',
-                          border: '1px solid #86efac'
+                          background: '#f0f9ff',
+                          marginBottom: '1rem'
                         }}>
-                          <div style={{
+                          <div id="addDoctorPhotoPreviewContainer" style={{
+                            width: '80px',
+                            height: '80px',
+                            borderRadius: '50%',
+                            background: '#e0f2fe',
                             display: 'flex',
                             alignItems: 'center',
-                            justifyContent: 'space-between',
-                            marginBottom: '1rem'
+                            justifyContent: 'center',
+                            overflow: 'hidden',
+                            flexShrink: 0
                           }}>
-                            <h4 style={{
-                              margin: 0,
-                              color: '#166534',
-                              fontSize: '1rem',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.5rem'
-                            }}>
-                              📜 Certificates & Degrees
-                              <span style={{
-                                background: '#22c55e',
-                                color: 'white',
-                                padding: '0.125rem 0.5rem',
-                                borderRadius: '9999px',
-                                fontSize: '0.75rem',
-                                fontWeight: '600'
-                              }}>
-                                {doctorCertificates.length}
-                              </span>
-                            </h4>
-                          </div>
-
-                          {/* Certificate Upload Form */}
-                          <div style={{
-                            background: 'white',
-                            padding: '1rem',
-                            borderRadius: '10px',
-                            marginBottom: '1rem',
-                            border: '1px solid #d1fae5'
-                          }}>
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
-                              <input
-                                type="text"
-                                placeholder="Certificate/Degree Name"
-                                value={newCertificateName}
-                                onChange={(e) => setNewCertificateName(e.target.value)}
-                                style={{
-                                  padding: '0.625rem 0.875rem',
-                                  border: '1px solid #d1d5db',
-                                  borderRadius: '8px',
-                                  fontSize: '0.875rem'
-                                }}
-                              />
-                              <select
-                                value={newCertificateType}
-                                onChange={(e) => setNewCertificateType(e.target.value as 'degree' | 'certificate' | 'license' | 'other')}
-                                style={{
-                                  padding: '0.625rem 0.875rem',
-                                  border: '1px solid #d1d5db',
-                                  borderRadius: '8px',
-                                  fontSize: '0.875rem',
-                                  background: 'white'
-                                }}
-                              >
-                                <option value="degree">🎓 Degree</option>
-                                <option value="certificate">📜 Certificate</option>
-                                <option value="license">🪪 License</option>
-                                <option value="other">📄 Other</option>
-                              </select>
-                            </div>
-                            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                              <input
-                                type="file"
-                                id="addDoctorCertificate"
-                                accept=".pdf,.jpg,.jpeg,.png"
-                                style={{ display: 'none' }}
-                                onChange={(e) => {
-                                  const file = e.target.files?.[0];
-                                  if (file && newCertificateName.trim()) {
-                                    const preview = file.type.startsWith('image/')
-                                      ? URL.createObjectURL(file)
-                                      : undefined;
-                                    setDoctorCertificates([...doctorCertificates, {
-                                      name: newCertificateName.trim(),
-                                      file: file,
-                                      type: newCertificateType,
-                                      preview: preview
-                                    }]);
-                                    setNewCertificateName('');
-                                    setNewCertificateType('certificate');
-                                    e.target.value = '';
-                                  } else if (!newCertificateName.trim()) {
-                                    alert('Please enter certificate name first');
-                                  }
-                                }}
-                              />
-                              <label
-                                htmlFor="addDoctorCertificate"
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '0.5rem',
-                                  padding: '0.625rem 1rem',
-                                  background: newCertificateName.trim() ? 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)' : '#94a3b8',
-                                  color: 'white',
-                                  borderRadius: '8px',
-                                  cursor: newCertificateName.trim() ? 'pointer' : 'not-allowed',
-                                  fontSize: '0.875rem',
-                                  fontWeight: '500',
-                                  flex: 1,
-                                  justifyContent: 'center'
-                                }}
-                              >
-                                📎 Select File & Add Certificate
-                              </label>
-                            </div>
-                            <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.5rem 0 0 0' }}>
-                              Supported: PDF, JPG, PNG (Max 10MB each)
-                            </p>
-                          </div>
-
-                          {/* Certificates List */}
-                          {doctorCertificates.length > 0 && (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                              {doctorCertificates.map((cert: any, idx: number) => (
-                                <div
-                                  key={idx}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    padding: '0.75rem',
-                                    background: 'white',
-                                    borderRadius: '8px',
-                                    border: '1px solid #d1fae5'
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                    {cert.preview ? (
-                                      <img
-                                        src={cert.preview}
-                                        alt={cert.name}
-                                        style={{
-                                          width: '40px',
-                                          height: '40px',
-                                          objectFit: 'cover',
-                                          borderRadius: '6px',
-                                          border: '1px solid #e2e8f0'
-                                        }}
-                                      />
-                                    ) : (
-                                      <div style={{
-                                        width: '40px',
-                                        height: '40px',
-                                        background: '#fee2e2',
-                                        borderRadius: '6px',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        fontSize: '1.25rem'
-                                      }}>
-                                        📄
-                                      </div>
-                                    )}
-                                    <div>
-                                      <div style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.875rem' }}>
-                                        {cert.name}
-                                      </div>
-                                      <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                        <span style={{
-                                          background: cert.type === 'degree' ? '#dbeafe' : cert.type === 'license' ? '#fef3c7' : '#f3e8ff',
-                                          color: cert.type === 'degree' ? '#1d4ed8' : cert.type === 'license' ? '#b45309' : '#7c3aed',
-                                          padding: '0.125rem 0.5rem',
-                                          borderRadius: '4px',
-                                          fontSize: '0.6875rem',
-                                          fontWeight: '500',
-                                          textTransform: 'capitalize'
-                                        }}>
-                                          {cert.type}
-                                        </span>
-                                        <span>{cert.file?.name}</span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (cert.preview) URL.revokeObjectURL(cert.preview);
-                                      setDoctorCertificates(doctorCertificates.filter((_: any, i: number) => i !== idx));
-                                    }}
-                                    style={{
-                                      background: '#fee2e2',
-                                      border: 'none',
-                                      padding: '0.5rem',
-                                      borderRadius: '6px',
-                                      cursor: 'pointer',
-                                      fontSize: '0.875rem'
-                                    }}
-                                  >
-                                    🗑️
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {doctorCertificates.length === 0 && (
-                            <div style={{
-                              textAlign: 'center',
-                              padding: '1.5rem',
-                              background: '#f8fafc',
-                              borderRadius: '10px',
-                              border: '2px dashed #86efac'
-                            }}>
-                              <span style={{ fontSize: '2rem' }}>📜</span>
-                              <p style={{ margin: '0.5rem 0 0 0', color: '#64748b', fontSize: '0.8125rem' }}>
-                                No certificates uploaded yet
-                              </p>
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                            <span id="addDoctorPhotoPlaceholder" style={{ fontSize: '2rem' }}>👤</span>
+                            <img id="addDoctorPhotoPreview" alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'none' }} />
                           </div>
                           <div style={{ flex: 1 }}>
                             <input
                               type="file"
                               id="addDoctorPhoto"
                               name="photo"
-                              accept="image/*"
+                              accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                               style={{ display: 'none' }}
                               onChange={(e) => {
                                 const file = e.target.files?.[0];
@@ -5655,519 +4843,1865 @@ const ClinicDashboard = () => {
                               fontSize: '0.875rem',
                               fontWeight: '500'
                             }}>
-                              📸 Upload Photo
+                              📸 Upload Profile Photo
                             </label>
                             <p style={{ fontSize: '0.75rem', color: '#1e40af', margin: '0.5rem 0 0 0' }}>
-                              JPG, PNG - Max 5MB
+                              Main profile photo (JPG, PNG - Max 5MB)
                             </p>
-                    </div>
+                          </div>
+                        </div>
 
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'flex-end',
-                      gap: '0.75rem',
-                      marginTop: '1.5rem',
-                      paddingTop: '1rem',
-                      borderTop: '1px solid #e2e8f0'
-                    }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowAddDoctor(false);
-                          setDoctorServiceDiscounts([]);
-                          setNewDoctorServiceName('');
-                          setNewDoctorDiscountPercentage(0);
-                          setNewDoctorServiceDescription('');
-                          setDoctorCertificates([]);
-                          setNewCertificateName('');
-                          setNewCertificateType('certificate');
-                        }}
-                        style={{
-                          padding: '0.75rem 1.5rem',
-                          background: '#f1f5f9',
-                          border: 'none',
-                          borderRadius: '10px',
-                          color: '#64748b',
-                          fontSize: '0.9375rem',
-                          fontWeight: '600',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        style={{
-                          padding: '0.75rem 1.5rem',
-                          background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)',
-                          border: 'none',
-                          borderRadius: '10px',
-                          color: '#ffffff',
-                          fontSize: '0.9375rem',
-                          fontWeight: '600',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.5rem'
-                        }}
-                      >
-                        <span>➕</span>
-                        Add Doctor
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            )}
+                        {/* Additional Gallery Photos */}
+                        <div>
+                          <label style={{
+                            display: 'block',
+                            fontWeight: '500',
+                            color: '#1e40af',
+                            marginBottom: '0.5rem',
+                            fontSize: '0.875rem'
+                          }}>
+                            Additional Gallery Photos (up to 10 total)
+                          </label>
 
-        {/* Edit Doctor Modal - Moved outside profile tab for proper z-index stacking */}
-        {showEditDoctor && selectedDoctor && (
-              <div
-                style={{
-                  position: 'fixed',
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  background: 'rgba(0, 0, 0, 0.5)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  zIndex: 1000
-                }}
-                onClick={() => setShowEditDoctor(false)}
-              >
-                <div
-                  style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    width: '90%',
-                    maxWidth: '600px',
-                    maxHeight: '90vh',
-                    overflow: 'auto',
-                    boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div style={{
-                    padding: '1.25rem 1.5rem',
-                    borderBottom: '1px solid #e2e8f0',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
-                  }}>
-                    <h2 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#ffffff', margin: 0 }}>✏️ Edit Doctor</h2>
-                    <button
-                      onClick={() => setShowEditDoctor(false)}
-                      style={{
-                        background: 'rgba(255, 255, 255, 0.2)',
-                        border: 'none',
-                        width: '32px',
-                        height: '32px',
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        color: '#ffffff',
-                        fontSize: '1.25rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}
-                    >✕</button>
-                  </div>
-                  <form onSubmit={handleEditDoctor} style={{ padding: '1.5rem' }}>
-                    {/* Doctor Photo Upload Section */}
-                    <div style={{
-                      marginBottom: '1.5rem',
-                      padding: '1rem',
-                      border: '2px dashed #e2e8f0',
-                      borderRadius: '12px',
-                      background: '#f8fafc'
-                    }}>
-                      <label style={{
-                        display: 'block',
-                        fontSize: '0.875rem',
-                        fontWeight: '500',
-                        color: '#374151',
-                        marginBottom: '0.75rem'
-                      }}>
-                        Doctor Photo
-                      </label>
-                      <div style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '1rem'
-                      }}>
-                        {/* Photo Preview */}
-                        <div style={{
-                          width: '80px',
-                          height: '80px',
-                          borderRadius: '12px',
-                          overflow: 'hidden',
-                          border: '2px solid #e2e8f0',
-                          background: '#ffffff'
-                        }}>
-                          {editDoctorPhotoPreview ? (
-                            <img
-                              src={editDoctorPhotoPreview.startsWith('http') ? editDoctorPhotoPreview : `https://nk4.soarasf.com${editDoctorPhotoPreview}`}
-                              alt="Doctor preview"
-                              style={{
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'cover'
+                          <div style={{
+                            border: '2px dashed #93c5fd',
+                            borderRadius: '12px',
+                            padding: '1rem',
+                            background: '#f0f9ff',
+                            marginBottom: '1rem'
+                          }}>
+                            <input
+                              type="file"
+                              id="addDoctorGalleryPhotos"
+                              name="galleryPhotos"
+                              accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
+                              multiple
+                              style={{ display: 'none' }}
+                              onChange={(e) => {
+                                const files = e.target.files;
+                                if (files && files.length > 0) {
+                                  const remainingSlots = Math.min(10 - doctorPhotos.length, files.length);
+                                  for (let i = 0; i < remainingSlots; i++) {
+                                    const file = files[i];
+                                    const reader = new FileReader();
+                                    reader.onload = (ev) => {
+                                      const newPhoto = {
+                                        url: ev.target?.result as string,
+                                        caption: '',
+                                        uploadedAt: new Date().toISOString(),
+                                        file: file
+                                      };
+                                      setDoctorPhotos(prev => [...prev, newPhoto]);
+                                    };
+                                    reader.readAsDataURL(file);
+                                  }
+
+                                  if (files.length > (10 - doctorPhotos.length)) {
+                                    alert(`Maximum 10 photos allowed. Only ${remainingSlots} of ${files.length} photos were added.`);
+                                  }
+                                }
                               }}
                             />
-                          ) : (
-                            <div style={{
-                              width: '100%',
-                              height: '100%',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              background: '#f1f5f9',
-                              color: '#94a3b8',
-                              fontSize: '2rem'
+                            <label
+                              htmlFor="addDoctorGalleryPhotos"
+                              style={{
+                                display: 'block',
+                                textAlign: 'center',
+                                padding: '1rem',
+                                background: 'linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%)',
+                                color: 'white',
+                                borderRadius: '8px',
+                                cursor: 'pointer',
+                                fontSize: '0.875rem',
+                                fontWeight: '500',
+                                margin: '0'
+                              }}
+                            >
+                              🖼️ Add Multiple Gallery Photos
+                            </label>
+                            <p style={{
+                              fontSize: '0.75rem',
+                              color: '#1e40af',
+                              margin: '0.5rem 0 0 0',
+                              textAlign: 'center'
                             }}>
-                              👨‍⚕️
+                              Select multiple images (JPG, PNG - Max 5MB each)
+                            </p>
+                          </div>
+
+                          {/* Gallery Preview */}
+                          {doctorPhotos.length > 0 && (
+                            <div style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(auto-fill, minmax(80px, 1fr))',
+                              gap: '0.5rem',
+                              marginTop: '0.5rem',
+                              overflow: 'hidden'
+                            }}>
+                              {doctorPhotos.map((photo, index) => (
+                                <div key={index} style={{ position: 'relative' }}>
+                                  <img
+                                    src={photo.url}
+                                    alt={`Gallery ${index + 1}`}
+                                    style={{
+                                      width: '100%',
+                                      height: '100px',
+                                      objectFit: 'cover',
+                                      borderRadius: '8px',
+                                      border: '1px solid #93c5fd'
+                                    }}
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setDoctorPhotos(prev => prev.filter((_, i) => i !== index));
+                                    }}
+                                    style={{
+                                      position: 'absolute',
+                                      top: '4px',
+                                      right: '4px',
+                                      background: '#ef4444',
+                                      color: 'white',
+                                      border: 'none',
+                                      borderRadius: '50%',
+                                      width: '20px',
+                                      height: '20px',
+                                      fontSize: '0.75rem',
+                                      cursor: 'pointer',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center'
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
                             </div>
                           )}
                         </div>
-                        
-                        {/* Upload Controls */}
-                        <div>
+                      </div>
+                    </div>
+
+                    <div className="clinic-doctor-form-full">
+                      <label className="clinic-doctor-label">Doctor Name *</label>
+                      <input type="text" name="name" required placeholder="e.g., Dr. Rajesh Kumar" className="clinic-doctor-input" />
+                    </div>
+
+                    <div className="clinic-doctor-form-item">
+                      <label className="clinic-doctor-label">Phone Number *</label>
+                      <input type="tel" name="phone" required placeholder="e.g., 9876543210" pattern="[0-9]{10}" className="clinic-doctor-input" />
+                    </div>
+
+                    <div className="clinic-doctor-form-item">
+                      <label className="clinic-doctor-label">Designation *</label>
+                      <input type="text" name="designation" required placeholder="e.g., Senior Consultant" className="clinic-doctor-input" />
+                    </div>
+
+                    <div className="clinic-doctor-form-full">
+                      <label className="clinic-doctor-label">Specialization *</label>
+                      <select name="specialization" required className="clinic-doctor-input">
+                        <option value="">Select Specialization</option>
+                        {specializations.map((spec: any) => (
+                          <option key={spec._id} value={spec._id}>{spec.name}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="clinic-doctor-form-full">
+                      <label className="clinic-doctor-label">Degrees *</label>
+                      <div className="clinic-doctor-checkbox-grid">
+                        {degreeOptions.map((degree) => (
+                          <label key={degree} className="clinic-doctor-checkbox-label">
+                            <input
+                              type="checkbox"
+                              name={`degree_${degree}`}
+                              value={degree}
+                              onChange={(e) => {
+                                if (degree === 'OTHER') {
+                                  setShowOtherDegree(e.target.checked);
+                                  if (!e.target.checked) setOtherDegreeValue('');
+                                }
+                              }}
+                            />
+                            <span>{degree}</span>
+                          </label>
+                        ))}
+                      </div>
+                      {showOtherDegree && (
+                        <input
+                          type="text"
+                          placeholder="Enter other degree"
+                          className="clinic-doctor-input"
+                          style={{ marginTop: '0.75rem' }}
+                          value={otherDegreeValue}
+                          onChange={(e) => setOtherDegreeValue(e.target.value)}
+                        />
+                      )}
+                    </div>
+
+                    <div className="clinic-doctor-form-item">
+                      <label className="clinic-doctor-label">Experience (Years)</label>
+                      <input type="number" name="experience" placeholder="e.g., 10" min="0" className="clinic-doctor-input" />
+                    </div>
+
+                    <div className="clinic-doctor-form-item">
+                      <label className="clinic-doctor-label">Consultation Fee (₹)</label>
+                      <input type="number" name="consultationFee" placeholder="e.g., 500" min="0" className="clinic-doctor-input" />
+                    </div>
+
+                    <div className="clinic-doctor-form-full">
+                      <label className="clinic-doctor-label">Available Days</label>
+                      <div className="clinic-doctor-checkbox-grid">
+                        {daysOptions.map(day => (
+                          <label key={day} className="clinic-doctor-checkbox-label">
+                            <input type="checkbox" name={`day_${day}`} />
+                            <span>{day}</span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="clinic-doctor-form-item">
+                      <label className="clinic-doctor-label">Available From</label>
+                      <input type="time" name="timingsFrom" className="clinic-doctor-input" />
+                    </div>
+
+                    <div className="clinic-doctor-form-item">
+                      <label className="clinic-doctor-label">Available To</label>
+                      <input type="time" name="timingsTo" className="clinic-doctor-input" />
+                    </div>
+
+                    {/* ====== SERVICE DISCOUNTS SECTION ====== */}
+                    <div className="clinic-doctor-form-full">
+                      <div style={{
+                        background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                        borderRadius: '16px',
+                        padding: '1.5rem',
+                        border: '1px solid #86efac'
+                      }}>
+                        <h4 style={{
+                          margin: '0 0 1rem 0',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          color: '#166534',
+                          fontSize: '1rem',
+                          fontWeight: '600'
+                        }}>
+                          💰 Service Discounts
+                          <span style={{
+                            background: '#22c55e',
+                            color: 'white',
+                            padding: '2px 8px',
+                            borderRadius: '12px',
+                            fontSize: '0.75rem'
+                          }}>
+                            {doctorServiceDiscounts.length}
+                          </span>
+                        </h4>
+                        <p style={{ fontSize: '0.8125rem', color: '#15803d', margin: '0 0 1rem 0' }}>
+                          Add special discounts this doctor offers on various services
+                        </p>
+
+                        {/* Quick Add Buttons */}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+                          {commonDoctorServices
+                            .filter((s: any) => !doctorServiceDiscounts.some((d: any) => d.serviceName.toLowerCase() === s.name.toLowerCase()))
+                            .slice(0, 6)
+                            .map((service: any, idx: number) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => {
+                                  setNewDoctorServiceName(service.name);
+                                  setNewDoctorServiceDescription(service.description);
+                                }}
+                                style={{
+                                  padding: '0.375rem 0.75rem',
+                                  fontSize: '0.75rem',
+                                  background: '#fff',
+                                  border: '1px solid #22c55e',
+                                  borderRadius: '20px',
+                                  color: '#16a34a',
+                                  cursor: 'pointer'
+                                }}
+                              >
+                                + {service.name}
+                              </button>
+                            ))}
+                        </div>
+
+                        {/* Add New Discount Form */}
+                        <div className="clinic-discount-form-box">
+                          <div className="clinic-discount-input-row">
+                            <input
+                              type="text"
+                              value={newDoctorServiceName}
+                              onChange={(e) => setNewDoctorServiceName(e.target.value)}
+                              placeholder="Service name (e.g., OPD, X-ray)"
+                              className="clinic-discount-name-input"
+                            />
+                            <div className="clinic-discount-percent-wrap">
+                              <input
+                                type="number"
+                                value={newDoctorDiscountPercentage}
+                                onChange={(e) => setNewDoctorDiscountPercentage(Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
+                                placeholder="0"
+                                min="0"
+                                max="100"
+                                className="clinic-discount-percent-input"
+                              />
+                              <span className="clinic-discount-percent-sign">%</span>
+                            </div>
+                          </div>
+                          <div className="clinic-discount-action-row">
+                            <input
+                              type="text"
+                              value={newDoctorServiceDescription}
+                              onChange={(e) => setNewDoctorServiceDescription(e.target.value)}
+                              placeholder="Description (optional)"
+                              className="clinic-discount-desc-input"
+                            />
+                            <button
+                              type="button"
+                              className="clinic-discount-add-btn"
+                              onClick={() => {
+                                if (newDoctorServiceName.trim() && newDoctorDiscountPercentage >= 0) {
+                                  setDoctorServiceDiscounts([...doctorServiceDiscounts, {
+                                    serviceName: newDoctorServiceName.trim(),
+                                    discountPercentage: newDoctorDiscountPercentage,
+                                    description: newDoctorServiceDescription.trim(),
+                                    isActive: true
+                                  }]);
+                                  setNewDoctorServiceName('');
+                                  setNewDoctorDiscountPercentage(0);
+                                  setNewDoctorServiceDescription('');
+                                }
+                              }}
+                              disabled={!newDoctorServiceName.trim()}
+                              style={{
+                                background: newDoctorServiceName.trim() ? 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)' : '#d1d5db',
+                                cursor: newDoctorServiceName.trim() ? 'pointer' : 'not-allowed'
+                              }}
+                            >
+                              ➕ Add
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Added Discounts List */}
+                        {doctorServiceDiscounts.length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                            {doctorServiceDiscounts.map((discount: any, idx: number) => (
+                              <div
+                                key={idx}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  background: '#fff',
+                                  padding: '0.75rem 1rem',
+                                  borderRadius: '10px',
+                                  border: '1px solid #e2e8f0'
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                  <div style={{
+                                    background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
+                                    color: 'white',
+                                    padding: '0.375rem 0.75rem',
+                                    borderRadius: '8px',
+                                    fontWeight: '700',
+                                    fontSize: '0.875rem',
+                                    minWidth: '55px',
+                                    textAlign: 'center'
+                                  }}>
+                                    {discount.discountPercentage}%
+                                  </div>
+                                  <div>
+                                    <div style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.875rem' }}>
+                                      {discount.serviceName}
+                                    </div>
+                                    {discount.description && (
+                                      <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                        {discount.description}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDoctorServiceDiscounts(doctorServiceDiscounts.filter((_: any, i: number) => i !== idx));
+                                  }}
+                                  style={{
+                                    background: '#fee2e2',
+                                    border: 'none',
+                                    padding: '0.5rem',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    fontSize: '0.875rem'
+                                  }}
+                                >
+                                  🗑️
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {doctorServiceDiscounts.length === 0 && (
+                          <div style={{
+                            textAlign: 'center',
+                            padding: '1.5rem',
+                            background: '#f8fafc',
+                            borderRadius: '10px',
+                            border: '2px dashed #d1d5db'
+                          }}>
+                            <span style={{ fontSize: '2rem' }}>💰</span>
+                            <p style={{ margin: '0.5rem 0 0 0', color: '#64748b', fontSize: '0.8125rem' }}>
+                              No service discounts added yet
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* ====== CERTIFICATES SECTION ====== */}
+                    <div className="clinic-doctor-form-full">
+                      <div style={{
+                        background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                        padding: '1.25rem',
+                        borderRadius: '12px',
+                        border: '1px solid #86efac'
+                      }}>
+                        <div style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          marginBottom: '1rem'
+                        }}>
+                          <h4 style={{
+                            margin: 0,
+                            color: '#166534',
+                            fontSize: '1rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '0.5rem'
+                          }}>
+                            📜 Certificates & Degrees
+                            <span style={{
+                              background: '#22c55e',
+                              color: 'white',
+                              padding: '0.125rem 0.5rem',
+                              borderRadius: '9999px',
+                              fontSize: '0.75rem',
+                              fontWeight: '600'
+                            }}>
+                              {doctorCertificates.length}
+                            </span>
+                          </h4>
+                        </div>
+
+                        {/* Certificate Upload Form */}
+                        <div style={{
+                          background: 'white',
+                          padding: '1rem',
+                          borderRadius: '10px',
+                          marginBottom: '1rem',
+                          border: '1px solid #d1fae5'
+                        }}>
+                          <div className="clinic-cert-input-row">
+                            <input
+                              type="text"
+                              placeholder="Certificate/Degree Name"
+                              value={newCertificateName}
+                              onChange={(e) => setNewCertificateName(e.target.value)}
+                              style={{
+                                padding: '0.625rem 0.875rem',
+                                border: '1px solid #d1d5db',
+                                borderRadius: '8px',
+                                fontSize: '0.875rem'
+                              }}
+                            />
+                            <select
+                              value={newCertificateType}
+                              onChange={(e) => setNewCertificateType(e.target.value as 'degree' | 'certificate' | 'license' | 'other')}
+                              style={{
+                                padding: '0.625rem 0.875rem',
+                                border: '1px solid #d1d5db',
+                                borderRadius: '8px',
+                                fontSize: '0.875rem',
+                                background: 'white'
+                              }}
+                            >
+                              <option value="degree">🎓 Degree</option>
+                              <option value="certificate">📜 Certificate</option>
+                              <option value="license">🪪 License</option>
+                              <option value="other">📄 Other</option>
+                            </select>
+                          </div>
+                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                            <input
+                              type="file"
+                              id="addDoctorCertificate"
+                              accept=".pdf,image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
+                              style={{ display: 'none' }}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file && newCertificateName.trim()) {
+                                  const preview = file.type.startsWith('image/')
+                                    ? URL.createObjectURL(file)
+                                    : undefined;
+                                  setDoctorCertificates([...doctorCertificates, {
+                                    name: newCertificateName.trim(),
+                                    file: file,
+                                    type: newCertificateType,
+                                    preview: preview
+                                  }]);
+                                  setNewCertificateName('');
+                                  setNewCertificateType('certificate');
+                                  e.target.value = '';
+                                } else if (!newCertificateName.trim()) {
+                                  alert('Please enter certificate name first');
+                                }
+                              }}
+                            />
+                            <label
+                              htmlFor="addDoctorCertificate"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.5rem',
+                                padding: '0.625rem 1rem',
+                                background: newCertificateName.trim() ? 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)' : '#94a3b8',
+                                color: 'white',
+                                borderRadius: '8px',
+                                cursor: newCertificateName.trim() ? 'pointer' : 'not-allowed',
+                                fontSize: '0.875rem',
+                                fontWeight: '500',
+                                flex: 1,
+                                justifyContent: 'center'
+                              }}
+                            >
+                              📎 Select File & Add Certificate
+                            </label>
+                          </div>
+                          <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.5rem 0 0 0' }}>
+                            Supported: PDF, JPG, PNG (Max 10MB each)
+                          </p>
+                        </div>
+
+                        {/* Certificates List */}
+                        {doctorCertificates.length > 0 && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                            {doctorCertificates.map((cert: any, idx: number) => (
+                              <div
+                                key={idx}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  padding: '0.75rem',
+                                  background: 'white',
+                                  borderRadius: '8px',
+                                  border: '1px solid #d1fae5'
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                  {cert.preview ? (
+                                    <img
+                                      src={cert.preview}
+                                      alt={cert.name}
+                                      style={{
+                                        width: '40px',
+                                        height: '40px',
+                                        objectFit: 'cover',
+                                        borderRadius: '6px',
+                                        border: '1px solid #e2e8f0'
+                                      }}
+                                    />
+                                  ) : (
+                                    <div style={{
+                                      width: '40px',
+                                      height: '40px',
+                                      background: '#fee2e2',
+                                      borderRadius: '6px',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      fontSize: '1.25rem'
+                                    }}>
+                                      📄
+                                    </div>
+                                  )}
+                                  <div>
+                                    <div style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.875rem' }}>
+                                      {cert.name}
+                                    </div>
+                                    <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                      <span style={{
+                                        background: cert.type === 'degree' ? '#dbeafe' : cert.type === 'license' ? '#fef3c7' : '#f3e8ff',
+                                        color: cert.type === 'degree' ? '#1d4ed8' : cert.type === 'license' ? '#b45309' : '#7c3aed',
+                                        padding: '0.125rem 0.5rem',
+                                        borderRadius: '4px',
+                                        fontSize: '0.6875rem',
+                                        fontWeight: '500',
+                                        textTransform: 'capitalize'
+                                      }}>
+                                        {cert.type}
+                                      </span>
+                                      <span>{cert.file?.name}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (cert.preview) URL.revokeObjectURL(cert.preview);
+                                    setDoctorCertificates(doctorCertificates.filter((_: any, i: number) => i !== idx));
+                                  }}
+                                  style={{
+                                    background: '#fee2e2',
+                                    border: 'none',
+                                    padding: '0.5rem',
+                                    borderRadius: '6px',
+                                    cursor: 'pointer',
+                                    fontSize: '0.875rem'
+                                  }}
+                                >
+                                  🗑️
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {doctorCertificates.length === 0 && (
+                          <div style={{
+                            textAlign: 'center',
+                            padding: '1.5rem',
+                            background: '#f8fafc',
+                            borderRadius: '10px',
+                            border: '2px dashed #86efac'
+                          }}>
+                            <span style={{ fontSize: '2rem' }}>📜</span>
+                            <p style={{ margin: '0.5rem 0 0 0', color: '#64748b', fontSize: '0.8125rem' }}>
+                              No certificates uploaded yet
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="clinic-doctor-modal-footer">
+                    <button
+                      type="button"
+                      className="clinic-doctor-cancel-btn"
+                      onClick={() => {
+                        setShowAddDoctor(false);
+                        setDoctorServiceDiscounts([]);
+                        setNewDoctorServiceName('');
+                        setNewDoctorDiscountPercentage(0);
+                        setNewDoctorServiceDescription('');
+                        setDoctorCertificates([]);
+                        setNewCertificateName('');
+                        setNewCertificateType('certificate');
+                      }}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className="clinic-doctor-submit-btn">
+                      <span>➕</span>
+                      Add Doctor
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Edit Doctor Modal - Moved outside profile tab for proper z-index stacking */}
+        {showEditDoctor && selectedDoctor && (
+          <div
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: 'rgba(0, 0, 0, 0.5)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 1000
+            }}
+            onClick={() => setShowEditDoctor(false)}
+          >
+            <div
+              style={{
+                background: '#ffffff',
+                borderRadius: '16px',
+                width: '90%',
+                maxWidth: '600px',
+                maxHeight: '90vh',
+                overflow: 'auto',
+                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div style={{
+                padding: '1.25rem 1.5rem',
+                borderBottom: '1px solid #e2e8f0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)'
+              }}>
+                <h2 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#ffffff', margin: 0 }}>✏️ Edit Doctor</h2>
+                <button
+                  onClick={() => setShowEditDoctor(false)}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.2)',
+                    border: 'none',
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    color: '#ffffff',
+                    fontSize: '1.25rem',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
+                >✕</button>
+              </div>
+              <form onSubmit={handleEditDoctor} style={{ padding: '1.5rem' }}>
+                {/* Doctor Photo Upload Section */}
+                <div style={{
+                  marginBottom: '1.5rem',
+                  padding: '1rem',
+                  border: '2px dashed #e2e8f0',
+                  borderRadius: '12px',
+                  background: '#f8fafc'
+                }}>
+                  <label style={{
+                    display: 'block',
+                    fontSize: '0.875rem',
+                    fontWeight: '500',
+                    color: '#374151',
+                    marginBottom: '0.75rem'
+                  }}>
+                    Doctor Photo
+                  </label>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '1rem'
+                  }}>
+                    {/* Photo Preview */}
+                    <div style={{
+                      width: '80px',
+                      height: '80px',
+                      borderRadius: '12px',
+                      overflow: 'hidden',
+                      border: '2px solid #e2e8f0',
+                      background: '#ffffff'
+                    }}>
+                      {editDoctorPhotoPreview ? (
+                        <img
+                          src={editDoctorPhotoPreview.startsWith('data:') || editDoctorPhotoPreview.startsWith('blob:') ? editDoctorPhotoPreview : getImageUrl(editDoctorPhotoPreview)}
+                          alt="Doctor preview"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover'
+                          }}
+                        />
+                      ) : (
+                        <div style={{
+                          width: '100%',
+                          height: '100%',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          background: '#f1f5f9',
+                          color: '#94a3b8',
+                          fontSize: '2rem'
+                        }}>
+                          👨‍⚕️
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Upload Controls */}
+                    <div>
+                      <input
+                        type="file"
+                        id="editDoctorPhoto"
+                        accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
+                        style={{ display: 'none' }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            setEditDoctorPhoto(file);
+                            const reader = new FileReader();
+                            reader.onload = (ev) => {
+                              setEditDoctorPhotoPreview(ev.target?.result as string);
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                      />
+                      <label
+                        htmlFor="editDoctorPhoto"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.5rem',
+                          padding: '0.5rem 1rem',
+                          background: '#3b82f6',
+                          color: 'white',
+                          borderRadius: '8px',
+                          cursor: 'pointer',
+                          fontSize: '0.875rem',
+                          fontWeight: '500'
+                        }}
+                      >
+                        📷 {editDoctorPhotoPreview ? 'Change Photo' : 'Upload Photo'}
+                      </label>
+                      <p style={{
+                        fontSize: '0.75rem',
+                        color: '#64748b',
+                        margin: '0.5rem 0 0 0'
+                      }}>
+                        JPG, PNG (Max 5MB)
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                  <div style={{ gridColumn: 'span 2' }}>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Doctor Name *</label>
+                    <input
+                      type="text"
+                      name="name"
+                      required
+                      defaultValue={selectedDoctor.name}
+                      placeholder="e.g., Dr. Rajesh Kumar"
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Phone Number *</label>
+                    <input
+                      type="tel"
+                      name="phone"
+                      required
+                      defaultValue={selectedDoctor.phone}
+                      placeholder="e.g., 9876543210"
+                      pattern="[0-9]{10}"
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Designation *</label>
+                    <input
+                      type="text"
+                      name="designation"
+                      required
+                      defaultValue={selectedDoctor.designation}
+                      placeholder="e.g., Senior Consultant"
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ gridColumn: 'span 2' }}>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Specialization *</label>
+                    <select
+                      name="specialization"
+                      required
+                      defaultValue={typeof selectedDoctor.specialization === 'object' ? (selectedDoctor.specialization?._id || selectedDoctor.specialization?.$oid) : selectedDoctor.specialization}
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box',
+                        background: '#ffffff'
+                      }}
+                    >
+                      <option value="">Select Specialization</option>
+                      {specializations.map((spec: any) => (
+                        <option key={spec._id} value={spec._id}>{spec.name}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ gridColumn: 'span 2' }}>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Degrees *</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      {degreeOptions.map((degree) => (
+                        <label key={degree} style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '0.375rem',
+                          padding: '0.5rem 0.75rem',
+                          background: '#f8fafc',
+                          borderRadius: '8px',
+                          border: '1px solid #e2e8f0',
+                          cursor: 'pointer',
+                          fontSize: '0.8125rem'
+                        }}>
                           <input
-                            type="file"
-                            id="editDoctorPhoto"
-                            accept="image/*"
-                            style={{ display: 'none' }}
+                            type="checkbox"
+                            name={`degree_${degree}`}
+                            value={degree}
+                            defaultChecked={selectedDoctor.degrees?.includes(degree)}
                             onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                setEditDoctorPhoto(file);
-                                const reader = new FileReader();
-                                reader.onload = (ev) => {
-                                  setEditDoctorPhotoPreview(ev.target?.result as string);
-                                };
-                                reader.readAsDataURL(file);
+                              if (degree === 'OTHER') {
+                                setShowOtherDegree(e.target.checked);
+                                if (!e.target.checked) setOtherDegreeValue('');
                               }
                             }}
                           />
-                          <label
-                            htmlFor="editDoctorPhoto"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '0.5rem',
-                              padding: '0.5rem 1rem',
-                              background: '#3b82f6',
-                              color: 'white',
-                              borderRadius: '8px',
-                              cursor: 'pointer',
-                              fontSize: '0.875rem',
-                              fontWeight: '500'
-                            }}
-                          >
-                            📷 {editDoctorPhotoPreview ? 'Change Photo' : 'Upload Photo'}
-                          </label>
-                          <p style={{
-                            fontSize: '0.75rem',
-                            color: '#64748b',
-                            margin: '0.5rem 0 0 0'
-                          }}>
-                            JPG, PNG (Max 5MB)
-                          </p>
-                        </div>
-                      </div>
+                          <span style={{ color: '#000000' }}>{degree}</span>
+                        </label>
+                      ))}
                     </div>
-                    
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Doctor Name *</label>
-                        <input
-                          type="text"
-                          name="name"
-                          required
-                          defaultValue={selectedDoctor.name}
-                          placeholder="e.g., Dr. Rajesh Kumar"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Phone Number *</label>
-                        <input
-                          type="tel"
-                          name="phone"
-                          required
-                          defaultValue={selectedDoctor.phone}
-                          placeholder="e.g., 9876543210"
-                          pattern="[0-9]{10}"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Designation *</label>
-                        <input
-                          type="text"
-                          name="designation"
-                          required
-                          defaultValue={selectedDoctor.designation}
-                          placeholder="e.g., Senior Consultant"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Specialization *</label>
-                        <select
-                          name="specialization"
-                          required
-                          defaultValue={selectedDoctor.specialization}
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box',
-                            background: '#ffffff'
-                          }}
-                        >
-                          <option value="">Select Specialization</option>
-                          {specializations.map((spec: any) => (
-                            <option key={spec._id} value={spec._id}>{spec.name}</option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Degrees *</label>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          {degreeOptions.map((degree) => (
-                            <label key={degree} style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.375rem',
-                              padding: '0.5rem 0.75rem',
-                              background: '#f8fafc',
-                              borderRadius: '8px',
-                              border: '1px solid #e2e8f0',
-                              cursor: 'pointer',
-                              fontSize: '0.8125rem'
-                            }}>
-                              <input
-                                type="checkbox"
-                                name={`degree_${degree}`}
-                                value={degree}
-                                defaultChecked={selectedDoctor.degrees?.includes(degree)}
-                                onChange={(e) => {
-                                  if (degree === 'OTHER') {
-                                    setShowOtherDegree(e.target.checked);
-                                    if (!e.target.checked) setOtherDegreeValue('');
-                                  }
-                                }}
-                              />
-                              <span>{degree}</span>
-                            </label>
-                          ))}
-                        </div>
-                        {showOtherDegree && (
-                          <input
-                            type="text"
-                            placeholder="Enter other degree"
-                            style={{
-                              width: '100%',
-                              padding: '0.75rem 1rem',
-                              borderRadius: '10px',
-                              border: '1px solid #e2e8f0',
-                              fontSize: '0.9375rem',
-                              outline: 'none',
-                              boxSizing: 'border-box',
-                              marginTop: '0.75rem'
-                            }}
-                            value={otherDegreeValue}
-                            onChange={(e) => setOtherDegreeValue(e.target.value)}
-                          />
-                        )}
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Experience (Years)</label>
-                        <input
-                          type="number"
-                          name="experience"
-                          defaultValue={selectedDoctor.experience}
-                          placeholder="e.g., 10"
-                          min="0"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Consultation Fee (₹)</label>
-                        <input
-                          type="number"
-                          name="consultationFee"
-                          defaultValue={selectedDoctor.consultationFee}
-                          placeholder="e.g., 500"
-                          min="0"
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available Days</label>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          {daysOptions.map(day => (
-                            <label key={day} style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.375rem',
-                              padding: '0.5rem 0.75rem',
-                              background: '#f8fafc',
-                              borderRadius: '8px',
-                              border: '1px solid #e2e8f0',
-                              cursor: 'pointer',
-                              fontSize: '0.8125rem'
-                            }}>
-                              <input
-                                type="checkbox"
-                                name={`day_${day}`}
-                                defaultChecked={selectedDoctor.availableDays?.includes(day)}
-                              />
-                              <span>{day}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available From</label>
-                        <input
-                          type="time"
-                          name="timingsFrom"
-                          defaultValue={selectedDoctor.timings?.from}
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available To</label>
-                        <input
-                          type="time"
-                          name="timingsTo"
-                          defaultValue={selectedDoctor.timings?.to}
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 1rem',
-                            borderRadius: '10px',
-                            border: '1px solid #e2e8f0',
-                            fontSize: '0.9375rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'flex-end',
-                      gap: '0.75rem',
-                      marginTop: '1.5rem',
-                      paddingTop: '1rem',
-                      borderTop: '1px solid #e2e8f0'
-                    }}>
-                      <button
-                        type="button"
-                        onClick={() => setShowEditDoctor(false)}
+                    {showOtherDegree && (
+                      <input
+                        type="text"
+                        placeholder="Enter other degree"
                         style={{
-                          padding: '0.75rem 1.5rem',
-                          background: '#f1f5f9',
-                          border: 'none',
+                          width: '100%',
+                          padding: '0.75rem 1rem',
                           borderRadius: '10px',
-                          color: '#64748b',
+                          border: '1px solid #e2e8f0',
                           fontSize: '0.9375rem',
-                          fontWeight: '600',
-                          cursor: 'pointer'
+                          outline: 'none',
+                          boxSizing: 'border-box',
+                          marginTop: '0.75rem'
                         }}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        style={{
-                          padding: '0.75rem 1.5rem',
-                          background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-                          border: 'none',
-                          borderRadius: '10px',
-                          color: '#ffffff',
-                          fontSize: '0.9375rem',
-                          fontWeight: '600',
-                          cursor: 'pointer',
+                        value={otherDegreeValue}
+                        onChange={(e) => setOtherDegreeValue(e.target.value)}
+                      />
+                    )}
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Experience (Years)</label>
+                    <input
+                      type="number"
+                      name="experience"
+                      defaultValue={selectedDoctor.experience}
+                      placeholder="e.g., 10"
+                      min="0"
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Consultation Fee (₹)</label>
+                    <input
+                      type="number"
+                      name="consultationFee"
+                      defaultValue={selectedDoctor.consultationFee}
+                      placeholder="e.g., 500"
+                      min="0"
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ gridColumn: 'span 2' }}>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available Days</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      {daysOptions.map(day => (
+                        <label key={day} style={{
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.5rem'
-                        }}
-                      >
-                        <span>✏️</span>
-                        Update Doctor
-                      </button>
+                          gap: '0.375rem',
+                          padding: '0.5rem 0.75rem',
+                          background: '#f8fafc',
+                          borderRadius: '8px',
+                          border: '1px solid #e2e8f0',
+                          cursor: 'pointer',
+                          fontSize: '0.8125rem'
+                        }}>
+                          <input
+                            type="checkbox"
+                            name={`day_${day}`}
+                            defaultChecked={selectedDoctor.availableDays?.includes(day)}
+                          />
+                          <span style={{ color: '#000000' }}>{day}</span>
+                        </label>
+                      ))}
                     </div>
-                  </form>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available From</label>
+                    <input
+                      type="time"
+                      name="timingsFrom"
+                      defaultValue={selectedDoctor.timings?.from}
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', color: '#374151', marginBottom: '0.5rem' }}>Available To</label>
+                    <input
+                      type="time"
+                      name="timingsTo"
+                      defaultValue={selectedDoctor.timings?.to}
+                      style={{
+                        width: '100%',
+                        padding: '0.75rem 1rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        fontSize: '0.9375rem',
+                        outline: 'none',
+                        boxSizing: 'border-box'
+                      }}
+                    />
+                  </div>
                 </div>
-              </div>
-            )}
+
+                {/* ====== SERVICE DISCOUNTS SECTION FOR EDIT ====== */}
+                <div style={{ marginTop: '1.5rem' }}>
+                  <div style={{
+                    background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                    borderRadius: '16px',
+                    padding: '1.5rem',
+                    border: '1px solid #86efac'
+                  }}>
+                    <h4 style={{
+                      margin: '0 0 1rem 0',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      color: '#166534',
+                      fontSize: '1rem',
+                      fontWeight: '600'
+                    }}>
+                      💰 Service Discounts
+                      <span style={{
+                        background: '#22c55e',
+                        color: 'white',
+                        padding: '2px 8px',
+                        borderRadius: '12px',
+                        fontSize: '0.75rem'
+                      }}>
+                        {doctorServiceDiscounts.length}
+                      </span>
+                    </h4>
+                    <p style={{ fontSize: '0.8125rem', color: '#15803d', margin: '0 0 1rem 0' }}>
+                      Manage special discounts this doctor offers on various services
+                    </p>
+
+                    {/* Quick Add Buttons */}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
+                      {commonDoctorServices
+                        .filter(s => !doctorServiceDiscounts.some(d => d.serviceName.toLowerCase() === s.name.toLowerCase()))
+                        .slice(0, 6)
+                        .map((service, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setNewDoctorServiceName(service.name);
+                              setNewDoctorServiceDescription(service.description);
+                            }}
+                            style={{
+                              padding: '0.375rem 0.75rem',
+                              fontSize: '0.75rem',
+                              background: '#fff',
+                              border: '1px solid #22c55e',
+                              borderRadius: '20px',
+                              color: '#16a34a',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            + {service.name}
+                          </button>
+                        ))}
+                    </div>
+
+                    {/* Add New Discount Form */}
+                    <div className="clinic-discount-form-box">
+                      <div className="clinic-discount-input-row">
+                        <input
+                          type="text"
+                          value={newDoctorServiceName}
+                          onChange={(e) => setNewDoctorServiceName(e.target.value)}
+                          placeholder="Service name (e.g., OPD, X-ray)"
+                          className="clinic-discount-name-input"
+                        />
+                        <div className="clinic-discount-percent-wrap">
+                          <input
+                            type="number"
+                            value={newDoctorDiscountPercentage}
+                            onChange={(e) => setNewDoctorDiscountPercentage(Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
+                            placeholder="0"
+                            min="0"
+                            max="100"
+                            className="clinic-discount-percent-input"
+                          />
+                          <span className="clinic-discount-percent-sign">%</span>
+                        </div>
+                      </div>
+                      <div className="clinic-discount-action-row">
+                        <input
+                          type="text"
+                          value={newDoctorServiceDescription}
+                          onChange={(e) => setNewDoctorServiceDescription(e.target.value)}
+                          placeholder="Description (optional)"
+                          className="clinic-discount-desc-input"
+                        />
+                        <button
+                          type="button"
+                          className="clinic-discount-add-btn"
+                          onClick={() => {
+                            if (newDoctorServiceName.trim() && newDoctorDiscountPercentage >= 0) {
+                              setDoctorServiceDiscounts([...doctorServiceDiscounts, {
+                                serviceName: newDoctorServiceName.trim(),
+                                discountPercentage: newDoctorDiscountPercentage,
+                                description: newDoctorServiceDescription.trim(),
+                                isActive: true
+                              }]);
+                              setNewDoctorServiceName('');
+                              setNewDoctorDiscountPercentage(0);
+                              setNewDoctorServiceDescription('');
+                            }
+                          }}
+                          disabled={!newDoctorServiceName.trim()}
+                          style={{
+                            background: newDoctorServiceName.trim() ? 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)' : '#d1d5db',
+                            cursor: newDoctorServiceName.trim() ? 'pointer' : 'not-allowed'
+                          }}
+                        >
+                          ➕ Add
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Added Discounts List */}
+                    {doctorServiceDiscounts.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        {doctorServiceDiscounts.map((discount, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              background: '#fff',
+                              padding: '0.75rem 1rem',
+                              borderRadius: '10px',
+                              border: '1px solid #e2e8f0'
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                              <div style={{
+                                background: 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)',
+                                color: 'white',
+                                padding: '0.375rem 0.75rem',
+                                borderRadius: '8px',
+                                fontWeight: '700',
+                                fontSize: '0.875rem',
+                                minWidth: '55px',
+                                textAlign: 'center'
+                              }}>
+                                {discount.discountPercentage}%
+                              </div>
+                              <div>
+                                <div style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.875rem' }}>
+                                  {discount.serviceName}
+                                </div>
+                                {discount.description && (
+                                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                                    {discount.description}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDoctorServiceDiscounts(doctorServiceDiscounts.filter((_, i) => i !== idx));
+                              }}
+                              style={{
+                                background: '#fee2e2',
+                                border: 'none',
+                                padding: '0.5rem',
+                                borderRadius: '6px',
+                                cursor: 'pointer',
+                                fontSize: '0.875rem'
+                              }}
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {doctorServiceDiscounts.length === 0 && (
+                      <div style={{
+                        textAlign: 'center',
+                        padding: '1.5rem',
+                        background: '#f8fafc',
+                        borderRadius: '10px',
+                        border: '2px dashed #d1d5db'
+                      }}>
+                        <span style={{ fontSize: '2rem' }}>💰</span>
+                        <p style={{ margin: '0.5rem 0 0 0', color: '#64748b', fontSize: '0.8125rem' }}>
+                          No service discounts added yet
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* ====== CERTIFICATES SECTION FOR EDIT ====== */}
+                <div style={{ marginTop: '1.5rem' }}>
+                  <div style={{
+                    background: 'linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)',
+                    padding: '1.25rem',
+                    borderRadius: '12px',
+                    border: '1px solid #86efac'
+                  }}>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '1rem'
+                    }}>
+                      <h4 style={{
+                        margin: 0,
+                        color: '#166534',
+                        fontSize: '1rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem'
+                      }}>
+                        📜 Certificates & Degrees
+                        <span style={{
+                          background: '#22c55e',
+                          color: 'white',
+                          padding: '0.125rem 0.5rem',
+                          borderRadius: '9999px',
+                          fontSize: '0.75rem',
+                          fontWeight: '600'
+                        }}>
+                          {existingCertificates.length + doctorCertificates.length}
+                        </span>
+                      </h4>
+                    </div>
+
+                    {/* Existing Certificates from Server */}
+                    {existingCertificates.length > 0 && (
+                      <div style={{ marginBottom: '1rem' }}>
+                        <p style={{ fontSize: '0.8125rem', color: '#166534', fontWeight: '500', marginBottom: '0.5rem' }}>
+                          Existing Certificates:
+                        </p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          {existingCertificates.map((cert: any, idx: number) => (
+                            <div
+                              key={idx}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '0.75rem',
+                                background: 'white',
+                                borderRadius: '8px',
+                                border: '1px solid #d1fae5'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <div style={{
+                                  width: '40px',
+                                  height: '40px',
+                                  background: cert.type === 'degree' ? '#dbeafe' : '#f3e8ff',
+                                  borderRadius: '6px',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '1.25rem'
+                                }}>
+                                  {cert.type === 'degree' ? '🎓' : cert.type === 'license' ? '🪪' : '📜'}
+                                </div>
+                                <div>
+                                  <div style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.875rem' }}>
+                                    {cert.name}
+                                  </div>
+                                  <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <span style={{
+                                      background: cert.type === 'degree' ? '#dbeafe' : cert.type === 'license' ? '#fef3c7' : '#f3e8ff',
+                                      color: cert.type === 'degree' ? '#1d4ed8' : cert.type === 'license' ? '#b45309' : '#7c3aed',
+                                      padding: '0.125rem 0.5rem',
+                                      borderRadius: '4px',
+                                      fontSize: '0.6875rem',
+                                      fontWeight: '500',
+                                      textTransform: 'capitalize'
+                                    }}>
+                                      {cert.type}
+                                    </span>
+                                    <a
+                                      href={getImageUrl(cert.url)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      style={{ color: '#3b82f6', textDecoration: 'none' }}
+                                    >
+                                      View
+                                    </a>
+                                  </div>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setExistingCertificates(existingCertificates.filter((_: any, i: number) => i !== idx));
+                                }}
+                                style={{
+                                  background: '#fee2e2',
+                                  border: 'none',
+                                  padding: '0.5rem',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  fontSize: '0.875rem'
+                                }}
+                                title="Remove Certificate"
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Certificate Upload Form */}
+                    <div style={{
+                      background: 'white',
+                      padding: '1rem',
+                      borderRadius: '10px',
+                      marginBottom: '1rem',
+                      border: '1px solid #d1fae5'
+                    }}>
+                      <p style={{ fontSize: '0.8125rem', color: '#166534', fontWeight: '500', marginBottom: '0.75rem' }}>
+                        Add New Certificate:
+                      </p>
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                        <input
+                          type="text"
+                          placeholder="Certificate/Degree Name"
+                          value={newCertificateName}
+                          onChange={(e) => setNewCertificateName(e.target.value)}
+                          style={{
+                            padding: '0.625rem 0.875rem',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '8px',
+                            fontSize: '0.875rem'
+                          }}
+                        />
+                        <select
+                          value={newCertificateType}
+                          onChange={(e) => setNewCertificateType(e.target.value as 'degree' | 'certificate' | 'license' | 'other')}
+                          style={{
+                            padding: '0.625rem 0.875rem',
+                            border: '1px solid #d1d5db',
+                            borderRadius: '8px',
+                            fontSize: '0.875rem',
+                            background: 'white'
+                          }}
+                        >
+                          <option value="degree">🎓 Degree</option>
+                          <option value="certificate">📜 Certificate</option>
+                          <option value="license">🪪 License</option>
+                          <option value="other">📄 Other</option>
+                        </select>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+                        <input
+                          type="file"
+                          id="editDoctorCertificate"
+                          accept=".pdf,image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file && newCertificateName.trim()) {
+                              const preview = file.type.startsWith('image/')
+                                ? URL.createObjectURL(file)
+                                : undefined;
+                              setDoctorCertificates([...doctorCertificates, {
+                                name: newCertificateName.trim(),
+                                file: file,
+                                type: newCertificateType,
+                                preview: preview
+                              }]);
+                              setNewCertificateName('');
+                              setNewCertificateType('certificate');
+                              e.target.value = '';
+                            } else if (!newCertificateName.trim()) {
+                              alert('Please enter certificate name first');
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor="editDoctorCertificate"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            padding: '0.625rem 1rem',
+                            background: newCertificateName.trim() ? 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)' : '#94a3b8',
+                            color: 'white',
+                            borderRadius: '8px',
+                            cursor: newCertificateName.trim() ? 'pointer' : 'not-allowed',
+                            fontSize: '0.875rem',
+                            fontWeight: '500',
+                            flex: 1,
+                            justifyContent: 'center'
+                          }}
+                        >
+                          📎 Select File & Add Certificate
+                        </label>
+                      </div>
+                      <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.5rem 0 0 0' }}>
+                        Supported: PDF, JPG, PNG (Max 10MB each)
+                      </p>
+                    </div>
+
+                    {/* New Certificates to Upload List */}
+                    {doctorCertificates.length > 0 && (
+                      <div style={{ marginBottom: '1rem' }}>
+                        <p style={{ fontSize: '0.8125rem', color: '#166534', fontWeight: '500', marginBottom: '0.5rem' }}>
+                          New Certificates to Add:
+                        </p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                          {doctorCertificates.map((cert, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '0.75rem',
+                                background: '#fef9c3',
+                                borderRadius: '8px',
+                                border: '1px solid #fde047'
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                {cert.preview ? (
+                                  <img
+                                    src={cert.preview}
+                                    alt={cert.name}
+                                    style={{
+                                      width: '40px',
+                                      height: '40px',
+                                      objectFit: 'cover',
+                                      borderRadius: '6px',
+                                      border: '1px solid #e2e8f0'
+                                    }}
+                                  />
+                                ) : (
+                                  <div style={{
+                                    width: '40px',
+                                    height: '40px',
+                                    background: '#fee2e2',
+                                    borderRadius: '6px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '1.25rem'
+                                  }}>
+                                    📄
+                                  </div>
+                                )}
+                                <div>
+                                  <div style={{ fontWeight: '600', color: '#1e293b', fontSize: '0.875rem' }}>
+                                    {cert.name} <span style={{ color: '#f59e0b', fontSize: '0.75rem' }}>(New)</span>
+                                  </div>
+                                  <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                    <span style={{
+                                      background: cert.type === 'degree' ? '#dbeafe' : cert.type === 'license' ? '#fef3c7' : '#f3e8ff',
+                                      color: cert.type === 'degree' ? '#1d4ed8' : cert.type === 'license' ? '#b45309' : '#7c3aed',
+                                      padding: '0.125rem 0.5rem',
+                                      borderRadius: '4px',
+                                      fontSize: '0.6875rem',
+                                      fontWeight: '500',
+                                      textTransform: 'capitalize'
+                                    }}>
+                                      {cert.type}
+                                    </span>
+                                    <span>{cert.file?.name}</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (cert.preview) URL.revokeObjectURL(cert.preview);
+                                  setDoctorCertificates(doctorCertificates.filter((_, i) => i !== idx));
+                                }}
+                                style={{
+                                  background: '#fee2e2',
+                                  border: 'none',
+                                  padding: '0.5rem',
+                                  borderRadius: '6px',
+                                  cursor: 'pointer',
+                                  fontSize: '0.875rem'
+                                }}
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {existingCertificates.length === 0 && doctorCertificates.length === 0 && (
+                      <div style={{
+                        textAlign: 'center',
+                        padding: '1.5rem',
+                        background: '#f8fafc',
+                        borderRadius: '10px',
+                        border: '2px dashed #86efac'
+                      }}>
+                        <span style={{ fontSize: '2rem' }}>📜</span>
+                        <p style={{ margin: '0.5rem 0 0 0', color: '#64748b', fontSize: '0.8125rem' }}>
+                          No certificates uploaded yet
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* ====== DOCTOR GALLERY PHOTOS SECTION FOR EDIT ====== */}
+                <div style={{ marginTop: '1.5rem' }}>
+                  <div style={{
+                    background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
+                    padding: '1.25rem',
+                    borderRadius: '12px',
+                    border: '1px solid #bae6fd'
+                  }}>
+                    <div style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      marginBottom: '1rem'
+                    }}>
+                      <h4 style={{
+                        margin: 0,
+                        color: '#0369a1',
+                        fontSize: '1rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '0.5rem'
+                      }}>
+                        📷 Doctor Gallery Photos
+                        <span style={{
+                          background: '#0284c7',
+                          color: 'white',
+                          padding: '0.125rem 0.5rem',
+                          borderRadius: '9999px',
+                          fontSize: '0.75rem',
+                          fontWeight: '600'
+                        }}>
+                          {doctorPhotos.length}/10
+                        </span>
+                      </h4>
+                    </div>
+
+                    {/* Gallery Photos Preview */}
+                    {doctorPhotos.length > 0 && (
+                      <div style={{ marginBottom: '1rem' }}>
+                        <p style={{ fontSize: '0.8125rem', color: '#0369a1', fontWeight: '500', marginBottom: '0.5rem' }}>
+                          Current Gallery Photos:
+                        </p>
+                        <div style={{
+                          display: 'grid',
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+                          gap: '1rem',
+                          marginBottom: '1rem'
+                        }}>
+                          {doctorPhotos.map((photo, idx) => (
+                            <div
+                              key={idx}
+                              style={{
+                                position: 'relative',
+                                width: '120px',
+                                height: '120px',
+                                borderRadius: '8px',
+                                overflow: 'hidden',
+                                border: '2px solid #bae6fd',
+                                background: 'white'
+                              }}
+                            >
+                              <img
+                                src={photo.url.startsWith('blob:') || photo.url.startsWith('data:') ? photo.url : getImageUrl(photo.url)}
+                                alt={`Gallery ${idx + 1}`}
+                                style={{
+                                  width: '100%',
+                                  height: '100%',
+                                  objectFit: 'cover'
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setDoctorPhotos(doctorPhotos.filter((_, i) => i !== idx));
+                                }}
+                                style={{
+                                  position: 'absolute',
+                                  top: '4px',
+                                  right: '4px',
+                                  background: '#dc2626',
+                                  color: 'white',
+                                  border: 'none',
+                                  borderRadius: '50%',
+                                  width: '20px',
+                                  height: '20px',
+                                  fontSize: '0.75rem',
+                                  cursor: 'pointer',
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center'
+                                }}
+                                title="Remove photo"
+                              >
+                                ×
+                              </button>
+                              <div
+                                style={{
+                                  position: 'absolute',
+                                  bottom: 0,
+                                  left: 0,
+                                  right: 0,
+                                  background: 'rgba(0,0,0,0.7)',
+                                  color: 'white',
+                                  padding: '4px',
+                                  fontSize: '0.6rem',
+                                  textAlign: 'center',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap'
+                                }}
+                              >
+                                {photo.caption || `Photo ${idx + 1}`}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Gallery Photo Upload */}
+                    <div style={{
+                      background: 'white',
+                      padding: '1rem',
+                      borderRadius: '10px',
+                      border: '1px solid #bae6fd'
+                    }}>
+                      <p style={{ fontSize: '0.8125rem', color: '#0369a1', fontWeight: '500', marginBottom: '0.75rem' }}>
+                        Add Photos to Gallery:
+                      </p>
+
+                      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginBottom: '0.75rem' }}>
+                        <input
+                          type="file"
+                          id="editDoctorGalleryPhotos"
+                          accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
+                          multiple
+                          style={{ display: 'none' }}
+                          onChange={(e) => {
+                            const files = e.target.files;
+                            if (files && files.length > 0) {
+                              const newFiles = Array.from(files);
+
+                              if (doctorPhotos.length + newFiles.length > 10) {
+                                alert(`You can only upload up to 10 photos. You're trying to add ${newFiles.length} photos, but you only have ${10 - doctorPhotos.length} slots remaining.`);
+                                return;
+                              }
+
+                              newFiles.forEach(file => {
+                                if (file.type.startsWith('image/')) {
+                                  const previewUrl = URL.createObjectURL(file);
+                                  setDoctorPhotos(prev => [
+                                    ...prev,
+                                    {
+                                      url: previewUrl,
+                                      caption: '',
+                                      uploadedAt: '',
+                                      file: file
+                                    }
+                                  ]);
+                                } else {
+                                  alert(`${file.name} is not a valid image file`);
+                                }
+                              });
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor="editDoctorGalleryPhotos"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.5rem',
+                            padding: '0.625rem 1rem',
+                            background: doctorPhotos.length < 10 ? 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)' : '#94a3b8',
+                            color: 'white',
+                            borderRadius: '8px',
+                            cursor: doctorPhotos.length < 10 ? 'pointer' : 'not-allowed',
+                            fontSize: '0.875rem',
+                            fontWeight: '500',
+                            flex: 1,
+                            justifyContent: 'center'
+                          }}
+                        >
+                          📷 Select Gallery Photos
+                        </label>
+                      </div>
+
+                      <p style={{ fontSize: '0.75rem', color: '#64748b', margin: '0.5rem 0 0 0' }}>
+                        Select multiple images to add to the doctor's gallery. JPG, PNG, WEBP (Max 5MB each)
+                      </p>
+
+                      {doctorPhotos.length >= 10 && (
+                        <p style={{ fontSize: '0.75rem', color: '#dc2626', margin: '0.5rem 0 0 0', fontWeight: '500' }}>
+                          Maximum 10 photos reached. Remove some photos to add new ones.
+                        </p>
+                      )}
+                    </div>
+
+                    {doctorPhotos.length === 0 && (
+                      <div style={{
+                        textAlign: 'center',
+                        padding: '1.5rem',
+                        background: '#f8fafc',
+                        borderRadius: '10px',
+                        border: '2px dashed #bae6fd',
+                        marginTop: '0.75rem'
+                      }}>
+                        <span style={{ fontSize: '2rem' }}>📷</span>
+                        <p style={{ margin: '0.5rem 0 0 0', color: '#64748b', fontSize: '0.8125rem' }}>
+                          No gallery photos added yet
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'flex-end',
+                  gap: '0.75rem',
+                  marginTop: '1.5rem',
+                  paddingTop: '1rem',
+                  borderTop: '1px solid #e2e8f0'
+                }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowEditDoctor(false)}
+                    style={{
+                      padding: '0.75rem 1.5rem',
+                      background: '#f1f5f9',
+                      border: 'none',
+                      borderRadius: '10px',
+                      color: '#64748b',
+                      fontSize: '0.9375rem',
+                      fontWeight: '600',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    style={{
+                      padding: '0.75rem 1.5rem',
+                      background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+                      border: 'none',
+                      borderRadius: '10px',
+                      color: '#ffffff',
+                      fontSize: '0.9375rem',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem'
+                    }}
+                  >
+                    <span>✏️</span>
+                    Update Doctor
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Terms Modal */}
         <DoctorHospitalTerms
@@ -6261,7 +6795,7 @@ const ClinicDashboard = () => {
                   }}
                 >✕</button>
               </div>
-              
+
               <div style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -6281,7 +6815,7 @@ const ClinicDashboard = () => {
                   }}>
                     📤 Upload New Photo
                   </h3>
-                  
+
                   <form onSubmit={handlePhotoUpload}>
                     <div style={{
                       display: 'flex',
@@ -6315,12 +6849,12 @@ const ClinicDashboard = () => {
                           }}
                         />
                       </div>
-                      
+
                       <div>
                         <input
                           type="file"
                           id="photoUploadInput"
-                          accept="image/*"
+                          accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) {
@@ -6349,7 +6883,7 @@ const ClinicDashboard = () => {
                         </label>
                       </div>
                     </div>
-                    
+
                     <div style={{
                       display: 'flex',
                       justifyContent: 'flex-end',
@@ -6414,7 +6948,7 @@ const ClinicDashboard = () => {
                     </div>
                   </form>
                 </div>
-                
+
                 {/* Photos Grid */}
                 <div style={{
                   flex: 1,
@@ -6448,7 +6982,7 @@ const ClinicDashboard = () => {
                       </span>
                     )}
                   </div>
-                  
+
                   {doctorPhotos.length === 0 ? (
                     <div style={{
                       textAlign: 'center',
@@ -6505,7 +7039,7 @@ const ClinicDashboard = () => {
                             overflow: 'hidden'
                           }}>
                             <img
-                              src={`https://nk4.soarasf.com${photo.url}`}
+                              src={`${(import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api').replace('/api', '')}${photo.url}`}
                               alt={photo.caption || 'Doctor photo'}
                               style={{
                                 position: 'absolute',
@@ -6517,7 +7051,7 @@ const ClinicDashboard = () => {
                               }}
                             />
                           </div>
-                          
+
                           {photo.caption && (
                             <div style={{
                               padding: '0.75rem',
@@ -6531,7 +7065,7 @@ const ClinicDashboard = () => {
                               {photo.caption}
                             </div>
                           )}
-                          
+
                           <button
                             onClick={() => handlePhotoDelete(photo._id)}
                             style={{
@@ -6563,620 +7097,6 @@ const ClinicDashboard = () => {
                 </div>
               </div>
             </div>
-          </div>
-        )}
-
-        {activeTab === 'wallet' && (
-          <div style={{ fontFamily: 'Inter, sans-serif' }}>
-            {walletLoading ? (
-              <div style={{ textAlign: 'center', padding: '4rem', color: '#64748b' }}>
-                <div style={{ width: '48px', height: '48px', border: '3px solid #e2e8f0', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }}></div>
-                <p style={{ fontSize: '1rem', margin: 0 }}>Loading wallet data...</p>
-              </div>
-            ) : walletData ? (
-              <>
-                {/* Professional Header */}
-                <div style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: '0.5rem'
-                }}>
-                  <div>
-                    <h1 style={{
-                      fontSize: '1.75rem',
-                      fontWeight: '700',
-                      color: '#0f172a',
-                      margin: 0,
-                      letterSpacing: '-0.025em'
-                    }}>Rupees Wallet</h1>
-                    <p style={{
-                      fontSize: '0.9375rem',
-                      color: '#64748b',
-                      margin: '0.25rem 0 0 0'
-                    }}>Manage your earnings and transactions</p>
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button
-                      onClick={() => setShowQRGenerator(true)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.5rem 1rem',
-                        background: '#10b981',
-                        border: 'none',
-                        borderRadius: '8px',
-                        color: '#ffffff',
-                        fontSize: '0.875rem',
-                        fontWeight: '500',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <rect x="3" y="3" width="7" height="7" />
-                        <rect x="14" y="3" width="7" height="7" />
-                        <rect x="3" y="14" width="7" height="7" />
-                        <rect x="14" y="14" width="7" height="7" />
-                      </svg>
-                      Generate QR
-                    </button>
-                    <button
-                      onClick={() => setShowCardPayment(true)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.5rem 1rem',
-                        background: '#3b82f6',
-                        border: 'none',
-                        borderRadius: '8px',
-                        color: '#ffffff',
-                        fontSize: '0.875rem',
-                        fontWeight: '500',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-                        <line x1="1" y1="10" x2="23" y2="10" />
-                      </svg>
-                      Card Payment
-                    </button>
-                    <button
-                      onClick={() => { fetchWalletData(); fetchTransactions(); }}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.5rem',
-                        padding: '0.5rem 1rem',
-                        background: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '8px',
-                        color: '#475569',
-                        fontSize: '0.875rem',
-                        fontWeight: '500',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <polyline points="23 4 23 10 17 10" />
-                        <polyline points="1 20 1 14 7 14" />
-                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-                      </svg>
-                      Refresh
-                    </button>
-                  </div>
-                </div>
-
-                {/* Stats Cards - Settlement & Wallet Info */}
-                <div style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
-                  gap: '1rem',
-                  marginBottom: '2rem'
-                }}>
-                  {/* Today Rupees Card */}
-                  <div style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    padding: '1.5rem',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06)',
-                    border: '1px solid #e2e8f0',
-                    borderLeft: '4px solid #3b82f6',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '1rem'
-                  }}>
-                    <div style={{ fontSize: '2.5rem' }}>📅</div>
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', textTransform: 'uppercase', marginBottom: '0.25rem' }}>Today Settlement</div>
-                      <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a' }}>₹{walletData?.balances?.coins || 0}</div>
-                      <div style={{ fontSize: '0.8125rem', color: '#94a3b8' }}>Auto-settles tonight</div>
-                    </div>
-                  </div>
-
-                  {/* Monthly Rupees Card */}
-                  <div style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    padding: '1.5rem',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06)',
-                    border: '1px solid #e2e8f0',
-                    borderLeft: '4px solid #8b5cf6',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '1rem'
-                  }}>
-                    <div style={{ fontSize: '2.5rem' }}>📊</div>
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', textTransform: 'uppercase', marginBottom: '0.25rem' }}>Monthly Settlement</div>
-                      <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a' }}>₹{settlementSummary?.currentMonth?.totalCoins || 0}</div>
-                      <div style={{ fontSize: '0.8125rem', color: '#94a3b8' }}>{settlementSummary?.currentMonth?.daysSettled || 0} settlements</div>
-                    </div>
-                  </div>
-
-                  {/* Total Rupees Card */}
-                  <div style={{
-                    background: '#ffffff',
-                    borderRadius: '16px',
-                    padding: '1.5rem',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06)',
-                    border: '1px solid #e2e8f0',
-                    borderLeft: '4px solid #10b981',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '1rem'
-                  }}>
-                    <div style={{ fontSize: '2.5rem' }}>🏆</div>
-                    <div>
-                      <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600', textTransform: 'uppercase', marginBottom: '0.25rem' }}>Total Settlement</div>
-                      <div style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a' }}>₹{earningSummary.totalRupees || walletData?.lifetime?.rupeesEarned || walletData?.lifetime?.coinsEarned || 0}</div>
-                      <div style={{ fontSize: '0.8125rem', color: '#94a3b8' }}>Lifetime Earnings</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Settlement Reports Section */}
-                <div style={{
-                  background: '#ffffff',
-                  borderRadius: '16px',
-                  boxShadow: '0 4px 20px rgba(0, 0, 0, 0.06)',
-                  border: '1px solid #e2e8f0',
-                  marginBottom: '2rem',
-                  overflow: 'hidden'
-                }}>
-                  <div style={{
-                    padding: '1.5rem',
-                    borderBottom: '1px solid #e2e8f0',
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: '1rem'
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                      <h2 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#0f172a', margin: 0 }}>Admin Settlement Report</h2>
-                      <div style={{ display: 'flex', gap: '0.5rem', background: '#f1f5f9', padding: '0.25rem', borderRadius: '8px' }}>
-                        <button
-                          onClick={() => setReportViewMode('daywise')}
-                          style={{
-                            padding: '0.5rem 1rem',
-                            border: 'none',
-                            background: reportViewMode === 'daywise' ? '#ffffff' : 'transparent',
-                            color: reportViewMode === 'daywise' ? '#0f172a' : '#64748b',
-                            boxShadow: reportViewMode === 'daywise' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                            borderRadius: '6px',
-                            fontSize: '0.875rem',
-                            fontWeight: '500',
-                            cursor: 'pointer'
-                          }}
-                        >Day-wise</button>
-                        <button
-                          onClick={() => setReportViewMode('monthwise')}
-                          style={{
-                            padding: '0.5rem 1rem',
-                            border: 'none',
-                            background: reportViewMode === 'monthwise' ? '#ffffff' : 'transparent',
-                            color: reportViewMode === 'monthwise' ? '#0f172a' : '#64748b',
-                            boxShadow: reportViewMode === 'monthwise' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-                            borderRadius: '6px',
-                            fontSize: '0.875rem',
-                            fontWeight: '500',
-                            cursor: 'pointer'
-                          }}
-                        >Month-wise</button>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', gap: '0.75rem' }}>
-                      <select
-                        value={reportYear}
-                        onChange={(e) => setReportYear(parseInt(e.target.value))}
-                        style={{
-                          padding: '0.625rem 1rem',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '8px',
-                          fontSize: '0.875rem',
-                          color: '#0f172a',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - i).map(year => (
-                          <option key={year} value={year}>{year}</option>
-                        ))}
-                      </select>
-
-                      {reportViewMode === 'daywise' && (
-                        <select
-                          value={reportMonth}
-                          onChange={(e) => setReportMonth(parseInt(e.target.value))}
-                          style={{
-                            padding: '0.625rem 1rem',
-                            border: '1px solid #e2e8f0',
-                            borderRadius: '8px',
-                            fontSize: '0.875rem',
-                            color: '#0f172a',
-                            cursor: 'pointer'
-                          }}
-                        >
-                          {Array.from({ length: 12 }, (_, i) => i + 1).map(month => (
-                            <option key={month} value={month}>
-                              {new Date(2000, month - 1).toLocaleDateString('en-IN', { month: 'long' })}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-
-                      <button
-                        onClick={fetchSettlementData}
-                        style={{
-                          padding: '0.625rem 1rem',
-                          background: '#f1f5f9',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '8px',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        🔄
-                      </button>
-                    </div>
-                  </div>
-
-                  <div style={{ overflowX: 'auto' }}>
-                    {settlementLoading ? (
-                      <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-                        <div style={{ width: '32px', height: '32px', border: '3px solid #e2e8f0', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 1rem' }}></div>
-                        Loading reports...
-                      </div>
-                    ) : (
-                      <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                        <thead>
-                          <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                            <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: '600', color: '#475569', textTransform: 'uppercase' }}>
-                              {reportViewMode === 'daywise' ? 'Date' : 'Month'}
-                            </th>
-                            <th style={{ padding: '1rem', textAlign: 'right', fontSize: '0.75rem', fontWeight: '600', color: '#475569', textTransform: 'uppercase' }}>
-                              Amount (₹)
-                            </th>
-                            <th style={{ padding: '1rem', textAlign: 'center', fontSize: '0.75rem', fontWeight: '600', color: '#475569', textTransform: 'uppercase' }}>
-                              {reportViewMode === 'daywise' ? 'Status' : 'Days Active'}
-                            </th>
-                            {reportViewMode === 'monthwise' && (
-                              <>
-                                <th style={{ padding: '1rem', textAlign: 'right', fontSize: '0.75rem', fontWeight: '600', color: '#475569', textTransform: 'uppercase' }}>
-                                  Daily Avg
-                                </th>
-                                <th style={{ padding: '1rem', textAlign: 'center', fontSize: '0.75rem', fontWeight: '600', color: '#475569', textTransform: 'uppercase' }}>
-                                  Actions
-                                </th>
-                              </>
-                            )}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {reportViewMode === 'daywise' ? (
-                            dayWiseSettlements.length > 0 ? dayWiseSettlements.map((record: any) => (
-                              <tr key={record._id} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                                <td style={{ padding: '1rem', fontSize: '0.875rem', color: '#0f172a' }}>
-                                  {new Date(record.settlementDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
-                                </td>
-                                <td style={{ padding: '1rem', textAlign: 'right', fontWeight: '600', color: '#10b981' }}>
-                                  ₹{record.coinsTransferred?.toLocaleString('en-IN')}
-                                </td>
-                                <td style={{ padding: '1rem', textAlign: 'center' }}>
-                                  <span style={{
-                                    padding: '0.25rem 0.75rem',
-                                    borderRadius: '9999px',
-                                    fontSize: '0.75rem',
-                                    fontWeight: '600',
-                                    background: record.status === 'completed' ? '#dcfce7' : '#fee2e2',
-                                    color: record.status === 'completed' ? '#166534' : '#991b1b',
-                                    textTransform: 'uppercase'
-                                  }}>
-                                    {record.status}
-                                  </span>
-                                </td>
-                              </tr>
-                            )) : (
-                              <tr><td colSpan={3} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>No records found for this month</td></tr>
-                            )
-                          ) : (
-                            monthWiseSettlements.length > 0 ? monthWiseSettlements.map((record: any, idx: number) => (
-                              <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                                <td style={{ padding: '1rem', fontSize: '0.875rem', color: '#0f172a' }}>
-                                  {record.monthName} {reportYear}
-                                </td>
-                                <td style={{ padding: '1rem', textAlign: 'right', fontWeight: '600', color: '#10b981' }}>
-                                  ₹{record.totalCoins?.toLocaleString('en-IN')}
-                                </td>
-                                <td style={{ padding: '1rem', textAlign: 'center' }}>
-                                  <span style={{ padding: '0.25rem 0.75rem', background: '#f1f5f9', borderRadius: '20px', fontSize: '0.75rem' }}>
-                                    {record.totalDays} days
-                                  </span>
-                                </td>
-                                <td style={{ padding: '1rem', textAlign: 'right', color: '#64748b' }}>
-                                  ₹{record.dailyAverage?.toLocaleString('en-IN')}
-                                </td>
-                                <td style={{ padding: '1rem', textAlign: 'center' }}>
-                                  <button
-                                    onClick={() => fetchMonthDetails(record)}
-                                    style={{
-                                      padding: '0.5rem 1rem',
-                                      background: '#3b82f6',
-                                      color: 'white',
-                                      border: 'none',
-                                      borderRadius: '6px',
-                                      fontSize: '0.75rem',
-                                      fontWeight: '500',
-                                      cursor: 'pointer',
-                                      transition: 'all 0.2s'
-                                    }}
-                                    onMouseOver={(e) => e.currentTarget.style.background = '#2563eb'}
-                                    onMouseOut={(e) => e.currentTarget.style.background = '#3b82f6'}
-                                  >
-                                    View All Records
-                                  </button>
-                                </td>
-                              </tr>
-                            )) : (
-                              <tr><td colSpan={4} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>No records found for this year</td></tr>
-                            )
-                          )}
-                        </tbody>
-                      </table>
-                    )}
-                  </div>
-                </div>
-
-                {/* Quick Actions */}
-
-
-                {/* Transaction History */}
-                <div style={{
-                  background: '#ffffff',
-                  borderRadius: '12px',
-                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                  border: '1px solid #e2e8f0',
-                  overflow: 'hidden'
-                }}>
-                  <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '1rem',
-                    borderBottom: '1px solid #e2e8f0'
-                  }}>
-                    <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#0f172a', margin: 0 }}>Transaction History</h3>
-                    <div style={{ display: 'flex', gap: '0.25rem' }}>
-                      <button
-                        onClick={() => setTransactionFilter('all')}
-                        style={{
-                          padding: '0.375rem 0.75rem',
-                          border: transactionFilter === 'all' ? '2px solid #3b82f6' : '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background: transactionFilter === 'all' ? '#eff6ff' : '#ffffff',
-                          color: transactionFilter === 'all' ? '#3b82f6' : '#64748b',
-                          fontSize: '0.75rem',
-                          fontWeight: transactionFilter === 'all' ? '600' : '500',
-                          cursor: 'pointer'
-                        }}
-                      >All</button>
-                      <button
-                        onClick={() => setTransactionFilter('credit')}
-                        style={{
-                          padding: '0.375rem 0.75rem',
-                          border: transactionFilter === 'credit' ? '2px solid #10b981' : '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background: transactionFilter === 'credit' ? '#dcfce7' : '#ffffff',
-                          color: transactionFilter === 'credit' ? '#10b981' : '#64748b',
-                          fontSize: '0.75rem',
-                          fontWeight: transactionFilter === 'credit' ? '600' : '500',
-                          cursor: 'pointer'
-                        }}
-                      >Credit</button>
-                      <button
-                        onClick={() => setTransactionFilter('debit')}
-                        style={{
-                          padding: '0.375rem 0.75rem',
-                          border: transactionFilter === 'debit' ? '2px solid #dc2626' : '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background: transactionFilter === 'debit' ? '#fee2e2' : '#ffffff',
-                          color: transactionFilter === 'debit' ? '#dc2626' : '#64748b',
-                          fontSize: '0.75rem',
-                          fontWeight: transactionFilter === 'debit' ? '600' : '500',
-                          cursor: 'pointer'
-                        }}
-                      >Debit</button>
-                    </div>
-                  </div>
-
-                  {transactionsLoading ? (
-                    <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
-                      <div style={{ width: '32px', height: '32px', border: '3px solid #e2e8f0', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 0.5rem' }}></div>
-                      Loading transactions...
-                    </div>
-                  ) : transactions.length > 0 ? (
-                    <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-                      {transactions
-                        .filter(t => transactionFilter === 'all' ? true : t.type === transactionFilter)
-                        .slice(0, 10)
-                        .map((transaction, index) => (
-                          <div
-                            key={transaction._id || index}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.75rem',
-                              padding: '0.875rem 1rem',
-                              borderBottom: '1px solid #f1f5f9'
-                            }}
-                          >
-                            <div style={{
-                              width: '40px',
-                              height: '40px',
-                              borderRadius: '10px',
-                              background: transaction.type === 'credit' ? '#dcfce7' : '#fee2e2',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '1.125rem'
-                            }}>
-                              {transaction.type === 'credit' ? '⬇️' : '⬆️'}
-                            </div>
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: '0.875rem', fontWeight: '600', color: '#0f172a' }}>{transaction.description}</div>
-                              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.125rem' }}>
-                                {new Date(transaction.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} • {transaction.source}
-                              </div>
-                            </div>
-                            <div style={{
-                              fontSize: '0.9375rem',
-                              fontWeight: '700',
-                              color: transaction.type === 'credit' ? '#10b981' : '#dc2626'
-                            }}>
-                              {transaction.type === 'credit' ? '+' : '-'}₹{transaction.amount}
-                            </div>
-                          </div>
-                        ))}
-                    </div>
-                  ) : (
-                    <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
-                      <div style={{ fontSize: '2rem', marginBottom: '0.5rem', opacity: '0.5' }}>📭</div>
-                      <p style={{ fontSize: '0.875rem', margin: 0 }}>No transactions found</p>
-                    </div>
-                  )}
-                </div>
-
-                {/* Payment History Section */}
-                {paymentHistory.length > 0 && (
-                  <div style={{
-                    background: '#ffffff',
-                    borderRadius: '12px',
-                    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
-                    border: '1px solid #e2e8f0',
-                    marginTop: '0.5rem',
-                    overflow: 'hidden'
-                  }}>
-                    <div style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '1rem',
-                      borderBottom: '1px solid #e2e8f0'
-                    }}>
-                      <h3 style={{ fontSize: '1rem', fontWeight: '600', color: '#0f172a', margin: 0 }}>Clinic Payment History</h3>
-                      <button
-                        onClick={fetchPaymentHistory}
-                        style={{
-                          padding: '0.375rem 0.75rem',
-                          border: '1px solid #e2e8f0',
-                          borderRadius: '6px',
-                          background: '#ffffff',
-                          color: '#475569',
-                          fontSize: '0.75rem',
-                          fontWeight: '500',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '0.25rem'
-                        }}
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <polyline points="23 4 23 10 17 10" />
-                          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-                        </svg>
-                        Refresh
-                      </button>
-                    </div>
-                    <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                      {paymentHistory.map((payment: any, index: number) => (
-                        <div
-                          key={payment._id || index}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.75rem',
-                            padding: '0.875rem 1rem',
-                            borderBottom: '1px solid #f1f5f9'
-                          }}
-                        >
-                          <div style={{
-                            width: '40px',
-                            height: '40px',
-                            borderRadius: '10px',
-                            background: '#dbeafe',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontSize: '1.125rem'
-                          }}>
-                            💳
-                          </div>
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: '0.875rem', fontWeight: '600', color: '#0f172a' }}>{payment.description}</div>
-                            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.125rem' }}>
-                              {new Date(payment.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} • {payment.source}
-                            </div>
-                          </div>
-                          <div style={{ fontSize: '0.9375rem', fontWeight: '700', color: '#10b981' }}>
-                            +₹{payment.amount}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <style>{`
-                @keyframes spin {
-                  from { transform: rotate(0deg); }
-                  to { transform: rotate(360deg); }
-                }
-              `}</style>
-              </>
-            ) : (
-              <div style={{ textAlign: 'center', padding: '4rem', background: '#fef2f2', borderRadius: '12px', border: '1px solid #fecaca' }}>
-                <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>💳</div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: '600', color: '#dc2626', margin: '0 0 0.5rem 0' }}>Failed to Load Wallet</h3>
-                <p style={{ fontSize: '0.875rem', color: '#991b1b', margin: '0 0 1rem 0' }}>Unable to retrieve wallet data</p>
-                <button
-                  onClick={fetchWalletData}
-                  style={{
-                    padding: '0.625rem 1.25rem',
-                    background: '#dc2626',
-                    border: 'none',
-                    borderRadius: '8px',
-                    color: '#ffffff',
-                    fontSize: '0.9375rem',
-                    fontWeight: '500',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Retry
-                </button>
-              </div>
-            )}
           </div>
         )}
 
@@ -7857,9 +7777,8 @@ const ClinicDashboard = () => {
                             <td style={{ padding: '0.5rem', textAlign: 'center', verticalAlign: 'middle', borderRight: '1px solid #f1f5f9' }}>
                               {camp.images && camp.images.length > 0 ? (
                                 (() => {
-                                  const baseUrl = (import.meta.env.VITE_API_URL || 'https://nk4.soarasf.com/api').replace('/api', '');
                                   const img = camp.images[0];
-                                  const imageUrl = img.startsWith('http') ? img : `${baseUrl}/${img.startsWith('/') ? img.slice(1) : img}`;
+                                  const imageUrl = getImageUrl(img);
                                   return (
                                     <img
                                       src={imageUrl}
@@ -8099,8 +8018,16 @@ const ClinicDashboard = () => {
           </div>
         )}
 
-        {activeTab === 'settings' && (
-          <SettingsPage entityType="clinic" userRole="Clinic" />
+        {activeTab === 'agreements' && (
+          <AgreementUpload userRole="clinic" />
+        )}
+
+        {activeTab === 'terms' && (
+          <DoctorHospitalTerms isOpen={true} onClose={() => {}} isEmbedded={true} userType="clinic" />
+        )}
+
+        {activeTab === 'privacy' && (
+          <PrivacyPolicyViewer entityType="clinic" />
         )}
       </main>
 
@@ -8926,21 +8853,34 @@ const ClinicDashboard = () => {
                   setCampImagePreviews([]);
                 }}
                 style={{
-                  width: '36px',
-                  height: '36px',
+                  width: '40px',
+                  height: '40px',
+                  minWidth: '40px',
+                  minHeight: '40px',
                   borderRadius: '8px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #cbd5e1',
                   background: '#ffffff',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  fontSize: '22px',
+                  fontWeight: '500',
+                  color: '#475569',
+                  transition: 'all 0.2s',
+                  padding: '0',
+                  flexShrink: 0
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#fee2e2';
+                  e.currentTarget.style.color = '#dc2626';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = '#ffffff';
+                  e.currentTarget.style.color = '#475569';
                 }}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
+                ✕
               </button>
             </div>
 
@@ -9533,26 +9473,39 @@ const ClinicDashboard = () => {
               <button
                 onClick={() => setShowViewCamp(false)}
                 style={{
-                  width: '36px',
-                  height: '36px',
+                  width: '40px',
+                  height: '40px',
+                  minWidth: '40px',
+                  minHeight: '40px',
                   borderRadius: '8px',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #cbd5e1',
                   background: '#ffffff',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  fontSize: '22px',
+                  fontWeight: '500',
+                  color: '#475569',
+                  transition: 'all 0.2s',
+                  padding: '0',
+                  flexShrink: 0
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#fee2e2';
+                  e.currentTarget.style.color = '#dc2626';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = '#ffffff';
+                  e.currentTarget.style.color = '#475569';
                 }}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
+                ✕
               </button>
             </div>
 
             {/* Body */}
-            <div style={{ padding: '1.5rem', overflowY: 'auto', maxHeight: 'calc(90vh - 160px)' }}>
+            <div style={{ padding: '1.5rem', overflowY: 'auto', maxHeight: 'calc(90vh - 180px)' }}>
               {/* Camp Name Card */}
               <div style={{ background: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -9590,8 +9543,7 @@ const ClinicDashboard = () => {
                   </h3>
                   <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                     {selectedCamp.images.map((img: string, idx: number) => {
-                      const baseUrl = (import.meta.env.VITE_API_URL || 'https://nk4.soarasf.com/api').replace('/api', '');
-                      const imageUrl = img.startsWith('http') ? img : `${baseUrl}/${img.startsWith('/') ? img.slice(1) : img}`;
+                      const imageUrl = getImageUrl(img);
                       return (
                         <img
                           key={idx}
@@ -9798,7 +9750,7 @@ const ClinicDashboard = () => {
             </div>
 
             {/* Footer */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1.5rem', padding: '1.25rem 1.5rem 1.25rem', paddingBottom: '2.5rem', borderTop: '1px solid #e2e8f0', background: '#f8fafc' }}>
               <button
                 onClick={() => {
                   if ((selectedCamp.registrations?.length || 0) > 0) {
@@ -9828,50 +9780,32 @@ const ClinicDashboard = () => {
                 </svg>
                 View Patients ({selectedCamp.registrations?.length || 0})
               </button>
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <button
-                  onClick={() => setShowViewCamp(false)}
-                  style={{
-                    padding: '0.625rem 1.25rem',
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '8px',
-                    fontSize: '0.875rem',
-                    fontWeight: '500',
-                    color: '#475569',
-                    cursor: 'pointer',
-                    fontFamily: 'Inter, sans-serif'
-                  }}
-                >
-                  Close
-                </button>
-                <button
-                  onClick={() => {
-                    setShowViewCamp(false);
-                    handleEditCamp(selectedCamp);
-                  }}
-                  style={{
-                    padding: '0.625rem 1.25rem',
-                    background: '#f97316',
-                    border: 'none',
-                    borderRadius: '8px',
-                    fontSize: '0.875rem',
-                    fontWeight: '500',
-                    color: '#ffffff',
-                    cursor: 'pointer',
-                    fontFamily: 'Inter, sans-serif',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.5rem'
-                  }}
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                  </svg>
-                  Edit Camp
-                </button>
-              </div>
+              <button
+                onClick={() => {
+                  setShowViewCamp(false);
+                  handleEditCamp(selectedCamp);
+                }}
+                style={{
+                  padding: '0.625rem 1.25rem',
+                  background: '#f97316',
+                  border: 'none',
+                  borderRadius: '8px',
+                  fontSize: '0.875rem',
+                  fontWeight: '500',
+                  color: '#ffffff',
+                  cursor: 'pointer',
+                  fontFamily: 'Inter, sans-serif',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem'
+                }}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                </svg>
+                Edit Camp
+              </button>
             </div>
           </div>
         </div>
@@ -9879,95 +9813,24 @@ const ClinicDashboard = () => {
 
       {/* Photo Carousel Modal */}
       {showPhotoCarousel && carouselPhotos.length > 0 && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0, 0, 0, 0.95)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 10000,
-          padding: '2rem'
-        }}>
+        <div className="photo-carousel-overlay">
           <button
+            className="carousel-close-btn"
             onClick={() => setShowPhotoCarousel(false)}
-            style={{
-              position: 'absolute',
-              top: '1rem',
-              right: '1rem',
-              background: 'rgba(255, 255, 255, 0.2)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '50%',
-              width: '48px',
-              height: '48px',
-              fontSize: '1.5rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.2s',
-              zIndex: 10001
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)'}
-            onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
           >
             ✕
           </button>
           {carouselPhotos.length > 1 && (
             <>
               <button
+                className="carousel-prev-btn"
                 onClick={() => setCurrentPhotoIndex((prev) => (prev === 0 ? carouselPhotos.length - 1 : prev - 1))}
-                style={{
-                  position: 'absolute',
-                  left: '1rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '56px',
-                  height: '56px',
-                  fontSize: '2rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s',
-                  zIndex: 10001
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
               >
                 ‹
               </button>
               <button
+                className="carousel-next-btn"
                 onClick={() => setCurrentPhotoIndex((prev) => (prev === carouselPhotos.length - 1 ? 0 : prev + 1))}
-                style={{
-                  position: 'absolute',
-                  right: '1rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '56px',
-                  height: '56px',
-                  fontSize: '2rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s',
-                  zIndex: 10001
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
               >
                 ›
               </button>
@@ -9982,8 +9845,8 @@ const ClinicDashboard = () => {
             gap: '1rem'
           }}>
             <img
-              src={getImageUrl(typeof carouselPhotos[currentPhotoIndex] === 'string' 
-                ? carouselPhotos[currentPhotoIndex] 
+              src={getImageUrl(typeof carouselPhotos[currentPhotoIndex] === 'string'
+                ? carouselPhotos[currentPhotoIndex]
                 : carouselPhotos[currentPhotoIndex]?.url || '')}
               alt={`Photo ${currentPhotoIndex + 1}`}
               style={{
@@ -10068,8 +9931,8 @@ const ClinicDashboard = () => {
                   {selectedMonthDetails?.monthName} {reportYear} - Daily Settlements
                 </h3>
                 <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.875rem', color: '#166534', fontWeight: '600' }}>
-                  Total: ₹{selectedMonthDetails?.totalCoins?.toLocaleString('en-IN')} | 
-                  Days: {selectedMonthDetails?.totalDays} | 
+                  Total: ₹{selectedMonthDetails?.totalCoins?.toLocaleString('en-IN')} |
+                  Days: {selectedMonthDetails?.totalDays} |
                   Avg: ₹{selectedMonthDetails?.dailyAverage?.toLocaleString('en-IN')}
                 </p>
               </div>
@@ -10100,14 +9963,14 @@ const ClinicDashboard = () => {
             <div style={{ flex: 1, overflow: 'auto', padding: '1.5rem' }}>
               {monthDetailsLoading ? (
                 <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-                  <div style={{ 
-                    width: '48px', 
-                    height: '48px', 
-                    border: '4px solid #e2e8f0', 
-                    borderTopColor: '#3b82f6', 
-                    borderRadius: '50%', 
-                    animation: 'spin 1s linear infinite', 
-                    margin: '0 auto 1rem' 
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    border: '4px solid #e2e8f0',
+                    borderTopColor: '#3b82f6',
+                    borderRadius: '50%',
+                    animation: 'spin 1s linear infinite',
+                    margin: '0 auto 1rem'
                   }}></div>
                   Loading daily records...
                 </div>
@@ -10134,7 +9997,7 @@ const ClinicDashboard = () => {
                       {monthDetailRecords.map((record: any, idx: number) => (
                         <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '1rem', fontSize: '0.875rem', color: '#0f172a' }}>
-                            {new Date(record.settlementDate).toLocaleDateString('en-IN', { 
+                            {new Date(record.settlementDate).toLocaleDateString('en-IN', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric'
@@ -10170,9 +10033,9 @@ const ClinicDashboard = () => {
                   </table>
                 </div>
               ) : (
-                <div style={{ 
-                  padding: '3rem', 
-                  textAlign: 'center', 
+                <div style={{
+                  padding: '3rem',
+                  textAlign: 'center',
                   color: '#94a3b8',
                   background: '#f8fafc',
                   borderRadius: '12px'

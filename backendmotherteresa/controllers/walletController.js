@@ -196,7 +196,9 @@ exports.getMyWallet = async (req, res) => {
         let wallet = await Wallet.findOne({ user: req.user._id });
 
         if (!wallet) {
-            wallet = await Wallet.create({ user: req.user._id });
+            const providerRoles = ['hospital', 'clinic', 'medical'];
+            const userModel = providerRoles.includes(req.user?.role) ? 'User' : 'AppUser';
+            wallet = await Wallet.create({ user: req.user._id, userModel });
         }
 
         res.status(200).json({
@@ -1201,7 +1203,7 @@ exports.getMyWithdrawals = async (req, res) => {
 // @access  Private/Admin
 exports.getAllWithdrawals = async (req, res) => {
     try {
-        const { status, page = 1, limit = 20 } = req.query;
+        const { status, page = 1, limit = 20, startDate, endDate } = req.query;
 
         let query = {};
         if (status) {
@@ -1218,14 +1220,31 @@ exports.getAllWithdrawals = async (req, res) => {
             if (wallet.withdrawals && wallet.withdrawals.length > 0) {
                 wallet.withdrawals.forEach(withdrawal => {
                     if (!status || withdrawal.status === status) {
-                        allWithdrawals.push({
-                            ...withdrawal,
-                            userId: wallet.user._id,
-                            userName: wallet.user.name,
-                            userEmail: wallet.user.email,
-                            userPhone: wallet.user.phone,
-                            walletId: wallet._id
-                        });
+                        // Date filtering
+                        let includeWithdrawal = true;
+                        if (startDate || endDate) {
+                            const withdrawalDate = new Date(withdrawal.requestedAt);
+                            if (startDate) {
+                                const start = new Date(startDate);
+                                if (withdrawalDate < start) includeWithdrawal = false;
+                            }
+                            if (endDate) {
+                                const end = new Date(endDate);
+                                end.setHours(23, 59, 59, 999);
+                                if (withdrawalDate > end) includeWithdrawal = false;
+                            }
+                        }
+                        
+                        if (includeWithdrawal) {
+                            allWithdrawals.push({
+                                ...withdrawal,
+                                userId: wallet.user._id,
+                                userName: wallet.user.name,
+                                userEmail: wallet.user.email,
+                                userPhone: wallet.user.phone,
+                                walletId: wallet._id
+                            });
+                        }
                     }
                 });
             }
@@ -1758,14 +1777,14 @@ exports.rejectCoinExchangeRequest = async (req, res) => {
 // @access  Private (AppUser/User Auth)
 exports.transferCoins = async (req, res) => {
     try {
-        const { receiverEmail, amount, note } = req.body;
+        const { receiverEmail, receiverUniqueId, amount, note } = req.body;
         const senderId = req.user._id;
 
-        // Validation
-        if (!receiverEmail || !amount) {
+        // Validation - at least one identifier required
+        if ((!receiverEmail && !receiverUniqueId) || !amount) {
             return res.status(400).json({
                 success: false,
-                message: 'Please provide receiver email and amount'
+                message: 'Please provide receiver email or unique ID, and amount'
             });
         }
 
@@ -1794,11 +1813,20 @@ exports.transferCoins = async (req, res) => {
         }
 
         // Find receiver (check both AppUser and User models)
-        // Try by email first (if email exists), then by phone
+        // Try by uniqueID first (if provided), then by email
         let receiver = null;
         let receiverModel = null;
         
-        if (receiverEmail) {
+        // Priority 1: Search by uniqueID (only in User model - providers)
+        if (receiverUniqueId) {
+            receiver = await User.findOne({ uniqueID: receiverUniqueId });
+            if (receiver) {
+                receiverModel = 'User';
+            }
+        }
+        
+        // Priority 2: Search by email (if uniqueID not found or not provided)
+        if (!receiver && receiverEmail) {
             receiver = await AppUser.findOne({ email: receiverEmail });
             if (receiver) receiverModel = 'AppUser';
             
@@ -1809,9 +1837,10 @@ exports.transferCoins = async (req, res) => {
         }
 
         if (!receiver) {
+            const searchedBy = receiverUniqueId ? 'unique ID' : 'email';
             return res.status(404).json({
                 success: false,
-                message: 'Receiver not found with this email'
+                message: `Receiver not found with this ${searchedBy}`
             });
         }
 
@@ -1888,7 +1917,9 @@ exports.transferCoins = async (req, res) => {
                 amount,
                 receiver: {
                     name: receiver.name,
-                    email: receiver.email
+                    email: receiver.email,
+                    uniqueID: receiver.uniqueID || null,
+                    role: receiver.role || null
                 },
                 yourBalance: senderWallet.balance,
                 timestamp: transfer.createdAt
@@ -2794,12 +2825,12 @@ exports.validateQRPayment = async (req, res) => {
             });
         }
 
-        // Get app user wallet
-        const appUserWallet = await Wallet.findOne({ user: appUserId });
+        // Get app user subscription wallet (QR payments use subscription coins)
+        const appUserWallet = await SubscriptionWallet.findOne({ user: appUserId });
         if (!appUserWallet) {
             return res.status(404).json({
                 success: false,
-                message: 'Your wallet not found'
+                message: 'Subscription wallet not found. Please purchase a subscription first.'
             });
         }
 
@@ -2813,14 +2844,14 @@ exports.validateQRPayment = async (req, res) => {
         }
 
         // Check sufficient balance
-        if (appUserWallet.totalCoins < paymentAmount) {
+        if (appUserWallet.balance < paymentAmount) {
             return res.status(400).json({
                 success: false,
-                message: `Insufficient coins. You have ${appUserWallet.totalCoins} coins, but need ${paymentAmount} coins`,
+                message: `Insufficient coins. You have ${appUserWallet.balance} coins, but need ${paymentAmount} coins`,
                 details: {
                     required: paymentAmount,
-                    available: appUserWallet.totalCoins,
-                    shortfall: paymentAmount - appUserWallet.totalCoins
+                    available: appUserWallet.balance,
+                    shortfall: paymentAmount - appUserWallet.balance
                 }
             });
         }
@@ -2842,8 +2873,8 @@ exports.validateQRPayment = async (req, res) => {
                     purpose: paymentRequest.purpose,
                     expiresAt: paymentRequest.expiresAt
                 },
-                yourBalance: appUserWallet.totalCoins,
-                balanceAfterPayment: appUserWallet.totalCoins - paymentAmount
+                yourBalance: appUserWallet.balance,
+                balanceAfterPayment: appUserWallet.balance - paymentAmount
             }
         });
 

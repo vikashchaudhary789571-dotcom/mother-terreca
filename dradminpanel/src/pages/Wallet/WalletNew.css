@@ -1,0 +1,339 @@
+/* ===== Wallet Page Mobile Responsive ===== */
+
+/* Page header */
+.wallet-page .wallet-header .card-body {
+  padding: 1.5rem !important;
+}
+
+/* Stats row in header */
+.wallet-page .wallet-header h1 {
+  font-size: 1.5rem;
+}
+
+/* Table wrapper - horizontal scroll */
+.wallet-page .table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.wallet-page .table-responsive table {
+  min-width: 700px;
+}
+
+/* Pagination mobile */
+.wallet-page .card-footer .d-flex {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Pagination buttons */
+.wallet-pagination {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.wallet-page-btn {
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #374151;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.wallet-page-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: #fff;
+  border-color: transparent;
+}
+
+.wallet-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.wallet-page .wallet-coins-modal-title {
+  color: #ffffff !important;
+  background: none !important;
+  background-image: none !important;
+  -webkit-text-fill-color: #ffffff !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  text-shadow: none !important;
+}
+
+/* Transaction modal responsive */
+.wallet-txn-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(8px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.wallet-txn-modal-inner {
+  width: 1500px;
+  max-width: 95vw;
+  position: relative;
+}
+
+.wallet-txn-modal-content {
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+/* Filters row */
+.wallet-filters-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.wallet-filter-item {
+  flex: 0 0 auto;
+  min-width: 120px;
+}
+
+/* ===== Tablet ===== */
+@media (max-width: 992px) {
+  .wallet-page .container-fluid {
+    padding: 1rem !important;
+  }
+
+  .wallet-page .wallet-header .card-body {
+    padding: 1rem !important;
+  }
+
+  .wallet-page .wallet-header h1 {
+    font-size: 1.25rem;
+  }
+
+  .wallet-page .wallet-header h1 svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* Tabs */
+  .wallet-page .nav-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .wallet-page .nav-pills .nav-link {
+    white-space: nowrap;
+    font-size: 0.85rem;
+    padding: 0.4rem 0.75rem;
+  }
+
+  /* Card header search */
+  .wallet-page .card-header .row {
+    flex-direction: column;
+  }
+
+  /* Transaction modal */
+  .wallet-txn-modal {
+    padding: 10px;
+  }
+
+  .wallet-txn-modal-inner {
+    max-width: 98vw;
+  }
+
+  /* Modal header stats - wrap */
+  .wallet-txn-modal .modal-header-stats {
+    flex-wrap: wrap;
+    gap: 0.4rem !important;
+  }
+
+  .wallet-txn-modal .modal-header-stats > div {
+    min-width: 70px !important;
+    padding: 4px 8px !important;
+  }
+}
+
+/* ===== Mobile ===== */
+@media (max-width: 768px) {
+  .wallet-page .container-fluid {
+    padding: 0.75rem !important;
+  }
+
+  .wallet-page .wallet-header .card-body {
+    padding: 0.75rem !important;
+  }
+
+  .wallet-page .wallet-header h1 {
+    font-size: 1.1rem;
+  }
+
+  .wallet-page .wallet-header p {
+    font-size: 0.8rem;
+  }
+
+  /* Tabs compact */
+  .wallet-page .nav-pills .nav-link {
+    font-size: 0.8rem;
+    padding: 0.35rem 0.6rem;
+  }
+
+  /* Card */
+  .wallet-page .card-header {
+    padding: 0.75rem !important;
+  }
+
+  .wallet-page .card-header h5 {
+    font-size: 0.95rem;
+  }
+
+  /* Transaction modal */
+  .wallet-txn-modal {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .wallet-txn-modal-inner {
+    max-width: 100vw;
+    width: 100%;
+  }
+
+  .wallet-txn-modal-content {
+    border-radius: 20px 20px 0 0;
+    max-height: 95vh;
+  }
+
+  /* Modal header - stack vertically */
+  .wallet-txn-modal .modal-header-row {
+    flex-direction: column;
+    gap: 0.5rem !important;
+    align-items: flex-start !important;
+  }
+
+  .wallet-txn-modal .modal-header-row .modal-close-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+  }
+
+  .wallet-txn-modal .modal-header-stats {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .wallet-txn-modal .modal-header-stats > div {
+    flex: 1;
+    min-width: 0 !important;
+    padding: 4px 6px !important;
+  }
+
+  .wallet-txn-modal .modal-header-stats p {
+    font-size: 0.55rem !important;
+  }
+
+  .wallet-txn-modal .modal-header-stats p:last-child {
+    font-size: 0.8rem !important;
+  }
+
+  /* Filters - wrap on mobile */
+  .wallet-filters-row {
+    flex-wrap: wrap;
+  }
+
+  .wallet-filter-item {
+    flex: 1 1 45%;
+    min-width: 0;
+  }
+
+  /* Transaction cards */
+  .wallet-txn-card {
+    padding: 12px !important;
+    border-radius: 10px !important;
+  }
+
+  .wallet-txn-card .txn-inner {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 0.5rem !important;
+  }
+
+  .wallet-txn-card .txn-amount {
+    text-align: left !important;
+    align-self: flex-end;
+  }
+
+  /* Pagination */
+  .wallet-page .card-footer {
+    padding: 0.75rem !important;
+  }
+
+  .wallet-page .card-footer .d-flex {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .wallet-page .card-footer .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+/* ===== Small Phone ===== */
+@media (max-width: 480px) {
+  .wallet-page .container-fluid {
+    padding: 0.5rem !important;
+  }
+
+  .wallet-page .wallet-header .card-body {
+    padding: 0.6rem !important;
+  }
+
+  .wallet-page .wallet-header h1 {
+    font-size: 1rem;
+    gap: 0.3rem !important;
+  }
+
+  .wallet-page .wallet-header h1 svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .wallet-page .wallet-header p {
+    font-size: 0.75rem;
+  }
+
+  .wallet-page .nav-pills .nav-link {
+    font-size: 0.75rem;
+    padding: 0.3rem 0.5rem;
+  }
+
+  /* Filters full width */
+  .wallet-filter-item {
+    flex: 1 1 100%;
+  }
+
+  /* Modal footer */
+  .wallet-txn-modal .modal-footer-inner {
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: center;
+  }
+}

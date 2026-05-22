@@ -3,6 +3,12 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
 const appUserSchema = new mongoose.Schema({
+    uniqueID: {
+        type: String,
+        unique: true,
+        sparse: true,
+        trim: true
+    },
     name: {
         type: String,
         required: [true, 'Please provide a name'],
@@ -41,6 +47,7 @@ const appUserSchema = new mongoose.Schema({
     phone: {
         type: String,
         required: [true, 'Please provide a phone number'],
+        unique: true,
         match: [/^[0-9]{10}$/, 'Please provide a valid 10-digit phone number']
     },
     age: {
@@ -167,73 +174,76 @@ appUserSchema.virtual('wallet', {
 
 // Generate unique referral code
 appUserSchema.methods.generateReferralCode = async function() {
-    // Helper function to increment alphabet part (AAA -> AAB -> AAC ... -> AAZ -> ABA)
-    const incrementAlphabet = (alphabets) => {
-        const chars = alphabets.split('');
-        
-        // Start from the rightmost character
-        for (let i = 2; i >= 0; i--) {
-            if (chars[i] === 'Z') {
-                chars[i] = 'A';
-                // Continue to next position (carry over)
-                if (i === 0) {
-                    // All possibilities exhausted (reached ZZZ)
-                    return 'AAA';
-                }
-            } else {
-                // Increment current character
-                chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
-                break;
-            }
-        }
-        
-        return chars.join('');
-    };
+    const Counter = mongoose.model('Counter');
     
     try {
-        // Find the last created app user with referralCode
-        const lastUser = await mongoose.model('AppUser').findOne({ 
-            referralCode: { $exists: true, $ne: null } 
-        })
-            .sort({ createdAt: -1 })
-            .select('referralCode');
-        
-        let alphabets = 'AAA';
-        let number = 1;
-        
-        if (lastUser && lastUser.referralCode) {
-            // Parse last referral code (format: AAA-000001)
-            const parts = lastUser.referralCode.split('-');
-            if (parts.length === 2) {
-                const lastAlphabets = parts[0];
-                const lastNumber = parseInt(parts[1]);
-                
-                if (!isNaN(lastNumber)) {
-                    if (lastNumber >= 999999) {
-                        // Numbers exhausted, increment alphabets
-                        alphabets = incrementAlphabet(lastAlphabets);
-                        number = 1;
+        // Check if counter exists; if not, seed it from existing data
+        const existing = await Counter.findById('appuser_referralCode');
+        if (!existing) {
+            const AppUser = mongoose.model('AppUser');
+            // Match both AAA000001 (new) and AAA-000001 (old) formats
+            const lastUser = await AppUser.findOne({
+                referralCode: { $regex: /^[A-Z]{3}-?\d{6}$/ }
+            }).sort({ referralCode: -1 }).select('referralCode');
+
+            let seedSeq = 0;
+            let seedAlpha = 'AAA';
+            if (lastUser && lastUser.referralCode) {
+                const code = lastUser.referralCode.replace('-', '');
+                seedAlpha = code.substring(0, 3);
+                seedSeq = parseInt(code.substring(3)) || 0;
+            }
+            await Counter.findOneAndUpdate(
+                { _id: 'appuser_referralCode' },
+                { $setOnInsert: { alphabets: seedAlpha, seq: seedSeq } },
+                { upsert: true }
+            );
+        }
+
+        // Atomically increment the counter for referral codes
+        const counter = await Counter.findOneAndUpdate(
+            { _id: 'appuser_referralCode' },
+            { $inc: { seq: 1 } },
+            { new: true }
+        );
+
+        let alphabets = counter.alphabets;
+        let number = counter.seq;
+
+        // If number exceeds 999999, increment alphabets and reset
+        if (number > 999999) {
+            const incrementAlphabet = (alpha) => {
+                const chars = alpha.split('');
+                for (let i = 2; i >= 0; i--) {
+                    if (chars[i] === 'Z') {
+                        chars[i] = 'A';
+                        if (i === 0) return 'AAA';
                     } else {
-                        // Increment number
-                        alphabets = lastAlphabets;
-                        number = lastNumber + 1;
+                        chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
+                        break;
                     }
                 }
-            }
+                return chars.join('');
+            };
+            const newAlphabets = incrementAlphabet(alphabets);
+            await Counter.findOneAndUpdate(
+                { _id: 'appuser_referralCode' },
+                { alphabets: newAlphabets, seq: 1 },
+                { new: true }
+            );
+            alphabets = newAlphabets;
+            number = 1;
         }
-        
-        // Format number with leading zeros (e.g., 000001, 000042, 123456)
+
         const formattedNumber = number.toString().padStart(6, '0');
-        
-        return `${alphabets}-${formattedNumber}`;
+        return `${alphabets}${formattedNumber}`;
     } catch (error) {
         console.error('Error generating referral code:', error);
-        // Fallback to a random code if database query fails
         const randomAlphabets = String.fromCharCode(65 + Math.floor(Math.random() * 26)) +
                                 String.fromCharCode(65 + Math.floor(Math.random() * 26)) +
                                 String.fromCharCode(65 + Math.floor(Math.random() * 26));
         const randomNumber = Math.floor(100000 + Math.random() * 900000);
-        return `${randomAlphabets}-${randomNumber}`;
+        return `${randomAlphabets}${randomNumber}`;
     }
 };
 

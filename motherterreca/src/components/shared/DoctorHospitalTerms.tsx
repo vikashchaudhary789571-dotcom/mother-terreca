@@ -159,7 +159,7 @@ const DoctorHospitalTerms = ({ isOpen, onClose, onAccept, isEmbedded = false, us
 
   if (!isOpen) return null;
 
-  // Get terms content - from API or fallback
+  // Get terms content - from API only, no fallback
   const getTermsContent = (): TermsSection[] => {
     // First check if API returned sections with heading/body structure
     if (termsData?.sections && termsData.sections.length > 0) {
@@ -223,8 +223,9 @@ const DoctorHospitalTerms = ({ isOpen, onClose, onAccept, isEmbedded = false, us
       }
     }
     
-    console.log('⚠️ Using fallback terms content');
-    return fallbackTermsContent;
+    // No fallback - return empty array
+    console.log('⚠️ No terms data available');
+    return [];
   };
 
   const termsContent = getTermsContent();
@@ -265,24 +266,25 @@ const DoctorHospitalTerms = ({ isOpen, onClose, onAccept, isEmbedded = false, us
         color: '#ffffff',
         borderRadius: isEmbedded ? '16px 16px 0 0' : '0'
       }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <div>
-            <h2 style={{ 
+        <div className="terms-header-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <div className="terms-header-content">
+            <h2 className="terms-main-title" style={{ 
               margin: 0, 
               fontSize: isEmbedded ? '1.75rem' : '1.5rem', 
               fontWeight: '700',
               display: 'flex',
               alignItems: 'center',
-              gap: '0.75rem'
+              gap: '0.75rem',
+              color: '#ffffff'
             }}>
-              <span style={{ fontSize: '2rem' }}>{getIcon()}</span>
+              <span className="terms-header-icon" style={{ fontSize: '2rem' }}>{getIcon()}</span>
               {getTitle()}
             </h2>
-            <p style={{ margin: '0.5rem 0 0 0', opacity: 0.9, fontSize: '0.9rem' }}>
+            <p style={{ margin: '0.5rem 0 0 0', opacity: 0.95, fontSize: '0.9rem', color: '#ffffff' }}>
               Mother Terecca Healthcare Platform
             </p>
             {termsData?.version && (
-              <p style={{ margin: '0.25rem 0 0 0', opacity: 0.7, fontSize: '0.8rem' }}>
+              <p style={{ margin: '0.25rem 0 0 0', opacity: 0.85, fontSize: '0.8rem', color: '#ffffff' }}>
                 Version {termsData.version}
               </p>
             )}
@@ -348,27 +350,50 @@ const DoctorHospitalTerms = ({ isOpen, onClose, onAccept, isEmbedded = false, us
           </div>
         )}
 
-        {/* Error State with Fallback */}
-        {!loading && error && (
+        {/* Error State - No Terms Available */}
+        {!loading && error && termsContent.length === 0 && (
           <div style={{
-            background: '#fef3c7',
-            borderRadius: '12px',
-            padding: '1rem',
-            marginBottom: '1.5rem',
-            border: '1px solid #f59e0b',
             display: 'flex',
+            flexDirection: 'column',
             alignItems: 'center',
-            gap: '0.75rem'
+            justifyContent: 'center',
+            padding: '4rem 2rem',
+            textAlign: 'center'
           }}>
-            <span style={{ fontSize: '1.25rem' }}>⚠️</span>
-            <p style={{ margin: 0, fontSize: '0.875rem', color: '#92400e' }}>
-              Could not load latest terms from server. Showing default terms.
+            <div style={{
+              width: '80px',
+              height: '80px',
+              borderRadius: '50%',
+              background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '1.5rem'
+            }}>
+              <span style={{ fontSize: '2.5rem' }}>📋</span>
+            </div>
+            <h3 style={{ 
+              margin: '0 0 0.75rem 0', 
+              fontSize: '1.25rem', 
+              fontWeight: '600', 
+              color: '#1e293b' 
+            }}>
+              Terms & Conditions Not Available
+            </h3>
+            <p style={{ 
+              margin: 0, 
+              fontSize: '0.95rem', 
+              color: '#64748b',
+              maxWidth: '400px',
+              lineHeight: '1.6'
+            }}>
+              The terms and conditions for this provider type are currently not active or have not been set up by the administrator. Please contact support for more information.
             </p>
           </div>
         )}
 
-        {/* Introduction */}
-        {!loading && (
+        {/* Introduction and Terms List - Only show if terms are available */}
+        {!loading && termsContent.length > 0 && (
           <>
             <div style={{
               background: 'linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%)',
@@ -390,10 +415,11 @@ const DoctorHospitalTerms = ({ isOpen, onClose, onAccept, isEmbedded = false, us
             </div>
 
             {/* Terms List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="terms-points-list" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {termsContent.map((term, index) => (
                 <div 
                   key={index}
+                  className="terms-point-card"
                   style={{
                     background: '#ffffff',
                     borderRadius: '12px',
@@ -411,7 +437,7 @@ const DoctorHospitalTerms = ({ isOpen, onClose, onAccept, isEmbedded = false, us
                     e.currentTarget.style.boxShadow = '0 2px 4px rgba(0, 0, 0, 0.02)';
                   }}
                 >
-                  <h4 style={{ 
+                  <h4 className="terms-point-title" style={{ 
                     margin: '0 0 0.5rem 0', 
                     fontSize: '1rem', 
                     fontWeight: '600', 
@@ -436,7 +462,7 @@ const DoctorHospitalTerms = ({ isOpen, onClose, onAccept, isEmbedded = false, us
                     </span>
                     {term.title ? term.title.replace(/^\d+\.\s*/, '') : `Term ${index + 1}`}
                   </h4>
-                  <p style={{ 
+                  <p className="terms-point-text" style={{ 
                     margin: 0, 
                     fontSize: '0.9rem', 
                     color: '#475569',

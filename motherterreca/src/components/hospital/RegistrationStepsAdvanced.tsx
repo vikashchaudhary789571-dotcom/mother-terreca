@@ -40,7 +40,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
   <div className="step-content doctors-step">
     <h2>Doctors Information</h2>
     <p>Add doctors and their details to your hospital profile.</p>
-    
+
     {doctors.map((doctor, index) => (
       <div key={index} className="doctor-card">
         <div className="card-header">
@@ -53,7 +53,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
             Remove
           </button>
         </div>
-        
+
         <div className="form-grid">
           <div className="form-group">
             <label>Doctor Name *</label>
@@ -64,7 +64,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
               placeholder="Dr. Full Name"
             />
           </div>
-          
+
           <div className="form-group">
             <label>Phone Number *</label>
             <input
@@ -74,7 +74,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
               placeholder="10-digit phone number"
             />
           </div>
-          
+
           <div className="form-group">
             <label>Designation</label>
             <input
@@ -84,7 +84,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
               placeholder="Senior Consultant, Chief of Surgery, etc."
             />
           </div>
-          
+
           <div className="form-group">
             <label>Specialization *</label>
             <select
@@ -97,7 +97,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
               ))}
             </select>
           </div>
-          
+
           <div className="form-group">
             <label>Experience (Years)</label>
             <input
@@ -108,7 +108,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
               max="50"
             />
           </div>
-          
+
           <div className="form-group">
             <label>Consultation Fee (₹)</label>
             <input
@@ -119,7 +119,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
             />
           </div>
         </div>
-        
+
         {/* Degrees */}
         <div className="section">
           <h4>Degrees</h4>
@@ -154,7 +154,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
             </div>
           </div>
         </div>
-        
+
         {/* Available Days */}
         <div className="section">
           <h4>Available Days</h4>
@@ -176,7 +176,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
             ))}
           </div>
         </div>
-        
+
         {/* Timings */}
         <div className="section">
           <h4>Consultation Timings</h4>
@@ -199,14 +199,14 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
             </div>
           </div>
         </div>
-        
+
         {/* Doctor Profile Photo */}
         <div className="section">
           <h4>Doctor Profile Photo</h4>
           <div className="file-upload">
             <input
               type="file"
-              accept="image/*"
+              accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
               onChange={(e) => onFileChange('doctorPhotos', e.target.files, index)}
             />
             {files[`doctorPhoto${index}`] && !Array.isArray(files[`doctorPhoto${index}`]) && (
@@ -237,26 +237,26 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
           <div className="file-upload">
             <input
               type="file"
-              accept="image/*"
+              accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
               multiple
               onChange={(e) => onFileChange('doctorGallery', e.target.files, index)}
             />
             {files[`doctorGallery${index}`] && Array.isArray(files[`doctorGallery${index}`]) && (files[`doctorGallery${index}`] as File[]).length > 0 && (
-              <div className="gallery-preview" style={{ 
-                display: 'grid', 
-                gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', 
-                gap: '10px', 
-                marginTop: '10px' 
+              <div className="gallery-preview" style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+                gap: '10px',
+                marginTop: '10px'
               }}>
                 {(files[`doctorGallery${index}`] as File[]).map((file: File, photoIndex: number) => (
                   <div key={photoIndex} style={{ position: 'relative' }}>
                     <img
                       src={URL.createObjectURL(file)}
                       alt={`Gallery ${photoIndex + 1}`}
-                      style={{ 
-                        width: '100%', 
-                        height: '120px', 
-                        objectFit: 'cover', 
+                      style={{
+                        width: '100%',
+                        height: '120px',
+                        objectFit: 'cover',
                         borderRadius: '8px'
                       }}
                     />
@@ -278,7 +278,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
             )}
           </div>
         </div>
-        
+
         {/* Active Status */}
         <div className="section">
           <label className="checkbox-item">
@@ -292,7 +292,7 @@ export const DoctorsStep = ({ doctors, availableSpecializations, dayOptions, fil
         </div>
       </div>
     ))}
-    
+
     <button type="button" className="btn btn-primary" onClick={onAddDoctor}>
       Add Another Doctor
     </button>
@@ -310,46 +310,8 @@ export const MediaDocumentsStep = ({ files, errors, onFileChange, termsAccepted,
 }) => (
   <div className="step-content media-documents">
     <h2>Media & Documents</h2>
-    <p>Upload your hospital's logo, gallery images, and certificates.</p>
-    
-    {/* Logo */}
-    <div className="section">
-      <h3>Hospital Logo</h3>
-      <div className="file-upload-area">
-        <label className="file-upload-label">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              console.log('Logo file selected:', e.target.files);
-              onFileChange('logo', e.target.files);
-            }}
-            style={{ display: 'none' }}
-          />
-          <div className="file-upload-button">
-            📁 Choose Logo File
-          </div>
-        </label>
-        {files?.logo && (
-          <div className="file-preview" style={{ position: 'relative', display: 'inline-block', marginTop: '10px' }}>
-            <img
-              src={URL.createObjectURL(files.logo)}
-              alt="Hospital Logo"
-              style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: '8px' }}
-            />
-            <button
-              type="button"
-              onClick={() => onFileChange('logo', null)}
-              style={{ position: 'absolute', top: '5px', right: '5px', background: 'red', color: 'white', border: 'none', borderRadius: '50%', width: '25px', height: '25px', cursor: 'pointer', fontSize: '16px', lineHeight: '25px', padding: '0' }}
-            >
-              ×
-            </button>
-          </div>
-        )}
-        <p className="file-help">Recommended: Square image, minimum 200x200px</p>
-      </div>
-    </div>
-    
+    <p>Upload your hospital's gallery images.</p>
+
     {/* Gallery */}
     <div className="section">
       <h3>Hospital Gallery</h3>
@@ -400,40 +362,6 @@ export const MediaDocumentsStep = ({ files, errors, onFileChange, termsAccepted,
         <p className="file-help">Upload multiple images of your hospital facilities</p>
       </div>
     </div>
-    
-    {/* Certificates */}
-    <div className="section">
-      <h3>Certificates & Documents</h3>
-      <div className="file-upload-area">
-        <label className="file-upload-label">
-          <input
-            type="file"
-            accept=".pdf,.jpg,.jpeg,.png"
-            multiple
-            onChange={(e) => {
-              console.log('Certificates files selected:', e.target.files);
-              onFileChange('certificates', e.target.files);
-            }}
-            style={{ display: 'none' }}
-          />
-          <div className="file-upload-button">
-            📁 Choose Certificate Files
-          </div>
-        </label>
-        {files?.certificates && files.certificates.length > 0 && (
-          <div className="files-list">
-            <p className="file-count">{files.certificates.length} files selected</p>
-            {files.certificates.map((file: File, index: number) => (
-              <div key={index} className="file-item">
-                <span>{file.name}</span>
-                <span className="file-size">{(file.size / 1024).toFixed(1)} KB</span>
-              </div>
-            ))}
-          </div>
-        )}
-        <p className="file-help">Upload hospital registration, accreditation certificates, etc.</p>
-      </div>
-    </div>
 
     {/* Terms and Conditions */}
     <div className="section">
@@ -457,7 +385,7 @@ export const MediaDocumentsStep = ({ files, errors, onFileChange, termsAccepted,
             style={{ width: '20px', height: '20px', cursor: 'pointer' }}
           />
           <span>
-            I accept the 
+            I accept the
             <button
               type="button"
               onClick={(e) => {
@@ -498,7 +426,7 @@ export const AccountDetailsStep = ({ data, coinPercentage, errors, onChange, ter
   <div className="step-content account-details">
     <h2>Account & Payment Details</h2>
     <p>Provide banking information for payment processing.</p>
-    
+
     <div className="form-grid">
       <div className="form-group">
         <label>Bank Name *</label>
@@ -511,7 +439,7 @@ export const AccountDetailsStep = ({ data, coinPercentage, errors, onChange, ter
         />
         {errors.bankName && <span className="error-message">{errors.bankName}</span>}
       </div>
-      
+
       <div className="form-group">
         <label>Account Holder Name *</label>
         <input
@@ -523,7 +451,7 @@ export const AccountDetailsStep = ({ data, coinPercentage, errors, onChange, ter
         />
         {errors.accountHolderName && <span className="error-message">{errors.accountHolderName}</span>}
       </div>
-      
+
       <div className="form-group">
         <label>Account Number *</label>
         <input
@@ -535,7 +463,7 @@ export const AccountDetailsStep = ({ data, coinPercentage, errors, onChange, ter
         />
         {errors.accountNumber && <span className="error-message">{errors.accountNumber}</span>}
       </div>
-      
+
       <div className="form-group">
         <label>IFSC Code *</label>
         <input
@@ -548,7 +476,7 @@ export const AccountDetailsStep = ({ data, coinPercentage, errors, onChange, ter
         />
         {errors.ifscCode && <span className="error-message">{errors.ifscCode}</span>}
       </div>
-      
+
       <div className="form-group">
         <label>UPI ID</label>
         <input
@@ -559,7 +487,7 @@ export const AccountDetailsStep = ({ data, coinPercentage, errors, onChange, ter
         />
       </div>
     </div>
-    
+
     {/* Coin System */}
     <div className="section">
       <h3>Rupee Acceptance System</h3>
@@ -579,7 +507,7 @@ export const AccountDetailsStep = ({ data, coinPercentage, errors, onChange, ter
         </p>
       </div>
     </div>
-    
+
     {/* Terms and Conditions */}
     <div className="section">
       <div className="terms-section">

@@ -24,7 +24,7 @@ const fallbackSpecializations: Specialization[] = [
 
 // API endpoints in order of preference
 const API_ENDPOINTS = [
-  'https://nk4.soarasf.com/api/specializations'
+  (import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api').replace('/api', '') + '/api/specializations'
 ];
 
 export const getSpecializations = async (): Promise<Specialization[]> => {

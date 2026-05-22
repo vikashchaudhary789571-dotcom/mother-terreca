@@ -26,7 +26,7 @@ const AppUserSupport = () => {
     pending: 0,
     inProgress: 0,
     resolved: 0,
-    closed: 0,
+    cancelled: 0,
     urgent: 0
   });
   const [pagination, setPagination] = useState({
@@ -161,7 +161,7 @@ const AppUserSupport = () => {
       pending: { color: 'warning', icon: FiClock, text: 'Pending' },
       'in-progress': { color: 'info', icon: FiRefreshCw, text: 'In Progress' },
       resolved: { color: 'success', icon: FiCheckCircle, text: 'Resolved' },
-      closed: { color: 'secondary', icon: FiXCircle, text: 'Closed' }
+      cancelled: { color: 'secondary', icon: FiXCircle, text: 'Cancelled' }
     };
 
     const config = statusConfig[status] || statusConfig.pending;
@@ -264,6 +264,16 @@ const AppUserSupport = () => {
           </div>
         </div>
 
+        <div className="stat-card cancelled">
+          <div className="stat-icon">
+            <FiXCircle />
+          </div>
+          <div className="stat-content">
+            <h3>{stats.cancelled}</h3>
+            <p>Cancelled</p>
+          </div>
+        </div>
+
         <div className="stat-card urgent">
           <div className="stat-icon">
             <FiAlertCircle />
@@ -295,7 +305,7 @@ const AppUserSupport = () => {
           <option value="pending">Pending</option>
           <option value="in-progress">In Progress</option>
           <option value="resolved">Resolved</option>
-          <option value="closed">Closed</option>
+          <option value="cancelled">Cancelled</option>
         </select>
 
         <select
@@ -555,6 +565,15 @@ const AppUserSupport = () => {
                       onClick={() => handleUpdateStatus(selectedMessage._id, 'resolved')}
                     >
                       <FiCheckCircle /> Mark Resolved
+                    </button>
+                  )}
+
+                  {selectedMessage.status !== 'cancelled' && (
+                    <button
+                      className="btn-action cancelled"
+                      onClick={() => handleUpdateStatus(selectedMessage._id, 'cancelled')}
+                    >
+                      <FiXCircle /> Mark Cancelled
                     </button>
                   )}
 

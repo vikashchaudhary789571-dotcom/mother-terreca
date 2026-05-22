@@ -1,0 +1,109 @@
+/* ===== Disease Page Mobile Responsive ===== */
+
+/* Table horizontal scroll */
+.disease-page .table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.disease-page .table-responsive table {
+  min-width: 580px;
+}
+
+/* ===== Tablet ===== */
+@media (max-width: 992px) {
+  .disease-page .container-fluid {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* ===== Mobile ===== */
+@media (max-width: 768px) {
+  .disease-page .container-fluid {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  /* Header - stack title and button */
+  .disease-page .disease-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 0.75rem;
+  }
+
+  .disease-page .disease-header h2 {
+    font-size: 1.25rem;
+  }
+
+  .disease-page .disease-header p {
+    font-size: 0.8rem;
+  }
+
+  .disease-page .disease-header button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Stats cards - smaller text */
+  .disease-page .disease-stats .card-body {
+    padding: 0.6rem !important;
+  }
+
+  .disease-page .disease-stats h3 {
+    font-size: 1.2rem !important;
+  }
+
+  .disease-page .disease-stats p {
+    font-size: 0.75rem;
+  }
+
+  .disease-page .disease-stats .d-flex div[style*="width: 40px"] {
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  /* Search bar */
+  .disease-page .card-body .row {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .disease-page .card-body .row .text-md-end {
+    text-align: left !important;
+    font-size: 0.8rem;
+  }
+
+  /* Pagination compact */
+  .disease-page .pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .disease-page .pagination .page-link {
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}
+
+/* ===== Small Phone ===== */
+@media (max-width: 480px) {
+  .disease-page .container-fluid {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  .disease-page .disease-header h2 {
+    font-size: 1.1rem;
+  }
+
+  .disease-page .disease-stats h3 {
+    font-size: 1rem !important;
+  }
+
+  .disease-page .pagination .page-link {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.75rem;
+  }
+}

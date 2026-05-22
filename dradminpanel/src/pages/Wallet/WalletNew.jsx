@@ -7,6 +7,7 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import './WalletNew.css';
 
 const WalletNew = () => {
   const [activeTab, setActiveTab] = useState('subscription'); // 'subscription', 'referral'
@@ -33,6 +34,13 @@ const WalletNew = () => {
   const [showTransactionsModal, setShowTransactionsModal] = useState(false);
   const [selectedWallet, setSelectedWallet] = useState(null);
   const [transactions, setTransactions] = useState([]);
+  
+  // Transaction Filters State
+  const [filterType, setFilterType] = useState('all'); // 'all', 'credit', 'debit'
+  const [filterDate, setFilterDate] = useState('');
+  const [filterMonth, setFilterMonth] = useState('');
+  const [filterYear, setFilterYear] = useState('');
+  const [filterSource, setFilterSource] = useState('all'); // 'all', 'admin_adjustment', etc.
 
   // coins Modal State
   const [showcoinsModal, setShowcoinsModal] = useState(false);
@@ -242,11 +250,71 @@ const WalletNew = () => {
   const handleViewTransactions = async (wallet) => {
     setSelectedWallet(wallet);
     setShowTransactionsModal(true);
+    // Reset filters
+    setFilterType('all');
+    setFilterDate('');
+    setFilterMonth('');
+    setFilterYear('');
+    setFilterSource('all');
     // Sort transactions by date (recent first)
     const sortedTransactions = [...(wallet.transactions || [])].sort((a, b) => 
       new Date(b.createdAt || b.date) - new Date(a.createdAt || a.date)
     );
     setTransactions(sortedTransactions);
+  };
+
+  // Clear all filters
+  const handleClearFilters = () => {
+    setFilterType('all');
+    setFilterDate('');
+    setFilterMonth('');
+    setFilterYear('');
+    setFilterSource('all');
+  };
+
+  // Filter transactions based on selected filters
+  const getFilteredTransactions = () => {
+    let filtered = [...transactions];
+
+    // Filter by type
+    if (filterType !== 'all') {
+      filtered = filtered.filter(t => t.type === filterType);
+    }
+
+    // Filter by source (admin adjustment)
+    if (filterSource !== 'all') {
+      filtered = filtered.filter(t => {
+        const source = (t.source || '').toLowerCase();
+        return source.includes(filterSource.toLowerCase());
+      });
+    }
+
+    // Filter by specific date
+    if (filterDate) {
+      filtered = filtered.filter(t => {
+        const transactionDate = new Date(t.createdAt || t.date);
+        const selectedDate = new Date(filterDate);
+        return transactionDate.toDateString() === selectedDate.toDateString();
+      });
+    }
+
+    // Filter by month (if no specific date is selected)
+    if (filterMonth && !filterDate) {
+      filtered = filtered.filter(t => {
+        const transactionDate = new Date(t.createdAt || t.date);
+        return transactionDate.getMonth() + 1 === parseInt(filterMonth);
+      });
+    }
+
+    // Filter by year
+    if (filterYear) {
+      filtered = filtered.filter(t => {
+        const transactionDate = new Date(t.createdAt || t.date);
+        return transactionDate.getFullYear() === parseInt(filterYear);
+      });
+    }
+
+    return filtered;
   };
 
   const handleOpencoinsModal = (type, wallet) => {
@@ -390,25 +458,21 @@ const WalletNew = () => {
                       >
                         <FiEye size={16} />
                       </button>
-                      {/* Show Add/Deduct buttons only for Referral Wallet */}
-                      {activeTab === 'referral' && (
-                        <>
-                          <button
-                            className="btn btn-sm btn-outline-success"
-                            onClick={() => handleOpencoinsModal('add', wallet)}
-                            title="Add rupees"
-                          >
-                            <FiPlus size={16} />
-                          </button>
-                          <button
-                            className="btn btn-sm btn-outline-danger"
-                            onClick={() => handleOpencoinsModal('deduct', wallet)}
-                            title="Deduct rupees"
-                          >
-                            <FiMinus size={16} />
-                          </button>
-                        </>
-                      )}
+                      {/* Add/Deduct buttons for both Digital ID and Agent Wallets */}
+                      <button
+                        className="btn btn-sm btn-outline-success"
+                        onClick={() => handleOpencoinsModal('add', wallet)}
+                        title="Add rupees"
+                      >
+                        <FiPlus size={16} />
+                      </button>
+                      <button
+                        className="btn btn-sm btn-outline-danger"
+                        onClick={() => handleOpencoinsModal('deduct', wallet)}
+                        title="Deduct rupees"
+                      >
+                        <FiMinus size={16} />
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -421,9 +485,9 @@ const WalletNew = () => {
   };
 
   return (
-    <div className="container-fluid p-4 animate-fadeIn">
+    <div className="wallet-page container-fluid p-4 animate-fadeIn">
       {/* Page Header */}
-      <div className="card border-0 rounded-4 shadow-lg mb-4 text-white" style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' }}>
+      <div className="wallet-header card border-0 rounded-4 shadow-lg mb-4 text-white" style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' }}>
         <div className="card-body p-4">
           <h1 className="h2 fw-bold mb-2 d-flex align-items-center gap-2">
             <FiCreditCard size={32} />
@@ -500,22 +564,12 @@ const WalletNew = () => {
             <div className="card-footer bg-white border-top-0 py-3 px-4">
               <div className="d-flex justify-content-between align-items-center">
                 <p className="text-muted small mb-0">Page {currentPage} of {totalPages}</p>
-                <nav>
-                  <ul className="pagination pagination-sm mb-0">
-                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                      <button className="page-link" onClick={() => setPage(1)}>First</button>
-                    </li>
-                    <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                      <button className="page-link" onClick={() => setPage(currentPage - 1)}>Previous</button>
-                    </li>
-                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                      <button className="page-link" onClick={() => setPage(currentPage + 1)}>Next</button>
-                    </li>
-                    <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                      <button className="page-link" onClick={() => setPage(totalPages)}>Last</button>
-                    </li>
-                  </ul>
-                </nav>
+                <div className="wallet-pagination">
+                  <button className="wallet-page-btn" disabled={currentPage === 1} onClick={() => setPage(1)}>First</button>
+                  <button className="wallet-page-btn" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Prev</button>
+                  <button className="wallet-page-btn" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+                  <button className="wallet-page-btn" disabled={currentPage === totalPages} onClick={() => setPage(totalPages)}>Last</button>
+                </div>
               </div>
             </div>
           );
@@ -524,55 +578,205 @@ const WalletNew = () => {
 
       {/* Transaction History Modal - Professional Design */}
       {showTransactionsModal && selectedWallet && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)', zIndex: 9999 }}>
-          <div className="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
-            <div className="modal-content border-0" style={{ borderRadius: '20px', overflow: 'hidden', boxShadow: '0 25px 50px rgba(0,0,0,0.25)' }}>
+        <div className="modal show d-block wallet-txn-modal">
+          <div className="wallet-txn-modal-inner">
+            <div className="wallet-txn-modal-content">
               {/* Header */}
-              <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '24px 28px' }}>
-                <div className="d-flex justify-content-between align-items-start">
-                  <div className="d-flex align-items-center gap-3">
-                    <div style={{ width: '60px', height: '60px', borderRadius: '16px', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid rgba(255,255,255,0.3)' }}>
-                      <span style={{ fontSize: '24px', fontWeight: '700', color: '#fff' }}>{selectedWallet.user?.name?.charAt(0).toUpperCase() || 'U'}</span>
+              <div style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', padding: '12px 20px' }}>
+                <div className="d-flex justify-content-between align-items-center modal-header-row">
+                  <div className="d-flex align-items-center gap-2">
+                    <div style={{ width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(255,255,255,0.3)' }}>
+                      <span style={{ fontSize: '18px', fontWeight: '700', color: '#fff' }}>{selectedWallet.user?.name?.charAt(0).toUpperCase() || 'U'}</span>
                     </div>
                     <div>
-                      <h5 style={{ color: '#fff', fontWeight: '700', fontSize: '1.3rem', margin: '0 0 4px 0' }}>Transaction History</h5>
-                      <p style={{ color: 'rgba(255,255,255,0.9)', fontWeight: '500', margin: '0 0 2px 0' }}>{selectedWallet.user?.name || 'Unknown'}</p>
-                      <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.85rem', margin: 0 }}>{selectedWallet.user?.email || 'N/A'}</p>
+                      <h5 style={{ color: '#fff', fontWeight: '600', fontSize: '0.95rem', margin: '0 0 1px 0' }}>Transaction History</h5>
+                      <p style={{ color: 'rgba(255,255,255,0.85)', fontWeight: '400', margin: '0', fontSize: '0.75rem' }}>{selectedWallet.user?.name || 'Unknown'} • {selectedWallet.user?.email || 'N/A'}</p>
                     </div>
                   </div>
-                  <button onClick={() => setShowTransactionsModal(false)} style={{ width: '40px', height: '40px', borderRadius: '10px', background: 'rgba(255,255,255,0.25)', border: '2px solid rgba(255,255,255,0.4)', color: '#fff', fontSize: '22px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: '1' }}>×</button>
+                  
+                  <div className="d-flex gap-2 align-items-center modal-header-stats">
+                    <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: '8px', padding: '6px 10px', minWidth: '90px', textAlign: 'center' }}>
+                      <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.6rem', marginBottom: '1px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Balance</p>
+                      <p style={{ color: '#fff', fontSize: '0.9rem', fontWeight: '700', margin: 0 }}>{selectedWallet.totalcoins || 0}</p>
+                    </div>
+                    <div style={{ background: 'rgba(16,185,129,0.3)', borderRadius: '8px', padding: '6px 10px', minWidth: '90px', textAlign: 'center' }}>
+                      <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.6rem', marginBottom: '1px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Earned</p>
+                      <p style={{ color: '#6ee7b7', fontSize: '0.9rem', fontWeight: '700', margin: 0 }}>+{selectedWallet.lifetimeEarned || 0}</p>
+                    </div>
+                    <div style={{ background: 'rgba(239,68,68,0.3)', borderRadius: '8px', padding: '6px 10px', minWidth: '90px', textAlign: 'center' }}>
+                      <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.6rem', marginBottom: '1px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Spent</p>
+                      <p style={{ color: '#fca5a5', fontSize: '0.9rem', fontWeight: '700', margin: 0 }}>-{selectedWallet.lifetimeSpent || 0}</p>
+                    </div>
+                  </div>
+                  
+                  <button className="modal-close-btn" onClick={() => setShowTransactionsModal(false)} style={{ width: '32px', height: '32px', borderRadius: '6px', background: 'rgba(255,255,255,0.25)', border: '1px solid rgba(255,255,255,0.4)', color: '#fff', fontSize: '18px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: '1', flexShrink: 0 }}>×</button>
                 </div>
-                {/* Stats */}
-                <div className="d-flex gap-3 mt-4 flex-wrap">
-                  <div style={{ background: 'rgba(255,255,255,0.15)', borderRadius: '12px', padding: '12px 18px', minWidth: '120px' }}>
-                    <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.7rem', marginBottom: '2px', textTransform: 'uppercase' }}>Balance</p>
-                    <p style={{ color: '#fff', fontSize: '1.1rem', fontWeight: '700', margin: 0 }}>{selectedWallet.totalcoins || 0}</p>
+              </div>
+              
+              {/* Filters Section */}
+              <div style={{ background: '#fff', padding: '10px 20px', borderBottom: '1px solid #e2e8f0' }}>
+                <div className="d-flex align-items-center justify-content-between mb-2">
+                  <h6 style={{ margin: 0, color: '#1e293b', fontWeight: '600', fontSize: '0.8rem' }}>
+                    <FiSearch size={13} style={{ marginRight: '4px', marginTop: '-2px' }} />
+                    Filters
+                  </h6>
+                  <button 
+                    onClick={handleClearFilters}
+                    style={{ 
+                      padding: '3px 10px', 
+                      borderRadius: '5px', 
+                      background: '#f1f5f9', 
+                      border: '1px solid #cbd5e1', 
+                      color: '#475569', 
+                      fontSize: '0.7rem', 
+                      fontWeight: '600', 
+                      cursor: 'pointer',
+                      transition: 'all 0.2s'
+                    }}
+                    onMouseOver={(e) => e.currentTarget.style.background = '#e2e8f0'}
+                    onMouseOut={(e) => e.currentTarget.style.background = '#f1f5f9'}
+                  >
+                    Clear
+                  </button>
+                </div>
+                
+                <div className="wallet-filters-row">
+                  {/* Transaction Type Filter */}
+                  <div className="wallet-filter-item">
+                    <label style={{ fontSize: '0.7rem', fontWeight: '600', color: '#64748b', marginBottom: '3px', display: 'block' }}>Type</label>
+                    <select 
+                      className="form-select form-select-sm"
+                      value={filterType}
+                      onChange={(e) => setFilterType(e.target.value)}
+                      style={{ borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.75rem', padding: '4px 8px' }}
+                    >
+                      <option value="all">All</option>
+                      <option value="credit">Credit</option>
+                      <option value="debit">Debit</option>
+                    </select>
                   </div>
-                  <div style={{ background: 'rgba(16,185,129,0.3)', borderRadius: '12px', padding: '12px 18px', minWidth: '120px' }}>
-                    <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.7rem', marginBottom: '2px', textTransform: 'uppercase' }}>Earned</p>
-                    <p style={{ color: '#6ee7b7', fontSize: '1.1rem', fontWeight: '700', margin: 0 }}>+{selectedWallet.lifetimeEarned || 0}</p>
+
+                  {/* Source Filter (Admin Adjustment) */}
+                  <div className="wallet-filter-item">
+                    <label style={{ fontSize: '0.7rem', fontWeight: '600', color: '#64748b', marginBottom: '3px', display: 'block' }}>Source</label>
+                    <select 
+                      className="form-select form-select-sm"
+                      value={filterSource}
+                      onChange={(e) => setFilterSource(e.target.value)}
+                      style={{ borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.75rem', padding: '4px 8px' }}
+                    >
+                      <option value="all">All</option>
+                      <option value="admin_adjustment">Admin Adjustment</option>
+                      <option value="referral">Referral</option>
+                      <option value="subscription">Subscription</option>
+                    </select>
                   </div>
-                  <div style={{ background: 'rgba(239,68,68,0.3)', borderRadius: '12px', padding: '12px 18px', minWidth: '120px' }}>
-                    <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: '0.7rem', marginBottom: '2px', textTransform: 'uppercase' }}>Spent</p>
-                    <p style={{ color: '#fca5a5', fontSize: '1.1rem', fontWeight: '700', margin: 0 }}>-{selectedWallet.lifetimeSpent || 0}</p>
+
+                  {/* Date Filter */}
+                  <div className="wallet-filter-item">
+                    <label style={{ fontSize: '0.7rem', fontWeight: '600', color: '#64748b', marginBottom: '3px', display: 'block' }}>Date</label>
+                    <input 
+                      type="date"
+                      className="form-control form-control-sm"
+                      value={filterDate}
+                      onChange={(e) => setFilterDate(e.target.value)}
+                      style={{ borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.75rem', padding: '4px 8px' }}
+                    />
+                  </div>
+
+                  {/* Month Filter */}
+                  <div className="wallet-filter-item">
+                    <label style={{ fontSize: '0.7rem', fontWeight: '600', color: '#64748b', marginBottom: '3px', display: 'block' }}>Month</label>
+                    <select 
+                      className="form-select form-select-sm"
+                      value={filterMonth}
+                      onChange={(e) => setFilterMonth(e.target.value)}
+                      style={{ borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.75rem', padding: '4px 8px' }}
+                    >
+                      <option value="">All</option>
+                      <option value="1">Jan</option>
+                      <option value="2">Feb</option>
+                      <option value="3">Mar</option>
+                      <option value="4">Apr</option>
+                      <option value="5">May</option>
+                      <option value="6">Jun</option>
+                      <option value="7">Jul</option>
+                      <option value="8">Aug</option>
+                      <option value="9">Sep</option>
+                      <option value="10">Oct</option>
+                      <option value="11">Nov</option>
+                      <option value="12">Dec</option>
+                    </select>
+                  </div>
+
+                  {/* Year Filter */}
+                  <div className="wallet-filter-item">
+                    <label style={{ fontSize: '0.7rem', fontWeight: '600', color: '#64748b', marginBottom: '3px', display: 'block' }}>Year</label>
+                    <select 
+                      className="form-select form-select-sm"
+                      value={filterYear}
+                      onChange={(e) => setFilterYear(e.target.value)}
+                      style={{ borderRadius: '6px', border: '1px solid #cbd5e1', fontSize: '0.75rem', padding: '4px 8px' }}
+                    >
+                      <option value="">All</option>
+                      <option value="2026">2026</option>
+                      <option value="2025">2025</option>
+                      <option value="2024">2024</option>
+                      <option value="2023">2023</option>
+                      <option value="2022">2022</option>
+                    </select>
                   </div>
                 </div>
+
+                {/* Active Filters Summary */}
+                {(filterType !== 'all' || filterSource !== 'all' || filterDate || filterMonth || filterYear) && (
+                  <div style={{ marginTop: '6px', padding: '5px 10px', background: '#f0fdf4', borderRadius: '5px', border: '1px solid #bbf7d0' }}>
+                    <small style={{ color: '#15803d', fontWeight: '600', fontSize: '0.7rem' }}>
+                      Active Filters: 
+                      {filterType !== 'all' && ` Type: ${filterType.charAt(0).toUpperCase() + filterType.slice(1)}`}
+                      {filterSource !== 'all' && ` | Source: ${filterSource.replace('_', ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}`}
+                      {filterDate && ` | Date: ${format(new Date(filterDate), 'MMM dd, yyyy')}`}
+                      {filterMonth && !filterDate && ` | Month: ${new Date(2000, parseInt(filterMonth) - 1).toLocaleString('default', { month: 'long' })}`}
+                      {filterYear && ` | Year: ${filterYear}`}
+                    </small>
+                  </div>
+                )}
               </div>
               
               {/* Body */}
               <div className="modal-body p-0" style={{ background: '#f8fafc', maxHeight: '450px', overflowY: 'auto' }}>
-                {transactions.length === 0 ? (
+                {getFilteredTransactions().length === 0 ? (
                   <div className="text-center py-5">
                     <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 15px' }}>
                       <FiCreditCard size={35} style={{ color: '#94a3b8' }} />
                     </div>
-                    <p style={{ color: '#64748b', fontWeight: '500' }}>No transactions found</p>
+                    <p style={{ color: '#64748b', fontWeight: '500' }}>
+                      {transactions.length === 0 ? 'No transactions found' : 'No transactions match the selected filters'}
+                    </p>
+                    {transactions.length > 0 && (
+                      <button 
+                        onClick={handleClearFilters}
+                        style={{ 
+                          padding: '8px 20px', 
+                          borderRadius: '8px', 
+                          background: '#667eea', 
+                          border: 'none', 
+                          color: '#fff', 
+                          fontSize: '0.85rem', 
+                          fontWeight: '600', 
+                          cursor: 'pointer',
+                          marginTop: '10px'
+                        }}
+                      >
+                        Clear Filters
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div style={{ padding: '20px' }}>
-                    {transactions.map((transaction, idx) => (
-                      <div key={transaction._id || idx} style={{ background: '#fff', borderRadius: '14px', padding: '16px 20px', marginBottom: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', border: '1px solid #e2e8f0', transition: 'all 0.2s' }}>
-                        <div className="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                    {getFilteredTransactions().map((transaction, idx) => (
+                      <div key={transaction._id || idx} className="wallet-txn-card" style={{ background: '#fff', borderRadius: '14px', padding: '16px 20px', marginBottom: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', border: '1px solid #e2e8f0', transition: 'all 0.2s' }}>
+                        <div className="d-flex align-items-center justify-content-between flex-wrap gap-3 txn-inner">
                           <div className="d-flex align-items-center gap-3">
                             <div style={{ width: '46px', height: '46px', borderRadius: '12px', background: transaction.type === 'credit' ? 'linear-gradient(135deg, #d1fae5, #a7f3d0)' : 'linear-gradient(135deg, #fee2e2, #fecaca)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                               {transaction.type === 'credit' ? <FiArrowDownRight size={22} style={{ color: '#059669' }} /> : <FiArrowUpRight size={22} style={{ color: '#dc2626' }} />}
@@ -585,7 +789,7 @@ const WalletNew = () => {
                               <p style={{ color: '#475569', fontSize: '0.85rem', margin: 0, maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{transaction.description || 'No description'}</p>
                             </div>
                           </div>
-                          <div style={{ textAlign: 'right' }}>
+                          <div className="txn-amount" style={{ textAlign: 'right' }}>
                             <p style={{ fontSize: '1.15rem', fontWeight: '700', margin: '0 0 4px 0', color: transaction.type === 'credit' ? '#059669' : '#dc2626' }}>{transaction.type === 'credit' ? '+' : '-'}{transaction.amount}</p>
                             <span style={{ color: '#94a3b8', fontSize: '0.75rem' }}>{transaction.date ? format(new Date(transaction.date), 'MMM dd, yyyy HH:mm') : 'N/A'}</span>
                           </div>
@@ -598,8 +802,10 @@ const WalletNew = () => {
               
               {/* Footer */}
               <div style={{ background: '#fff', padding: '16px 24px', borderTop: '1px solid #e2e8f0' }}>
-                <div className="d-flex justify-content-between align-items-center">
-                  <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{transactions.length} transaction{transactions.length !== 1 ? 's' : ''}</span>
+                <div className="d-flex justify-content-between align-items-center modal-footer-inner">
+                  <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+                    Showing {getFilteredTransactions().length} of {transactions.length} transaction{transactions.length !== 1 ? 's' : ''}
+                  </span>
                   <button onClick={() => setShowTransactionsModal(false)} style={{ padding: '10px 24px', borderRadius: '10px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: '#fff', fontWeight: '600', cursor: 'pointer' }}>Close</button>
                 </div>
               </div>
@@ -610,22 +816,45 @@ const WalletNew = () => {
 
       {/* coins Modal */}
       {showcoinsModal && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="modal-dialog">
-            <div className="modal-content border-0 shadow-lg">
-              <div className="modal-header border-0" 
-                   style={{ background: coinsModalType === 'add' 
-                     ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
-                     : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }}>
-                <h5 className="modal-title fw-bold text-white">
+        <div className="modal show d-block" style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)', backdropFilter: 'blur(4px)' }}>
+          <div className="modal-dialog modal-dialog-centered">
+            <div className="modal-content border-0 shadow-lg overflow-hidden" style={{ borderRadius: '20px' }}>
+              <div className="modal-header border-0"
+                   style={{
+                     background: 'linear-gradient(180deg, #2196F3 0%, #1976D2 100%)',
+                     padding: '1.15rem 1.25rem'
+                   }}>
+                <h5 className="modal-title wallet-coins-modal-title fw-bold" style={{ color: '#ffffff', marginBottom: 0 }}>
                   {coinsModalType === 'add' ? 'Add Rupees' : 'Deduct Rupees'} - {selectedUserForCoins?.user?.name || 'User'}
                 </h5>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setShowcoinsModal(false)}></button>
+                <button
+                  type="button"
+                  onClick={() => setShowcoinsModal(false)}
+                  aria-label="Close"
+                  className="d-flex align-items-center justify-content-center"
+                  style={{
+                    width: '38px',
+                    height: '38px',
+                    minWidth: '38px',
+                    borderRadius: '10px',
+                    border: '1px solid rgba(255, 255, 255, 0.45)',
+                    background: 'rgba(255, 255, 255, 0.16)',
+                    color: '#ffffff',
+                    fontSize: '1.45rem',
+                    fontWeight: '700',
+                    lineHeight: '1',
+                    boxShadow: '0 8px 20px rgba(0, 0, 0, 0.15)',
+                    padding: 0,
+                    textAlign: 'center'
+                  }}
+                >
+                  <span style={{ display: 'block', lineHeight: 1, transform: 'translateY(-1px)' }}>×</span>
+                </button>
               </div>
               <form onSubmit={handlecoinsSubmit}>
-                <div className="modal-body p-4">
+                <div className="modal-body p-4" style={{ background: 'linear-gradient(180deg, #f8fbff 0%, #ffffff 100%)' }}>
                   {/* User Info */}
-                  <div className="alert alert-secondary small mb-3">
+                  <div className="alert small mb-3" style={{ background: '#eef6ff', border: '1px solid #bfdbfe', color: '#1e293b', borderRadius: '16px' }}>
                     <strong>User:</strong> {selectedUserForCoins?.user?.name || 'N/A'}<br/>
                     <strong>Phone:</strong> {selectedUserForCoins?.user?.phone || 'N/A'}<br/>
                     <strong>Current Balance:</strong> {selectedUserForCoins?.totalcoins || 0} rupees
@@ -655,7 +884,7 @@ const WalletNew = () => {
                     ></textarea>
                   </div>
                 </div>
-                <div className="modal-footer border-0 bg-light">
+                <div className="modal-footer border-0" style={{ background: '#f8fbff' }}>
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -665,7 +894,8 @@ const WalletNew = () => {
                   </button>
                   <button
                     type="submit"
-                    className={`btn ${coinsModalType === 'add' ? 'btn-success' : 'btn-danger'}`}
+                    className="btn text-white border-0"
+                    style={{ background: 'linear-gradient(180deg, #2196F3 0%, #1976D2 100%)' }}
                   >
                     {coinsModalType === 'add' ? 'Add Rupees' : 'Deduct Rupees'}
                   </button>

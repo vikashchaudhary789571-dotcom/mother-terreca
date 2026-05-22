@@ -13,16 +13,19 @@ export const getImageUrl = (path) => {
     return path;
   }
   
+  // Replace backslashes with forward slashes FIRST (Windows path issue)
+  let cleanPath = path.replace(/\\/g, '/');
+  
   // Remove leading slash if present to avoid double slashes
-  let cleanPath = path.startsWith('/') ? path.substring(1) : path;
+  cleanPath = cleanPath.startsWith('/') ? cleanPath.substring(1) : cleanPath;
   
   // If path doesn't start with 'uploads/', add it
-  if (!cleanPath.startsWith('uploads/') && !cleanPath.startsWith('uploads\\')) {
+  if (!cleanPath.startsWith('uploads/')) {
     cleanPath = `uploads/${cleanPath}`;
   }
   
   const fullUrl = `${BASE_IMAGE_URL}/${cleanPath}`;
-  console.log('Image URL generated:', fullUrl, 'from path:', path);
+  console.log('getImageUrl - Input:', path, '| Clean:', cleanPath, '| Output:', fullUrl);
   
   return fullUrl;
 };

@@ -1,6 +1,14 @@
 const mongoose = require('mongoose');
 
 const userSubscriptionSchema = new mongoose.Schema({
+    membershipId: {
+        type: String,
+        unique: true,
+        sparse: true
+    },
+    qrCode: {
+        type: String
+    },
     appUser: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'AppUser',

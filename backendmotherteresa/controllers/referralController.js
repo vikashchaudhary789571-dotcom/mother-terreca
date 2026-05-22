@@ -889,7 +889,7 @@ exports.manualReverseCommission = async (req, res) => {
 // ENHANCED REFERRAL APIs
 // ======================
 
-// @desc    Generate shareable referral link with WhatsApp support
+// @desc    Generate shareable referral link with WhatsApp support and Play Store deep linking
 // @route   GET /api/referrals/share-link
 // @access  Private (AppUser)
 exports.generateShareableLink = async (req, res) => {
@@ -907,35 +907,36 @@ exports.generateShareableLink = async (req, res) => {
         // Base URL (should be configurable)
         const baseUrl = process.env.APP_DEEP_LINK || 'https://motherteresamobile.app';
         const webUrl = process.env.WEB_APP_URL || 'https://motherteresamobile.com';
+        const playStorePackage = 'com.bhoomitechzone.novamax';
         
-        // Generate different share links
-        const referralLink = `${webUrl}/signup?ref=${user.referralCode}`;
-        const deepLink = `${baseUrl}/signup?ref=${user.referralCode}`;
+        // ✅ Play Store referral link — app reads referralCode from Install Referrer API on first launch
+        const playStoreReferralLink = `https://play.google.com/store/apps/details?id=${playStorePackage}&referrer=referralCode%3D${user.referralCode}`;
+        
+        // All links point to Play Store with referrer parameter
+        const referralLink = playStoreReferralLink;
+        const deepLink = playStoreReferralLink;
 
         // Generate share messages for different platforms
         const shareMessages = {
-            default: `🏥 Join Mother Teresa Healthcare using my referral code: ${user.referralCode}
+            default: `� Join me on Mother Teresa App!
 
-✨ Benefits:
-• Get exclusive discounts at partner hospitals
-• Access premium health videos
-• Earn wallet credits
+Use my referral code: ${user.referralCode}
 
-📱 Download now: ${referralLink}`,
+📲 Download & referral auto-fills:
+${playStoreReferralLink}
+
+Download now and get exclusive benefits!`,
             
-            whatsapp: `🏥 *Mother Teresa Healthcare Referral*
+            whatsapp: `🎁 *Join me on Mother Teresa App!*
 
-Hi! I'm using Mother Teresa Healthcare app for amazing health benefits.
+Use my referral code: *${user.referralCode}*
 
-✨ Use my code: *${user.referralCode}*
+📲 Download & referral auto-fills:
+${playStoreReferralLink}
 
-🎁 When you buy membership:
-• I earn referral bonus
-• You get access to all premium features!
-
-📲 Join now: ${referralLink}`,
+Download now and get exclusive benefits!`,
             
-            sms: `Join Mother Teresa Healthcare! Use my code: ${user.referralCode}. Get healthcare discounts & earn rewards! ${referralLink}`,
+            sms: `Join Mother Teresa App! Use my code: ${user.referralCode}. Download: ${playStoreReferralLink}`,
             
             email: {
                 subject: `Join Mother Teresa Healthcare - Special Referral Invite`,
@@ -953,7 +954,11 @@ Use my referral code: ${user.referralCode}
 
 When you purchase a membership, I'll earn a referral bonus.
 
-Sign up here: ${referralLink}
+Download from Play Store (Referral code auto-applies):
+${playStoreReferralLink}
+
+Or sign up on web:
+${referralLink}
 
 Take care of your health!
 
@@ -962,7 +967,7 @@ ${user.name}`
             }
         };
 
-        // WhatsApp share URL
+        // WhatsApp share URL with Play Store link
         const whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareMessages.whatsapp)}`;
 
         res.status(200).json({
@@ -971,13 +976,18 @@ ${user.name}`
                 referralCode: user.referralCode,
                 referralLink,
                 deepLink,
+                playStoreReferralLink, // ✅ NEW: Play Store link with referrer parameter
                 commissionPercentage: settings.commissionPercentage,
                 shareUrls: {
                     whatsapp: whatsappShareUrl,
-                    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(referralLink)}&quote=${encodeURIComponent(shareMessages.default)}`,
+                    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(playStoreReferralLink)}&quote=${encodeURIComponent(shareMessages.default)}`,
                     twitter: `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareMessages.default)}`
                 },
-                shareMessages
+                shareMessages,
+                instructions: {
+                    forUsers: 'Share the Play Store link. When someone downloads and opens the app, your referral code will be automatically applied!',
+                    technicalDetails: 'The Play Store referrer parameter contains your referral code as referralCode=XXXX. The Android app reads this on first launch using the Install Referrer API.'
+                }
             }
         });
     } catch (error) {
@@ -1033,6 +1043,86 @@ exports.validateReferralCode = async (req, res) => {
             success: false,
             valid: false,
             message: 'Error validating referral code',
+            error: error.message
+        });
+    }
+};
+
+// @desc    Extract and validate referral code from Play Store Install Referrer string
+// @route   POST /api/referrals/parse-referrer
+// @access  Public (Called by Android app on first launch)
+exports.parseInstallReferrer = async (req, res) => {
+    try {
+        const { referrerString } = req.body;
+
+        if (!referrerString) {
+            return res.status(400).json({
+                success: false,
+                message: 'Referrer string is required',
+                hasReferral: false
+            });
+        }
+
+        // Parse the referrer string
+        // Format: "referralCode=AAA000009"
+        const params = new URLSearchParams(referrerString);
+        const extractedCode = params.get('referralCode');
+
+        if (!extractedCode) {
+            return res.status(200).json({
+                success: true,
+                hasReferral: false,
+                message: 'No referral code found in install referrer'
+            });
+        }
+
+        const referralCode = extractedCode.toUpperCase();
+
+        // Validate the referral code
+        const settings = await getSettings();
+
+        if (!settings.isActive) {
+            return res.status(400).json({
+                success: false,
+                hasReferral: false,
+                message: 'Referral system is currently inactive'
+            });
+        }
+
+        const referrer = await AppUser.findOne({ 
+            referralCode: referralCode
+        }).select('name referralCode');
+
+        if (!referrer) {
+            return res.status(200).json({
+                success: true,
+                hasReferral: false,
+                valid: false,
+                message: 'Referral code found but invalid',
+                extractedCode: referralCode
+            });
+        }
+
+        // Valid referral code found!
+        res.status(200).json({
+            success: true,
+            hasReferral: true,
+            valid: true,
+            data: {
+                referralCode: referrer.referralCode,
+                referrerName: referrer.name,
+                commissionPercentage: settings.commissionPercentage,
+                expiryDays: settings.expiryDays,
+                message: `Welcome! You were referred by ${referrer.name}. Complete your signup and purchase a membership within ${settings.expiryDays} days to activate the referral.`,
+                autoFill: true // Signal to Android app to auto-fill the referral code field
+            }
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            hasReferral: false,
+            message: 'Error parsing install referrer',
             error: error.message
         });
     }

@@ -1,9 +1,11 @@
 import api from '../config/api';
 
 // Get all withdrawal requests
-export const getAllWithdrawals = async (status = '', page = 1, limit = 20) => {
+export const getAllWithdrawals = async (status = '', page = 1, limit = 20, startDate = '', endDate = '') => {
   const params = { page, limit };
   if (status) params.status = status;
+  if (startDate) params.startDate = startDate;
+  if (endDate) params.endDate = endDate;
   
   const response = await api.get('/referrals/admin/withdrawals', { params });
   return response.data;

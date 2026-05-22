@@ -3,10 +3,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../contexts/NotificationContext';
 import { useRealTime } from '../../contexts/RealTimeContext';
 import { getImageUrl } from '../../utils/mediaUtils';
-import { walletAPI, settlementAPI, videoAPI, api } from '../../utils/api';
+import { walletAPI, settlementAPI, api } from '../../utils/api';
 import ContentCreator from '../shared/ContentCreator';
 import PaymentModal from '../shared/PaymentModal';
-import { LineChart, BarChart, PieChart, StatCard } from '../shared/Charts';
+import { LineChart, PieChart, StatCard } from '../shared/Charts';
 import VideoUpload from '../shared/VideoUpload';
 import VideoList from '../shared/VideoList';
 import VideoAnalytics from '../shared/VideoAnalytics';
@@ -15,9 +15,11 @@ import QRCodeGenerator from '../shared/QRCodeGenerator';
 import SupportQueries from '../shared/SupportQueries';
 import CardPaymentModal from '../shared/CardPaymentModal';
 import SecuritySettings from '../SecuritySettings';
-import TermsAndConditions from './TermsAndConditions';
-import PrivacyPolicy from './PrivacyPolicy';
+import DoctorHospitalTerms from '../shared/DoctorHospitalTerms';
+import PrivacyPolicyViewer from '../shared/PrivacyPolicyViewer';
+import AgreementUpload from '../shared/AgreementUpload';
 import './MedicalDashboard.css';
+import '../shared/PhotoCarousel.css';
 import '../shared/PaymentModal.css';
 
 const MedicalDashboard: React.FC = () => {
@@ -34,14 +36,45 @@ const MedicalDashboard: React.FC = () => {
 
   // Persist activeTab in localStorage to maintain state on refresh
   const [activeTab, setActiveTab] = useState(() => {
+    // Always start with overview on fresh login
     const saved = localStorage.getItem('medical_dashboard_tab');
     return saved || 'overview';
   });
+
+  // Reset to overview when component first mounts (after login)
+  useEffect(() => {
+    // Check if this is a fresh login by seeing if tab was cleared
+    const wasCleared = !localStorage.getItem('medical_dashboard_tab');
+    if (wasCleared) {
+      setActiveTab('overview');
+      localStorage.setItem('medical_dashboard_tab', 'overview');
+    }
+  }, []);
 
   // Save activeTab to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('medical_dashboard_tab', activeTab);
   }, [activeTab]);
+
+  // Mobile Sidebar State
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
+    return typeof window !== 'undefined' && window.innerWidth > 768;
+  });
+
+  // Handle window resize for sidebar responsiveness
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth > 768 && !isSidebarOpen) {
+        setIsSidebarOpen(true);
+      } else if (window.innerWidth <= 768 && isSidebarOpen) {
+        setIsSidebarOpen(false);
+      }
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isSidebarOpen]);
+
   const [showContentCreator, setShowContentCreator] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentService, setPaymentService] = useState<any>(null);
@@ -58,21 +91,18 @@ const MedicalDashboard: React.FC = () => {
   const [selectedDoctor, setSelectedDoctor] = useState<any>(null);
   const [doctorsLoading, setDoctorsLoading] = useState(false);
   const [doctors, setDoctors] = useState<any[]>([]);
-  
+
   // Photo Carousel Modal States
   const [showPhotoCarousel, setShowPhotoCarousel] = useState(false);
   const [carouselPhotos, setCarouselPhotos] = useState<any[]>([]);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
-
-  // Mobile Sidebar State
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Wallet & Settlement State
   const [walletData, setWalletData] = useState<any>(null);
   const [walletLoading, setWalletLoading] = useState(false);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
-  
+
   // ============ NEW EARNING SUMMARY STATE ============
   const [earningSummary, setEarningSummary] = useState({
     todayRupees: 0,
@@ -135,12 +165,12 @@ const MedicalDashboard: React.FC = () => {
       console.log('💰 Fetching overview wallet data...');
       const response = await walletAPI.getMyWallet();
       console.log('💰 Wallet API Response:', response.data);
-      
+
       if (response.data.success) {
         const data = response.data.data;
         const walletBalance = data?.balances?.rupees || 0;
         const totalEarned = data?.lifetime?.rupeesEarned || data?.lifetime?.coinsEarned || 0;
-        
+
         console.log('💰 Setting overview wallet:', { balance: walletBalance, totalEarned });
         setOverviewWallet({
           balance: walletBalance,
@@ -163,37 +193,37 @@ const MedicalDashboard: React.FC = () => {
         console.log('⚠️ User ID not available');
         return;
       }
-      
+
       console.log('🎬 USER ID:', id);
-      
+
       // Call API without status filter to get ALL videos
-      const response = await api.get(`/videos/hospital/${id}`, { 
-        params: { status: '', limit: 1000 } 
+      const response = await api.get(`/videos/hospital/${id}`, {
+        params: { status: '', limit: 1000 }
       });
-      
+
       console.log('🎬 RAW API RESPONSE:', response);
       console.log('🎬 RESPONSE DATA:', response.data);
-      
+
       if (response.data.success) {
         const videos = response.data.data || [];
         console.log('🎬 VIDEOS ARRAY:', videos);
         console.log('🎬 VIDEOS LENGTH:', videos.length);
-        
+
         if (videos.length > 0) {
           console.log('🎬 FIRST VIDEO:', videos[0]);
         }
-        
+
         const published = videos.filter((v: any) => v.publish_status === 'published').length;
         const draft = videos.filter((v: any) => v.publish_status === 'draft').length;
         const expired = videos.filter((v: any) => v.publish_status === 'expired').length;
-        
+
         const stats = {
           totalVideos: videos.length,
           publishedVideos: published,
           draftVideos: draft,
           expiredVideos: expired
         };
-        
+
         console.log('✅✅✅ SETTING STATS:', stats);
         setOverviewVideos(stats);
       } else {
@@ -247,9 +277,11 @@ const MedicalDashboard: React.FC = () => {
     setVideoRefreshTrigger(prev => prev + 1);
   };
 
+  /* 
   const handleVideoEdit = (video: any) => {
     console.log('Edit video:', video);
   };
+  */
 
   const handleVideoDelete = (videoId: string) => {
     console.log('Video deleted:', videoId);
@@ -261,6 +293,7 @@ const MedicalDashboard: React.FC = () => {
     setVideoRefreshTrigger(prev => prev + 1);
   };
 
+  /*
   const handleServicePayment = (serviceType: string, amount: number) => {
     setPaymentService({
       name: user?.name || 'Medical Lab Center',
@@ -271,6 +304,7 @@ const MedicalDashboard: React.FC = () => {
     });
     setShowPaymentModal(true);
   };
+  */
 
   const handlePaymentComplete = (_transactionId: string, amount: number) => {
     addNotification({
@@ -328,7 +362,7 @@ const MedicalDashboard: React.FC = () => {
     } catch (error: any) {
       console.error('❌ Error fetching earning summary:', error);
       setEarningError(error.message || 'Failed to fetch earning summary');
-      
+
       // Set fallback data
       setEarningSummary({
         todayRupees: 0,
@@ -394,16 +428,16 @@ const MedicalDashboard: React.FC = () => {
       setMonthDetailsLoading(true);
       setSelectedMonthDetails(monthData);
       setShowMonthDetailsModal(true);
-      
-      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
-                         'July', 'August', 'September', 'October', 'November', 'December'];
+
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
       const monthNumber = monthNames.indexOf(monthData.monthName) + 1;
-      
+
       const response = await settlementAPI.getDaywiseSummary({
         year: reportYear,
         month: monthNumber
       });
-      
+
       if (response.data.success) {
         setMonthDetailRecords(response.data.data || []);
       }
@@ -420,7 +454,7 @@ const MedicalDashboard: React.FC = () => {
     if (activeTab === 'doctors') {
       setDoctorsLoading(true);
       // Get doctors from user profile
-      const medicalDoctors = user?.medicalDetails?.doctors || [];
+      const medicalDoctors = (user?.medicalDetails as any)?.doctors || [];
       setDoctors(medicalDoctors);
       setDoctorsLoading(false);
     }
@@ -469,7 +503,7 @@ const MedicalDashboard: React.FC = () => {
       fetchTransactions();
       fetchSettlementData();
     }
-    
+
     // Refresh user data and debug log when profile tab is active
     if (activeTab === 'profile') {
       refreshUser(); // Force refresh user data from backend
@@ -483,7 +517,7 @@ const MedicalDashboard: React.FC = () => {
   useEffect(() => {
     console.log('🚀 Component mounted - fetching initial data');
     fetchOverviewWalletData();
-    
+
     // If user is already available, fetch video stats
     const userId = user?.id || user?._id;
     if (userId) {
@@ -531,11 +565,11 @@ const MedicalDashboard: React.FC = () => {
     <div className="medical-dashboard">
       {/* Mobile Menu Toggle */}
       <button
-        className="mobile-menu-toggle"
+        className={`mobile-menu-toggle ${isSidebarOpen ? 'hidden' : ''}`}
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
         aria-label="Toggle Menu"
       >
-        {isSidebarOpen ? '\u2715' : '\u2630'}
+        ☰
       </button>
 
       {/* Sidebar Overlay */}
@@ -548,6 +582,15 @@ const MedicalDashboard: React.FC = () => {
 
       <aside className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
         <div className="sidebar-header">
+          <button className="sidebar-close-btn" onClick={() => setIsSidebarOpen(false)} aria-label="Close Menu">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+          <button className="sidebar-expand-btn" onClick={() => setIsSidebarOpen(true)} aria-label="Open Menu">
+            <div className="hamburger-icon">☰</div>
+          </button>
           <div className="lab-info">
             <div className="lab-avatar">
               {user?.profileImage ? (
@@ -570,13 +613,21 @@ const MedicalDashboard: React.FC = () => {
             { id: 'wallet', label: 'Wallet', icon: '💰' },
             { id: 'profile', label: 'Profile', icon: '👤' },
             { id: 'support', label: 'Support', icon: '💬' },
+            { id: 'agreements', label: 'Agreements', icon: '📄' },
             { id: 'terms', label: 'Terms & Conditions', icon: '📋' },
             { id: 'privacy', label: 'Privacy Policy', icon: '🔒' }
           ].map(tab => (
             <button
               key={tab.id}
               className={`nav-item ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => { setActiveTab(tab.id); setIsSidebarOpen(false); }}
+              data-tooltip={tab.label}
+              onClick={() => {
+                setActiveTab(tab.id);
+                // Only close sidebar on mobile screens
+                if (window.innerWidth <= 768) {
+                  setIsSidebarOpen(false);
+                }
+              }}
             >
               <span className="nav-icon">{tab.icon}</span>
               <span className="nav-label">{tab.label}</span>
@@ -585,7 +636,7 @@ const MedicalDashboard: React.FC = () => {
         </nav>
 
         <div className="sidebar-footer">
-          <button onClick={logout} className="logout-btn">
+          <button onClick={logout} className="logout-btn" data-tooltip="Logout">
             <span className="nav-icon">🚪</span>
             <span className="nav-label">Logout</span>
           </button>
@@ -596,7 +647,7 @@ const MedicalDashboard: React.FC = () => {
         {activeTab === 'overview' && (
           <div style={{ fontFamily: 'Inter, system-ui, sans-serif', padding: '1rem' }}>
             {/* Header */}
-            <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="med-overview-header">
               <div>
                 <h1 style={{
                   fontSize: '2rem',
@@ -611,28 +662,6 @@ const MedicalDashboard: React.FC = () => {
                   Welcome back, {user?.name}! Here's your medical store summary
                 </p>
               </div>
-              <button
-                onClick={() => {
-                  console.log('🔄 Manual refresh triggered');
-                  fetchOverviewWalletData();
-                  fetchOverviewVideoStats();
-                }}
-                style={{
-                  padding: '0.625rem 1.25rem',
-                  background: '#3b82f6',
-                  border: 'none',
-                  borderRadius: '8px',
-                  color: '#ffffff',
-                  fontSize: '0.875rem',
-                  fontWeight: '600',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.5rem'
-                }}
-              >
-                🔄 Refresh Data
-              </button>
             </div>
 
             {/* Quick Stats Grid */}
@@ -653,15 +682,15 @@ const MedicalDashboard: React.FC = () => {
                 transition: 'all 0.2s',
                 position: 'relative'
               }}
-              onClick={() => setActiveTab('wallet')}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
-                e.currentTarget.style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
+                onClick={() => setActiveTab('wallet')}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
                   <span style={{ fontSize: '2rem' }}>💰</span>
@@ -672,8 +701,8 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <div style={{ 
-                  fontSize: '0.8125rem', 
+                <div style={{
+                  fontSize: '0.8125rem',
                   color: '#64748b',
                   paddingTop: '0.75rem',
                   borderTop: '1px solid #f1f5f9'
@@ -693,15 +722,15 @@ const MedicalDashboard: React.FC = () => {
                 transition: 'all 0.2s',
                 position: 'relative'
               }}
-              onClick={() => setActiveTab('videos')}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
-                e.currentTarget.style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
+                onClick={() => setActiveTab('videos')}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
                   <span style={{ fontSize: '2rem' }}>🎬</span>
@@ -712,8 +741,8 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <div style={{ 
-                  fontSize: '0.75rem', 
+                <div style={{
+                  fontSize: '0.75rem',
                   color: '#64748b',
                   paddingTop: '0.75rem',
                   borderTop: '1px solid #f1f5f9',
@@ -750,15 +779,15 @@ const MedicalDashboard: React.FC = () => {
                 transition: 'all 0.2s',
                 position: 'relative'
               }}
-              onClick={() => setActiveTab('profile')}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
-                e.currentTarget.style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
+                onClick={() => setActiveTab('profile')}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
                   <span style={{ fontSize: '2rem' }}>👤</span>
@@ -769,8 +798,8 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <div style={{ 
-                  fontSize: '0.8125rem', 
+                <div style={{
+                  fontSize: '0.8125rem',
                   paddingTop: '0.75rem',
                   borderTop: '1px solid #f1f5f9',
                   display: 'flex',
@@ -801,15 +830,15 @@ const MedicalDashboard: React.FC = () => {
                 transition: 'all 0.2s',
                 position: 'relative'
               }}
-              onClick={() => setActiveTab('support')}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
-                e.currentTarget.style.transform = 'translateY(-2px)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
-                e.currentTarget.style.transform = 'translateY(0)';
-              }}
+                onClick={() => setActiveTab('support')}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.boxShadow = '0 4px 12px rgba(0, 0, 0, 0.12)';
+                  e.currentTarget.style.transform = 'translateY(-2px)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.boxShadow = '0 1px 3px rgba(0, 0, 0, 0.08)';
+                  e.currentTarget.style.transform = 'translateY(0)';
+                }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
                   <span style={{ fontSize: '2rem' }}>💬</span>
@@ -820,8 +849,8 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                   </div>
                 </div>
-                <div style={{ 
-                  fontSize: '0.8125rem', 
+                <div style={{
+                  fontSize: '0.8125rem',
                   color: '#64748b',
                   paddingTop: '0.75rem',
                   borderTop: '1px solid #f1f5f9'
@@ -1032,8 +1061,8 @@ const MedicalDashboard: React.FC = () => {
                   <div>
                     <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.25rem' }}>Location</div>
                     <div style={{ fontSize: '0.875rem', fontWeight: '600', color: '#0f172a' }}>
-                      {user?.address?.city && user?.address?.state 
-                        ? `${user.address.city}, ${user.address.state}` 
+                      {user?.address?.city && user?.address?.state
+                        ? `${user.address.city}, ${user.address.state}`
                         : 'N/A'}
                     </div>
                   </div>
@@ -1315,7 +1344,7 @@ const MedicalDashboard: React.FC = () => {
                         paddingTop: '0.75rem',
                         borderTop: '1px solid #e2e8f0'
                       }}>
-                        <div 
+                        <div
                           style={{
                             fontSize: '0.75rem',
                             fontWeight: '600',
@@ -1375,7 +1404,7 @@ const MedicalDashboard: React.FC = () => {
                           })}
                         </div>
                         {doctor.photos.length > 6 && (
-                          <div 
+                          <div
                             style={{ marginTop: '0.375rem', fontSize: '0.75rem', color: '#64748b', textAlign: 'center', cursor: 'pointer' }}
                             onClick={() => {
                               setCarouselPhotos(doctor.photos);
@@ -1544,12 +1573,11 @@ const MedicalDashboard: React.FC = () => {
         {activeTab === 'wallet' && (
           <div className="payments-tab" style={{ padding: '0 0.5rem' }}>
             {/* Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+            <div className="med-page-header">
               <div>
                 <h2 style={{ fontSize: '1.75rem', fontWeight: '700', color: '#0f172a', margin: 0 }}>Payments & Wallet</h2>
                 <p style={{ color: '#64748b', margin: '0.25rem 0 0 0' }}>Manage your medical store earnings and settlements</p>
               </div>
-
             </div>
 
             {/* Settlement Cards */}
@@ -1806,7 +1834,7 @@ const MedicalDashboard: React.FC = () => {
         )}
 
         {activeTab === 'profile' && (
-          <div style={{ fontFamily: 'Inter, system-ui, sans-serif', padding: '0.5rem' }}>
+          <div style={{ fontFamily: 'Inter, system-ui, sans-serif', padding: '1rem' }}>
             {/* Profile Header */}
             <div style={{
               display: 'flex',
@@ -1843,6 +1871,12 @@ const MedicalDashboard: React.FC = () => {
                 <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0.25rem 0 0 0' }}>
                   Manage your medical store information and settings
                 </p>
+                {user?.uniqueID && (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem', padding: '0.4rem 0.875rem', background: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)', borderRadius: '8px', border: '1px solid #6ee7b7' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '500' }}>Unique ID:</span>
+                    <span style={{ fontSize: '0.9rem', color: '#059669', fontWeight: '700', letterSpacing: '0.5px' }}>{user.uniqueID}</span>
+                  </div>
+                )}
               </div>
               <button
                 onClick={() => setShowProfileEdit(true)}
@@ -1870,7 +1904,7 @@ const MedicalDashboard: React.FC = () => {
             </div>
 
             {/* Profile Cards Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1rem' }}>
               {/* Basic Information */}
               <div style={{
                 background: '#ffffff',
@@ -1880,7 +1914,7 @@ const MedicalDashboard: React.FC = () => {
                 overflow: 'hidden'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -1892,8 +1926,9 @@ const MedicalDashboard: React.FC = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#065f46', margin: 0 }}>Basic Information</h3>
                 </div>
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem' }}>
                   {[
+                    { label: 'Unique ID', value: user?.uniqueID },
                     { label: 'Store Name', value: user?.name },
                     { label: 'Email', value: user?.email },
                     { label: 'Phone', value: user?.phone },
@@ -1908,7 +1943,7 @@ const MedicalDashboard: React.FC = () => {
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       padding: '0.625rem 0',
-                      borderBottom: index < 4 ? '1px solid #f1f5f9' : 'none'
+                      borderBottom: index < 5 ? '1px solid #f1f5f9' : 'none'
                     }}>
                       <span style={{ fontSize: '0.8125rem', color: '#64748b', fontWeight: '500' }}>{item.label}</span>
                       <span style={{ fontSize: '0.875rem', color: '#0f172a', fontWeight: '600' }}>{item.value || 'N/A'}</span>
@@ -1926,7 +1961,7 @@ const MedicalDashboard: React.FC = () => {
                 overflow: 'hidden'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -1938,13 +1973,13 @@ const MedicalDashboard: React.FC = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#3730a3', margin: 0 }}>Medical License Details</h3>
                 </div>
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem' }}>
                   {[
                     { label: 'Medical License', value: user?.medicalDetails?.licenseNumber },
                     { label: 'Drug License', value: user?.medicalDetails?.drugLicenseNumber },
                     { label: 'GST Number', value: user?.medicalDetails?.gstNumber },
-                    { 
-                      label: 'Discount Percentage', 
+                    {
+                      label: 'Discount Percentage',
                       value: user?.medicalDetails?.discountPercentage ? `${user.medicalDetails.discountPercentage}%` : '0%'
                     }
                   ].map((item, index) => (
@@ -1971,7 +2006,7 @@ const MedicalDashboard: React.FC = () => {
                 overflow: 'hidden'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -1986,7 +2021,7 @@ const MedicalDashboard: React.FC = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#b45309', margin: 0 }}>Address & Location</h3>
                 </div>
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem' }}>
                   {[
                     { label: 'Street', value: user?.address?.street },
                     { label: 'Landmark', value: user?.address?.landmark },
@@ -2018,7 +2053,7 @@ const MedicalDashboard: React.FC = () => {
                 overflow: 'hidden'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -2030,7 +2065,7 @@ const MedicalDashboard: React.FC = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#1e40af', margin: 0 }}>Services & Features</h3>
                 </div>
-                <div style={{ padding: '1rem 1.25rem' }}>
+                <div style={{ padding: '1.25rem 1.5rem' }}>
                   <div style={{
                     display: 'flex',
                     justifyContent: 'space-between',
@@ -2081,7 +2116,7 @@ const MedicalDashboard: React.FC = () => {
                   overflow: 'hidden'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
+                    padding: '1.25rem 1.5rem',
                     background: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
@@ -2093,7 +2128,7 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                     <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#9f1239', margin: 0 }}>Specialties</h3>
                   </div>
-                  <div style={{ padding: '1rem 1.25rem' }}>
+                  <div style={{ padding: '1.25rem 1.5rem' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       {user.medicalDetails.specialties.map((specialty: string, index: number) => (
                         <span key={index} style={{
@@ -2122,7 +2157,7 @@ const MedicalDashboard: React.FC = () => {
                   overflow: 'hidden'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
+                    padding: '1.25rem 1.5rem',
                     background: 'linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
@@ -2134,7 +2169,7 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                     <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#065f46', margin: 0 }}>Services Offered</h3>
                   </div>
-                  <div style={{ padding: '1rem 1.25rem' }}>
+                  <div style={{ padding: '1.25rem 1.5rem' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       {user.medicalDetails.services.map((service: string, index: number) => (
                         <span key={index} style={{
@@ -2163,7 +2198,7 @@ const MedicalDashboard: React.FC = () => {
                   overflow: 'hidden'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
+                    padding: '1.25rem 1.5rem',
                     background: 'linear-gradient(135deg, #fed7aa 0%, #fdba74 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
@@ -2175,7 +2210,7 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                     <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#9a3412', margin: 0 }}>Brands Available</h3>
                   </div>
-                  <div style={{ padding: '1rem 1.25rem' }}>
+                  <div style={{ padding: '1.25rem 1.5rem' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       {user.medicalDetails.brandsAvailable.map((brand: string, index: number) => (
                         <span key={index} style={{
@@ -2204,7 +2239,7 @@ const MedicalDashboard: React.FC = () => {
                   overflow: 'hidden'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
+                    padding: '1.25rem 1.5rem',
                     background: 'linear-gradient(135deg, #c7d2fe 0%, #a5b4fc 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
@@ -2216,7 +2251,7 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                     <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#3730a3', margin: 0 }}>Payment Modes</h3>
                   </div>
-                  <div style={{ padding: '1rem 1.25rem' }}>
+                  <div style={{ padding: '1.25rem 1.5rem' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                       {user.medicalDetails.paymentModes.map((mode: string, index: number) => (
                         <span key={index} style={{
@@ -2245,7 +2280,7 @@ const MedicalDashboard: React.FC = () => {
                 gridColumn: '1 / -1'
               }}>
                 <div style={{
-                  padding: '1rem 1.25rem',
+                  padding: '1.25rem 1.5rem',
                   background: 'linear-gradient(135deg, #fce7f3 0%, #fbcfe8 100%)',
                   borderBottom: '1px solid #e2e8f0',
                   display: 'flex',
@@ -2257,7 +2292,7 @@ const MedicalDashboard: React.FC = () => {
                   </div>
                   <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#9f1239', margin: 0 }}>Pharmacist Information</h3>
                 </div>
-                <div style={{ padding: '1.5rem 1.25rem' }}>
+                <div style={{ padding: '1.5rem 1.5rem' }}>
                   {!user?.medicalDetails?.pharmacist ? (
                     <div style={{
                       textAlign: 'center',
@@ -2273,230 +2308,191 @@ const MedicalDashboard: React.FC = () => {
                     </div>
                   ) : (
                     <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '1.5rem', alignItems: 'start' }}>
-                      {/* Pharmacist Photo */}
-                      {user?.medicalDetails?.pharmacist?.photo && (
-                        <div>
-                          <img
-                            src={getImageUrl(user.medicalDetails.pharmacist.photo)}
-                            alt={user.medicalDetails.pharmacist.name}
-                            style={{
-                              width: '120px',
-                              height: '120px',
-                              borderRadius: '12px',
-                              objectFit: 'cover',
-                              border: '3px solid #ec4899',
-                              boxShadow: '0 4px 12px rgba(236, 72, 153, 0.2)'
-                            }}
-                          />
+                      <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '1.5rem', alignItems: 'start' }}>
+                        {/* Pharmacist Photo */}
+                        {user?.medicalDetails?.pharmacist?.photo && (
+                          <div>
+                            <img
+                              src={getImageUrl(user.medicalDetails.pharmacist.photo)}
+                              alt={user.medicalDetails.pharmacist.name}
+                              style={{
+                                width: '120px',
+                                height: '120px',
+                                borderRadius: '12px',
+                                objectFit: 'cover',
+                                border: '3px solid #ec4899',
+                                boxShadow: '0 4px 12px rgba(236, 72, 153, 0.2)'
+                              }}
+                            />
+                          </div>
+                        )}
+
+                        {/* Pharmacist Details Grid */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0.75rem' }}>
+                          {[
+                            { label: 'Name', value: user?.medicalDetails?.pharmacist?.name },
+                            { label: 'Registration Number', value: user?.medicalDetails?.pharmacist?.registrationNumber },
+                            { label: 'Phone', value: user?.medicalDetails?.pharmacist?.phone },
+                            { label: 'Designation', value: user?.medicalDetails?.pharmacist?.designation },
+                            { label: 'Experience', value: user?.medicalDetails?.pharmacist?.experience ? `${user.medicalDetails.pharmacist.experience} years` : 'N/A' },
+                            {
+                              label: 'Working Hours',
+                              value: user?.medicalDetails?.pharmacist?.timings?.from && user?.medicalDetails?.pharmacist?.timings?.to
+                                ? `${user.medicalDetails.pharmacist.timings.from} - ${user.medicalDetails.pharmacist.timings.to}`
+                                : 'N/A'
+                            }
+                          ].map((item, index) => (
+                            <div key={index} style={{
+                              display: 'flex',
+                              flexDirection: 'column',
+                              padding: '0.625rem',
+                              background: '#f8fafc',
+                              borderRadius: '8px'
+                            }}>
+                              <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '500', marginBottom: '0.25rem' }}>
+                                {item.label}
+                              </span>
+                              <span style={{ fontSize: '0.875rem', color: '#0f172a', fontWeight: '600' }}>
+                                {item.value || 'N/A'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Qualifications */}
+                      {user?.medicalDetails?.pharmacist?.degrees && user.medicalDetails.pharmacist.degrees.length > 0 && (
+                        <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
+                          <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748b', marginBottom: '0.75rem' }}>
+                            Qualifications
+                          </h4>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            {user.medicalDetails.pharmacist.degrees.map((degree: string, index: number) => (
+                              <span key={index} style={{
+                                padding: '0.375rem 0.875rem',
+                                background: '#f1f5f9',
+                                borderRadius: '20px',
+                                fontSize: '0.8125rem',
+                                fontWeight: '500',
+                                color: '#475569'
+                              }}>
+                                🎓 {degree}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       )}
 
-                      {/* Pharmacist Details Grid */}
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '0.75rem' }}>
-                        {[
-                          { label: 'Name', value: user?.medicalDetails?.pharmacist?.name },
-                          { label: 'Registration Number', value: user?.medicalDetails?.pharmacist?.registrationNumber },
-                          { label: 'Phone', value: user?.medicalDetails?.pharmacist?.phone },
-                          { label: 'Designation', value: user?.medicalDetails?.pharmacist?.designation },
-                          { label: 'Experience', value: user?.medicalDetails?.pharmacist?.experience ? `${user.medicalDetails.pharmacist.experience} years` : 'N/A' },
-                          {
-                            label: 'Working Hours',
-                            value: user?.medicalDetails?.pharmacist?.timings?.from && user?.medicalDetails?.pharmacist?.timings?.to
-                              ? `${user.medicalDetails.pharmacist.timings.from} - ${user.medicalDetails.pharmacist.timings.to}`
-                              : 'N/A'
-                          }
-                        ].map((item, index) => (
-                          <div key={index} style={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            padding: '0.625rem',
-                            background: '#f8fafc',
-                            borderRadius: '8px'
-                          }}>
-                            <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '500', marginBottom: '0.25rem' }}>
-                              {item.label}
-                            </span>
-                            <span style={{ fontSize: '0.875rem', color: '#0f172a', fontWeight: '600' }}>
-                              {item.value || 'N/A'}
-                            </span>
+                      {/* Available Days */}
+                      {user?.medicalDetails?.pharmacist?.availableDays && user.medicalDetails.pharmacist.availableDays.length > 0 && (
+                        <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
+                          <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748b', marginBottom: '0.75rem' }}>
+                            Available Days
+                          </h4>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                            {user.medicalDetails.pharmacist.availableDays.map((day: string, index: number) => (
+                              <span key={index} style={{
+                                padding: '0.375rem 0.875rem',
+                                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                                color: 'white',
+                                borderRadius: '20px',
+                                fontSize: '0.8125rem',
+                                fontWeight: '600'
+                              }}>
+                                📅 {day}
+                              </span>
+                            ))}
                           </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Qualifications */}
-                    {user?.medicalDetails?.pharmacist?.degrees && user.medicalDetails.pharmacist.degrees.length > 0 && (
-                      <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
-                        <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748b', marginBottom: '0.75rem' }}>
-                          Qualifications
-                        </h4>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          {user.medicalDetails.pharmacist.degrees.map((degree: string, index: number) => (
-                            <span key={index} style={{
-                              padding: '0.375rem 0.875rem',
-                              background: '#f1f5f9',
-                              borderRadius: '20px',
-                              fontSize: '0.8125rem',
-                              fontWeight: '500',
-                              color: '#475569'
-                            }}>
-                              🎓 {degree}
-                            </span>
-                          ))}
                         </div>
-                      </div>
-                    )}
+                      )}
 
-                    {/* Available Days */}
-                    {user?.medicalDetails?.pharmacist?.availableDays && user.medicalDetails.pharmacist.availableDays.length > 0 && (
+                      {/* Status */}
                       <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
                         <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748b', marginBottom: '0.75rem' }}>
-                          Available Days
+                          Status
                         </h4>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-                          {user.medicalDetails.pharmacist.availableDays.map((day: string, index: number) => (
-                            <span key={index} style={{
-                              padding: '0.375rem 0.875rem',
-                              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                              color: 'white',
-                              borderRadius: '20px',
-                              fontSize: '0.8125rem',
-                              fontWeight: '600'
-                            }}>
-                              📅 {day}
-                            </span>
-                          ))}
-                        </div>
+                        <span style={{
+                          padding: '0.5rem 1rem',
+                          borderRadius: '20px',
+                          fontSize: '0.8125rem',
+                          fontWeight: '600',
+                          background: user?.medicalDetails?.pharmacist?.isActive
+                            ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)'
+                            : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                          color: 'white',
+                          display: 'inline-block'
+                        }}>
+                          {user?.medicalDetails?.pharmacist?.isActive ? '✓ Active' : '✗ Inactive'}
+                        </span>
                       </div>
-                    )}
 
-                    {/* Certificates */}
-                    {user?.medicalDetails?.pharmacist?.certificates && user.medicalDetails.pharmacist.certificates.length > 0 && (
-                      <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
-                        <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748b', marginBottom: '0.75rem' }}>
-                          Certificates
-                        </h4>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
-                          {user.medicalDetails.pharmacist.certificates.map((cert: any, index: number) => (
-                            <div key={index} style={{
-                              padding: '0.75rem',
-                              background: '#f8fafc',
-                              borderRadius: '8px',
-                              border: '1px solid #e2e8f0',
+                      {/* Gallery Photos */}
+                      {user?.medicalDetails?.pharmacist?.photos && user.medicalDetails.pharmacist.photos.length > 0 && (
+                        <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
+                          <h4
+                            style={{
+                              fontSize: '0.875rem',
+                              fontWeight: '600',
+                              color: '#64748b',
+                              marginBottom: '0.75rem',
+                              cursor: 'pointer',
                               display: 'flex',
                               alignItems: 'center',
-                              gap: '0.5rem'
-                            }}>
-                              <span style={{ fontSize: '1.25rem' }}>📜</span>
-                              <div style={{ flex: 1 }}>
-                                <div style={{ fontSize: '0.8125rem', fontWeight: '600', color: '#0f172a' }}>
-                                  {typeof cert === 'string' ? cert : cert.name || 'Certificate'}
-                                </div>
-                                {typeof cert === 'object' && cert.url && (
-                                  <a 
-                                    href={getImageUrl(cert.url)} 
-                                    target="_blank" 
-                                    rel="noopener noreferrer"
-                                    style={{ fontSize: '0.75rem', color: '#3b82f6', textDecoration: 'none' }}
-                                  >
-                                    View Certificate →
-                                  </a>
+                              gap: '0.25rem'
+                            }}
+                            onClick={() => {
+                              setCarouselPhotos(user?.medicalDetails?.pharmacist?.photos || []);
+                              setCurrentPhotoIndex(0);
+                              setShowPhotoCarousel(true);
+                            }}
+                          >
+                            📸 Photo Gallery ({user?.medicalDetails?.pharmacist?.photos?.length || 0})
+                          </h4>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '0.75rem' }}>
+                            {(user?.medicalDetails?.pharmacist?.photos || []).map((photo: any, index: number) => (
+                              <div
+                                key={index}
+                                style={{
+                                  position: 'relative',
+                                  aspectRatio: '1',
+                                  borderRadius: '8px',
+                                  overflow: 'hidden',
+                                  cursor: 'pointer',
+                                  border: '2px solid #e2e8f0',
+                                  transition: 'transform 0.2s'
+                                }}
+                                onClick={() => {
+                                  setCarouselPhotos(user?.medicalDetails?.pharmacist?.photos || []);
+                                  setCurrentPhotoIndex(index);
+                                  setShowPhotoCarousel(true);
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
+                                onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+                              >
+                                <img
+                                  src={getImageUrl(photo.url)}
+                                  alt={photo.caption || 'Gallery'}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                                {photo.caption && (
+                                  <div style={{
+                                    position: 'absolute',
+                                    bottom: 0,
+                                    left: 0,
+                                    right: 0,
+                                    background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
+                                    padding: '0.5rem',
+                                    fontSize: '0.75rem',
+                                    color: 'white'
+                                  }}>
+                                    {photo.caption}
+                                  </div>
                                 )}
                               </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    )}
-
-                    {/* Status */}
-                    <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
-                      <h4 style={{ fontSize: '0.875rem', fontWeight: '600', color: '#64748b', marginBottom: '0.75rem' }}>
-                        Status
-                      </h4>
-                      <span style={{
-                        padding: '0.5rem 1rem',
-                        borderRadius: '20px',
-                        fontSize: '0.8125rem',
-                        fontWeight: '600',
-                        background: user?.medicalDetails?.pharmacist?.isActive 
-                          ? 'linear-gradient(135deg, #10b981 0%, #059669 100%)' 
-                          : 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
-                        color: 'white',
-                        display: 'inline-block'
-                      }}>
-                        {user?.medicalDetails?.pharmacist?.isActive ? '✓ Active' : '✗ Inactive'}
-                      </span>
-                    </div>
-
-                    {/* Gallery Photos */}
-                    {user?.medicalDetails?.pharmacist?.photos && user.medicalDetails.pharmacist.photos.length > 0 && (
-                      <div style={{ marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid #f1f5f9' }}>
-                        <h4 
-                          style={{ 
-                            fontSize: '0.875rem', 
-                            fontWeight: '600', 
-                            color: '#64748b', 
-                            marginBottom: '0.75rem',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.25rem'
-                          }}
-                          onClick={() => {
-                            setCarouselPhotos(user.medicalDetails.pharmacist.photos);
-                            setCurrentPhotoIndex(0);
-                            setShowPhotoCarousel(true);
-                          }}
-                        >
-                          📸 Photo Gallery ({user.medicalDetails.pharmacist.photos.length})
-                        </h4>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: '0.75rem' }}>
-                          {user.medicalDetails.pharmacist.photos.map((photo: any, index: number) => (
-                            <div 
-                              key={index} 
-                              style={{ 
-                                position: 'relative', 
-                                aspectRatio: '1', 
-                                borderRadius: '8px', 
-                                overflow: 'hidden',
-                                cursor: 'pointer',
-                                border: '2px solid #e2e8f0',
-                                transition: 'transform 0.2s'
-                              }}
-                              onClick={() => {
-                                setCarouselPhotos(user.medicalDetails.pharmacist.photos);
-                                setCurrentPhotoIndex(index);
-                                setShowPhotoCarousel(true);
-                              }}
-                              onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
-                              onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                            >
-                              <img
-                                src={getImageUrl(photo.url)}
-                                alt={photo.caption || 'Gallery'}
-                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                              />
-                              {photo.caption && (
-                                <div style={{
-                                  position: 'absolute',
-                                  bottom: 0,
-                                  left: 0,
-                                  right: 0,
-                                  background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
-                                  padding: '0.5rem',
-                                  fontSize: '0.75rem',
-                                  color: 'white'
-                                }}>
-                                  {photo.caption}
-                                </div>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
+                      )}
                     </>
                   )}
                 </div>
@@ -2511,9 +2507,9 @@ const MedicalDashboard: React.FC = () => {
                   border: '1px solid #e2e8f0',
                   overflow: 'hidden'
                 }}>
-                  <div 
+                  <div
                     style={{
-                      padding: '1rem 1.25rem',
+                      padding: '1.25rem 1.5rem',
                       background: 'linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)',
                       borderBottom: '1px solid #e2e8f0',
                       display: 'flex',
@@ -2522,7 +2518,7 @@ const MedicalDashboard: React.FC = () => {
                       cursor: 'pointer'
                     }}
                     onClick={() => {
-                      setCarouselPhotos(user.images.gallery);
+                      setCarouselPhotos(user?.images?.gallery || []);
                       setCurrentPhotoIndex(0);
                       setShowPhotoCarousel(true);
                     }}
@@ -2530,25 +2526,25 @@ const MedicalDashboard: React.FC = () => {
                     <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem' }}>
                       📸
                     </div>
-                    <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#92400e', margin: 0 }}>Medical Store Gallery ({user.images.gallery.length})</h3>
+                    <h3 style={{ fontSize: '0.9375rem', fontWeight: '600', color: '#92400e', margin: 0 }}>Medical Store Gallery ({user?.images?.gallery?.length || 0})</h3>
                   </div>
                   <div style={{ padding: '1.25rem' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '1rem' }}>
-                      {user.images.gallery.map((photo: any, index: number) => (
-                        <div 
-                          key={index} 
-                          style={{ 
-                            position: 'relative', 
-                            aspectRatio: '1', 
-                            borderRadius: '12px', 
-                            overflow: 'hidden', 
+                      {(user?.images?.gallery || []).map((photo: any, index: number) => (
+                        <div
+                          key={index}
+                          style={{
+                            position: 'relative',
+                            aspectRatio: '1',
+                            borderRadius: '12px',
+                            overflow: 'hidden',
                             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
                             cursor: 'pointer',
                             border: '2px solid #e2e8f0',
                             transition: 'transform 0.2s, box-shadow 0.2s'
                           }}
                           onClick={() => {
-                            setCarouselPhotos(user.images.gallery);
+                            setCarouselPhotos(user?.images?.gallery || []);
                             setCurrentPhotoIndex(index);
                             setShowPhotoCarousel(true);
                           }}
@@ -2598,7 +2594,7 @@ const MedicalDashboard: React.FC = () => {
                   gridColumn: '1 / -1'
                 }}>
                   <div style={{
-                    padding: '1rem 1.25rem',
+                    padding: '1.25rem 1.5rem',
                     background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)',
                     borderBottom: '1px solid #e2e8f0',
                     display: 'flex',
@@ -2641,7 +2637,10 @@ const MedicalDashboard: React.FC = () => {
                 margin: '0.25rem 0 0 0'
               }}>Manage your subscription plans and partnerships</p>
             </div>
-            <SubscriptionManagement />
+            {/* <SubscriptionManagement /> */}
+            <div style={{ padding: '2rem', textAlign: 'center', background: '#f8fafc', borderRadius: '12px' }}>
+              <p style={{ color: '#64748b' }}>Subscription management features coming soon.</p>
+            </div>
           </div>
         )}
 
@@ -2670,17 +2669,22 @@ const MedicalDashboard: React.FC = () => {
 
         {/* Terms & Conditions Tab */}
         {activeTab === 'terms' && (
-          <TermsAndConditions />
+          <DoctorHospitalTerms isOpen={true} onClose={() => {}} isEmbedded={true} userType="medical" />
         )}
 
         {/* Privacy Policy Tab */}
         {activeTab === 'privacy' && (
-          <PrivacyPolicy />
+          <PrivacyPolicyViewer entityType="medical" />
         )}
 
         {/* Support Tab */}
         {activeTab === 'support' && (
           <SupportQueries />
+        )}
+
+        {/* Agreements Tab */}
+        {activeTab === 'agreements' && (
+          <AgreementUpload userRole="medical" />
         )}
 
       </main>
@@ -2805,95 +2809,24 @@ const MedicalDashboard: React.FC = () => {
 
       {/* Photo Carousel Modal */}
       {showPhotoCarousel && carouselPhotos.length > 0 && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          background: 'rgba(0, 0, 0, 0.95)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          zIndex: 10000,
-          padding: '2rem'
-        }}>
+        <div className="photo-carousel-overlay">
           <button
+            className="carousel-close-btn"
             onClick={() => setShowPhotoCarousel(false)}
-            style={{
-              position: 'absolute',
-              top: '1rem',
-              right: '1rem',
-              background: 'rgba(255, 255, 255, 0.2)',
-              color: 'white',
-              border: 'none',
-              borderRadius: '50%',
-              width: '48px',
-              height: '48px',
-              fontSize: '1.5rem',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'all 0.2s',
-              zIndex: 10001
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)'}
-            onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
           >
             ✕
           </button>
           {carouselPhotos.length > 1 && (
             <>
               <button
+                className="carousel-prev-btn"
                 onClick={() => setCurrentPhotoIndex((prev) => (prev === 0 ? carouselPhotos.length - 1 : prev - 1))}
-                style={{
-                  position: 'absolute',
-                  left: '1rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '56px',
-                  height: '56px',
-                  fontSize: '2rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s',
-                  zIndex: 10001
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
               >
                 ‹
               </button>
               <button
+                className="carousel-next-btn"
                 onClick={() => setCurrentPhotoIndex((prev) => (prev === carouselPhotos.length - 1 ? 0 : prev + 1))}
-                style={{
-                  position: 'absolute',
-                  right: '1rem',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  color: 'white',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: '56px',
-                  height: '56px',
-                  fontSize: '2rem',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  transition: 'all 0.2s',
-                  zIndex: 10001
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)'}
-                onMouseLeave={(e) => e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)'}
               >
                 ›
               </button>
@@ -2908,8 +2841,8 @@ const MedicalDashboard: React.FC = () => {
             gap: '1rem'
           }}>
             <img
-              src={getImageUrl(typeof carouselPhotos[currentPhotoIndex] === 'string' 
-                ? carouselPhotos[currentPhotoIndex] 
+              src={getImageUrl(typeof carouselPhotos[currentPhotoIndex] === 'string'
+                ? carouselPhotos[currentPhotoIndex]
                 : carouselPhotos[currentPhotoIndex]?.url || '')}
               alt={`Photo ${currentPhotoIndex + 1}`}
               style={{
@@ -2993,7 +2926,7 @@ const MedicalDashboard: React.FC = () => {
                   {selectedMonthDetails?.monthName} {reportYear} - Daily Settlements
                 </h3>
                 <p style={{ margin: '0.5rem 0 0 0', fontSize: '0.875rem', color: '#166534', fontWeight: '600' }}>
-                  Total: ₹{selectedMonthDetails?.totalCoins?.toLocaleString('en-IN')} | 
+                  Total: ₹{selectedMonthDetails?.totalCoins?.toLocaleString('en-IN')} |
                   Days: {selectedMonthDetails?.totalDays}
                 </p>
               </div>
@@ -3022,14 +2955,14 @@ const MedicalDashboard: React.FC = () => {
             <div style={{ flex: 1, overflow: 'auto', padding: '1.5rem' }}>
               {monthDetailsLoading ? (
                 <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-                  <div style={{ 
-                    width: '48px', 
-                    height: '48px', 
-                    border: '4px solid #e2e8f0', 
-                    borderTopColor: '#3b82f6', 
-                    borderRadius: '50%', 
-                    animation: 'spin 1s linear infinite', 
-                    margin: '0 auto 1rem' 
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    border: '4px solid #e2e8f0',
+                    borderTopColor: '#3b82f6',
+                    borderRadius: '50%',
+                    animation: 'spin 1s linear infinite',
+                    margin: '0 auto 1rem'
                   }}></div>
                   Loading daily records...
                 </div>
@@ -3056,7 +2989,7 @@ const MedicalDashboard: React.FC = () => {
                       {monthDetailRecords.map((record: any, idx: number) => (
                         <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
                           <td style={{ padding: '1rem', fontSize: '0.875rem', color: '#0f172a' }}>
-                            {new Date(record.settlementDate).toLocaleDateString('en-IN', { 
+                            {new Date(record.settlementDate).toLocaleDateString('en-IN', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric'
@@ -3092,9 +3025,9 @@ const MedicalDashboard: React.FC = () => {
                   </table>
                 </div>
               ) : (
-                <div style={{ 
-                  padding: '3rem', 
-                  textAlign: 'center', 
+                <div style={{
+                  padding: '3rem',
+                  textAlign: 'center',
                   color: '#94a3b8',
                   background: '#f8fafc',
                   borderRadius: '12px'

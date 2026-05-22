@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { authAPI, specializationAPI } from '../../utils/api';
+import { getMediaUrl } from '../../utils/mediaUtils';
 import './ProfileEditModal.css';
 
 interface Facility {
@@ -83,6 +84,7 @@ const ProfileEditModal = ({ user, onClose, onSuccess }: ProfileEditModalProps) =
   // Basic Information
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [whatsappNumber, setWhatsappNumber] = useState((user as any)?.whatsappNumber || '');
   const [website, setWebsite] = useState(user?.website || user?.hospitalDetails?.website || '');
   const [description, setDescription] = useState(user?.description || '');
 
@@ -388,6 +390,11 @@ const ProfileEditModal = ({ user, onClose, onSuccess }: ProfileEditModalProps) =
         errors.phone = 'Phone number must be exactly 10 digits';
       }
 
+      // WhatsApp number validation (optional but if provided must be valid)
+      if (whatsappNumber.trim() && !/^[0-9]{10}$/.test(whatsappNumber)) {
+        errors.whatsappNumber = 'WhatsApp number must be exactly 10 digits';
+      }
+
       if (!city.trim()) {
         errors.city = 'City is required';
       }
@@ -413,6 +420,7 @@ const ProfileEditModal = ({ user, onClose, onSuccess }: ProfileEditModalProps) =
       const profileData = {
         name: name.trim(),
         phone: phone.trim(),
+        whatsappNumber: whatsappNumber.trim() || undefined,
         description: description.trim(),
         website: website.trim(),
         address: {
@@ -549,6 +557,17 @@ const ProfileEditModal = ({ user, onClose, onSuccess }: ProfileEditModalProps) =
                     className={fieldErrors.phone ? 'error' : ''}
                   />
                   {fieldErrors.phone && <span className="field-error">{fieldErrors.phone}</span>}
+                </div>
+                <div className="form-group">
+                  <label>WhatsApp Number</label>
+                  <input 
+                    type="tel" 
+                    value={whatsappNumber} 
+                    onChange={(e) => setWhatsappNumber(e.target.value)} 
+                    placeholder="10-digit number (optional)"
+                    className={fieldErrors.whatsappNumber ? 'error' : ''}
+                  />
+                  {fieldErrors.whatsappNumber && <span className="field-error">{fieldErrors.whatsappNumber}</span>}
                 </div>
                 <div className="form-group">
                   <label>Registration Number</label>
@@ -1167,7 +1186,7 @@ const ProfileEditModal = ({ user, onClose, onSuccess }: ProfileEditModalProps) =
                         }}
                       >
                         <img 
-                          src={image.url} 
+                          src={getMediaUrl(image.url)} 
                           alt={image.caption || `Gallery Image ${index + 1}`}
                           style={{ 
                             width: '100%', 

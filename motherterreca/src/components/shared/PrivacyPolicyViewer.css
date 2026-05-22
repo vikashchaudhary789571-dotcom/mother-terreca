@@ -257,14 +257,17 @@
   color: #475569;
   font-size: 0.95rem;
   line-height: 1.7;
+  text-align: left;
 }
 
 .section-body p {
   margin-bottom: 0.75rem;
+  text-align: left;
 }
 
 .section-body p:last-child {
   margin-bottom: 0;
+  text-align: left;
 }
 
 .no-content {
@@ -288,6 +291,12 @@
 
   .privacy-viewer-header h1 {
     font-size: 1.25rem;
+    text-align: center;
+  }
+
+  .policy-description,
+  .policy-meta {
+    text-align: center;
   }
 
   .policy-meta {
@@ -314,5 +323,23 @@
 
   .section-body {
     font-size: 0.9rem;
+  }
+
+  /* Keep policy content left-aligned on mobile across all provider dashboards */
+  .privacy-viewer-container .privacy-viewer-content .policy-sections,
+  .privacy-viewer-container .privacy-viewer-content .policy-section,
+  .privacy-viewer-container .privacy-viewer-content .section-heading,
+  .privacy-viewer-container .privacy-viewer-content .section-body,
+  .privacy-viewer-container .privacy-viewer-content .section-body p,
+  .privacy-viewer-container .privacy-viewer-content .policy-content-html,
+  .privacy-viewer-container .privacy-viewer-content .policy-content-html p,
+  .privacy-viewer-container .privacy-viewer-content .policy-content-html ul,
+  .privacy-viewer-container .privacy-viewer-content .policy-content-html ol,
+  .privacy-viewer-container .privacy-viewer-content .policy-content-html li {
+    text-align: left !important;
+  }
+
+  .privacy-viewer-container .privacy-viewer-content .section-heading {
+    justify-content: flex-start !important;
   }
 }

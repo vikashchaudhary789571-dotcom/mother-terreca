@@ -132,6 +132,20 @@ exports.createPlan = async (req, res) => {
 
         console.log('Cleaned features:', cleanedFeatures);
 
+        // CHECK IF PLAN NAME ALREADY EXISTS (Manual check to be 100% sure)
+        const existingPlan = await SubscriptionPlan.findOne({ 
+            planName: { $regex: new RegExp(`^${planName.trim()}$`, 'i') } 
+        });
+
+        if (existingPlan) {
+            console.log('CONFLICTING PLAN FOUND:', existingPlan);
+            return res.status(400).json({
+                success: false,
+                message: `The plan name '${planName.trim()}' already exists (ID: ${existingPlan._id}). Please use a unique name.`,
+                existingPlanId: existingPlan._id
+            });
+        }
+
         // Create new subscription plan
         const newPlan = new SubscriptionPlan({
             planName: planName.trim(),
@@ -143,17 +157,14 @@ exports.createPlan = async (req, res) => {
             isActive: isActive !== undefined ? isActive : true
         });
 
-        console.log('Creating new plan:', JSON.stringify(newPlan.toObject(), null, 2));
+        console.log('Attempting to save new plan:', newPlan);
 
         let plan;
         try {
             plan = await newPlan.save();
             console.log('Plan created successfully:', plan._id);
         } catch (saveError) {
-            console.error('SAVE ERROR:', saveError);
-            console.error('SAVE ERROR NAME:', saveError.name);
-            console.error('SAVE ERROR MESSAGE:', saveError.message);
-            console.error('SAVE ERROR ERRORS:', saveError.errors);
+            console.error('SAVE ERROR DETAILS:', saveError);
             throw saveError;
         }
 
@@ -164,14 +175,22 @@ exports.createPlan = async (req, res) => {
         });
     } catch (error) {
         console.error('Error creating subscription plan:', error);
-        console.error('Error stack:', error.stack);
-        console.error('Error name:', error.name);
-        console.error('Error code:', error.code);
         
         if (error.code === 11000) {
+            let field = 'unknown';
+            let value = 'unknown';
+            
+            if (error.keyValue) {
+                field = Object.keys(error.keyValue)[0];
+                value = error.keyValue[field];
+            }
+            
             return res.status(400).json({
                 success: false,
-                message: 'Plan name already exists'
+                message: `Duplicate Entry Error: The ${field} '${value}' is already used.`,
+                duplicateField: field,
+                duplicateValue: value,
+                debug_error: error
             });
         }
 
@@ -180,14 +199,16 @@ exports.createPlan = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: 'Validation error',
-                errors: messages
+                errors: messages,
+                debug_error: error
             });
         }
 
         res.status(500).json({
             success: false,
             message: 'Server error while creating subscription plan',
-            error: error.message
+            error: error.message,
+            stack: error.stack
         });
     }
 };

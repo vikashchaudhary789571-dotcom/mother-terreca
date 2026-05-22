@@ -5,6 +5,7 @@ import {
   FiCheckCircle, FiXCircle, FiActivity
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
+import './Diseases.css';
 
 const Diseases = () => {
   const [diseases, setDiseases] = useState([]);
@@ -191,11 +192,11 @@ const Diseases = () => {
   };
 
   return (
-    <div className="container-fluid">
+    <div className="disease-page container-fluid">
       {/* Header */}
       <div className="row mb-4">
         <div className="col-12">
-          <div className="d-flex justify-content-between align-items-center">
+          <div className="d-flex justify-content-between align-items-center disease-header">
             <div>
               <h2 className="fw-bold mb-2 gradient-text">Disease Management</h2>
               <p className="text-muted mb-0">Manage diseases for app user selection</p>
@@ -212,7 +213,7 @@ const Diseases = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="row g-0 mb-4">
+      <div className="row g-3 mb-4 disease-stats">
         <div className="col-md-4">
           <div className="card border-0 shadow-sm h-100" style={{ backgroundColor: '#8b5cf6' }}>
             <div className="card-body p-2 text-white">

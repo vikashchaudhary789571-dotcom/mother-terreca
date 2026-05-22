@@ -61,6 +61,7 @@ const Users = () => {
   const [userToBlock, setUserToBlock] = useState(null);
   const [showUnblockModal, setShowUnblockModal] = useState(false);
   const [userToUnblock, setUserToUnblock] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
 
   // Stats
   const [stats, setStats] = useState({
@@ -106,6 +107,28 @@ const Users = () => {
     }
   };
 
+  // Define filtered users based on Search and Status Filter
+  // Define filtered users based on Search and Status Filter
+  const filteredUsers = users.filter(user => {
+    // Search filter
+    const searchLower = searchTerm.toLowerCase().trim();
+    const matchesSearch = 
+      !searchLower ||
+      user.name?.toLowerCase().includes(searchLower) ||
+      user.uniqueID?.toLowerCase().includes(searchLower) ||
+      user.phone?.toLowerCase().includes(searchLower) ||
+      user.address?.city?.toLowerCase().includes(searchLower);
+
+    // Status filter - treat undefined as true (Active)
+    if (statusFilter === 'active') {
+      return matchesSearch && user.isActive !== false;
+    } else if (statusFilter === 'blocked') {
+      return matchesSearch && user.isActive === false;
+    }
+
+    return matchesSearch;
+  });
+
   const fetchSpecializations = async () => {
     try {
       const response = await specializationAPI.getAll();
@@ -119,11 +142,26 @@ const Users = () => {
     fetchUsers();
     fetchSpecializations();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roleFilter]);
+  }, [roleFilter, statusFilter]);
 
-  const handleViewDetails = (user) => {
-    setSelectedUser(user);
-    setShowDetailModal(true);
+  const handleViewDetails = async (user) => {
+    try {
+      // Fetch complete user details including gallery images
+      const response = await userAPI.getById(user._id);
+      if (response.data.success) {
+        setSelectedUser(response.data.data);
+        setShowDetailModal(true);
+      } else {
+        // Fallback to using the user object from list
+        setSelectedUser(user);
+        setShowDetailModal(true);
+      }
+    } catch (error) {
+      console.error('Error fetching user details:', error);
+      // Fallback to using the user object from list
+      setSelectedUser(user);
+      setShowDetailModal(true);
+    }
   };
 
   const handleBlockUser = (user) => {
@@ -170,15 +208,7 @@ const Users = () => {
     }
   };
 
-  const filteredUsers = users.filter(user => {
-    const searchLower = searchTerm.toLowerCase();
-    return (
-      user.name?.toLowerCase().includes(searchLower) ||
-      user.email?.toLowerCase().includes(searchLower) ||
-      user.phone?.toLowerCase().includes(searchLower) ||
-      user.address?.city?.toLowerCase().includes(searchLower)
-    );
-  });
+
 
   const getRoleIcon = (role) => {
     switch (role) {
@@ -207,15 +237,16 @@ const Users = () => {
   };
 
   return (
-    <div style={{ padding: '0.75rem', paddingTop: '0.75rem' }}>
+    <div style={{ padding: '0.5rem', paddingTop: '0.5rem' }}>
       {/* Page Header */}
       <div className="card border-0 rounded-3 shadow-lg mb-3 text-white" style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}>
-        <div className="card-body p-3">
-          <h2 className="fw-bold mb-1 d-flex align-items-center gap-2" style={{ fontSize: '1.5rem' }}>
-            <FiUsers size={28} />
+        <div className="card-body p-2 p-md-3">
+          <h2 className="fw-bold mb-1 d-flex align-items-center gap-2" style={{ fontSize: 'clamp(1.1rem, 4vw, 1.5rem)' }}>
+            <FiUsers size={24} className="d-none d-sm-inline" />
+            <FiUsers size={20} className="d-inline d-sm-none" />
             Healthcare Providers
           </h2>
-          <p className="mb-0 opacity-75" style={{ fontSize: '0.85rem' }}>Hospitals, Clinics, and Medical Stores</p>
+          <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.7rem, 2vw, 0.85rem)' }}>Hospitals, Clinics, and Medical Stores</p>
         </div>
       </div>
 
@@ -295,11 +326,18 @@ const Users = () => {
         {/* Header with Search and Filter */}
         <div className="card-header bg-white border-bottom py-3 px-3">
           <div className="row align-items-center g-3">
-            <div className="col-12 col-lg-4">
+            <div className="col-12 col-lg-3">
               <h6 className="fw-bold mb-0" style={{ fontSize: '1rem' }}>All Providers</h6>
-              <p className="text-muted mb-0" style={{ fontSize: '0.8rem' }}>Total: {filteredUsers.length} providers</p>
+              <div className="d-flex align-items-center gap-2 mt-1">
+                <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25" style={{ fontSize: '0.75rem' }}>
+                  Showing: {filteredUsers.length}
+                </span>
+                <span className="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25" style={{ fontSize: '0.75rem' }}>
+                  Total: {users.length}
+                </span>
+              </div>
             </div>
-            <div className="col-12 col-lg-4">
+            <div className="col-12 col-md-4 col-lg-3">
               <div className="input-group">
                 <span className="input-group-text bg-light border-0">
                   <FiSearch size={16} />
@@ -307,14 +345,14 @@ const Users = () => {
                 <input
                   type="text"
                   className="form-control border-0 bg-light"
-                  placeholder="Search by name, email, city..."
+                  placeholder="Search providers..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   style={{ fontSize: '0.85rem' }}
                 />
               </div>
             </div>
-            <div className="col-12 col-lg-4">
+            <div className="col-12 col-md-4 col-lg-3">
               <select
                 className="form-select"
                 value={roleFilter}
@@ -327,24 +365,54 @@ const Users = () => {
                 <option value="medical">Medical Stores</option>
               </select>
             </div>
+            <div className="col-12 col-lg-6">
+              <div className="d-flex align-items-center gap-3">
+                <div className="btn-group btn-group-sm bg-light p-1 rounded-3 shadow-sm border" role="group">
+                  <button 
+                    type="button" 
+                    className={`btn px-3 rounded-2 ${statusFilter === 'all' ? 'btn-primary' : 'btn-outline-primary border-0'}`}
+                    onClick={() => setStatusFilter('all')}
+                    style={{ fontSize: '0.8rem', fontWeight: '600' }}
+                  >
+                    All Accounts
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`btn px-3 rounded-2 ${statusFilter === 'active' ? 'btn-primary' : 'btn-outline-primary border-0'}`}
+                    onClick={() => setStatusFilter('active')}
+                    style={{ fontSize: '0.8rem', fontWeight: '600' }}
+                  >
+                    Active Only
+                  </button>
+                  <button 
+                    type="button" 
+                    className={`btn px-3 rounded-2 ${statusFilter === 'blocked' ? 'btn-primary' : 'btn-outline-primary border-0'}`}
+                    onClick={() => setStatusFilter('blocked')}
+                    style={{ fontSize: '0.8rem', fontWeight: '600' }}
+                  >
+                    Blocked Only
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Table */}
-        <div className="table-responsive">
-          <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.85rem', borderCollapse: 'collapse', border: '1px solid #dee2e6' }}>
-            <thead style={{ backgroundColor: '#f8f9fa' }}>
+        <div className="table-responsive" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <table className="table table-hover align-middle mb-0" style={{ fontSize: '0.85rem', borderCollapse: 'collapse', border: '1px solid #dee2e6', minWidth: '1000px' }}>
+            <thead style={{ backgroundColor: '#f8f9fa', position: 'sticky', top: 0, zIndex: 10 }}>
               <tr>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>S.No</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>Provider</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>Unique ID</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 d-none d-lg-table-cell" style={{ fontSize: '0.75rem' }}>Type</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem' }}>Phone</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 d-none d-md-table-cell" style={{ fontSize: '0.75rem' }}>WhatsApp</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 d-none d-xl-table-cell" style={{ fontSize: '0.75rem' }}>Location</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 d-none d-lg-table-cell" style={{ fontSize: '0.75rem' }}>Number of Doctors</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 text-center" style={{ fontSize: '0.75rem' }}>Status</th>
-                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 text-center" style={{ fontSize: '0.75rem' }}>Actions</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>S.No</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', minWidth: '200px' }}>Provider</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>Unique ID</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>Type</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', minWidth: '130px' }}>Phone</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', minWidth: '130px' }}>WhatsApp</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', minWidth: '150px' }}>Location</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0" style={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>Doctors</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 text-center" style={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>Status</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase text-muted border-0 text-center" style={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -367,7 +435,7 @@ const Users = () => {
               ) : (
                 filteredUsers.map((user) => (
                   <tr key={user._id}>
-                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6', whiteSpace: 'nowrap' }}>
                       <span className="badge bg-primary text-white fw-medium" style={{ fontSize: '0.8rem', minWidth: '30px' }}>
                         {filteredUsers.indexOf(user) + 1}
                       </span>
@@ -392,54 +460,42 @@ const Users = () => {
                             {user.name?.charAt(0).toUpperCase() || 'U'}
                           </span>
                         </div>
-                        <div>
-                          <div className="fw-semibold" style={{ fontSize: '0.75rem' }}>{user.name || 'Unknown'}</div>
-                          <div className="text-muted" style={{ fontSize: '0.65rem' }}>{user.email || 'N/A'}</div>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="fw-semibold" style={{ fontSize: '0.75rem', whiteSpace: 'nowrap' }}>{user.name || 'Unknown'}</div>
+                          <div className="text-muted text-truncate" style={{ fontSize: '0.65rem', maxWidth: '150px' }}>{user.email || 'N/A'}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
-                      <div style={{ fontSize: '0.7rem', fontFamily: 'monospace' }} className="text-muted">
-                        <span className="badge bg-light text-dark border" style={{ fontSize: '0.65rem', fontWeight: '500' }}>
-                          {user.uniqueID || 'N/A'}
-                        </span>
-                      </div>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6', whiteSpace: 'nowrap' }}>
+                      <span className="badge bg-light text-dark border" style={{ fontSize: '0.65rem', fontWeight: '500', fontFamily: 'monospace' }}>
+                        {user.uniqueID || 'N/A'}
+                      </span>
                     </td>
-                    <td className="px-3 py-3 d-none d-lg-table-cell" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
-                      <span className={`badge ${getRoleBadgeColor(user.role)} px-2 py-1 d-flex align-items-center gap-1`} style={{ width: 'fit-content', fontSize: '0.65rem' }}>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6', whiteSpace: 'nowrap' }}>
+                      <span className={`badge ${getRoleBadgeColor(user.role)} px-2 py-1 d-inline-flex align-items-center gap-1`} style={{ fontSize: '0.65rem' }}>
                         {getRoleIcon(user.role)}
                         {user.role?.charAt(0).toUpperCase() + user.role?.slice(1)}
                       </span>
                     </td>
                     <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
                       <div style={{ fontSize: '0.7rem' }}>
-                        <div className="d-flex align-items-center gap-1">
+                        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
                           <FiPhone size={12} />
                           <span>{user.phone || 'N/A'}</span>
                         </div>
-                        <div className="d-flex align-items-center gap-1 text-muted d-md-none">
-                          <FiPhone size={12} />
-                          <span className="text-success">WA: {user.whatsappNumber || 'N/A'}</span>
-                        </div>
-                        <div className="d-flex align-items-center gap-1 text-muted d-lg-none mt-1">
-                          <FiMail size={12} />
-                          <span className="text-truncate" style={{ maxWidth: '120px' }}>
-                            {user.email || 'N/A'}
-                          </span>
-                        </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3 d-none d-md-table-cell" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
                       <div style={{ fontSize: '0.7rem' }}>
-                        <div className="d-flex align-items-center gap-1 text-success">
+                        <div className="d-flex align-items-center gap-1 text-success" style={{ whiteSpace: 'nowrap' }}>
                           <FiPhone size={12} />
                           <span>{user.whatsappNumber || 'N/A'}</span>
                         </div>
                       </div>
                     </td>
-                    <td className="px-3 py-3 d-none d-xl-table-cell" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
                       <div style={{ fontSize: '0.7rem' }}>
-                        <div className="d-flex align-items-center gap-1">
+                        <div className="d-flex align-items-center gap-1" style={{ whiteSpace: 'nowrap' }}>
                           <FiMapPin size={12} />
                           <span>{user.address?.city || 'N/A'}, {user.address?.state || 'N/A'}</span>
                         </div>
@@ -449,8 +505,8 @@ const Users = () => {
                       </div>
                     </td>
 
-                    <td className="px-3 py-3 d-none d-lg-table-cell" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
-                      <div className="d-flex align-items-center gap-1">
+                    <td className="px-3 py-3" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6', whiteSpace: 'nowrap' }}>
+                      <div className="d-flex align-items-center gap-1 justify-content-center">
                         <FiUsers size={14} className="text-primary" />
                         <span className="fw-semibold text-primary" style={{ fontSize: '0.75rem' }}>
                           {user.role === 'hospital' 
@@ -462,7 +518,7 @@ const Users = () => {
                         </span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-center" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6' }}>
+                    <td className="px-3 py-3 text-center" style={{ verticalAlign: 'middle', borderRight: '1px solid #dee2e6', whiteSpace: 'nowrap' }}>
                       {user.isActive ? (
                         <span className="badge" style={{ backgroundColor: '#00FF00', color: '#000000', fontSize: '0.7rem', padding: '4px 8px' }}>
                           <FiCheckCircle size={10} className="me-1" />
@@ -475,7 +531,7 @@ const Users = () => {
                         </span>
                       )}
                     </td>
-                    <td className="px-3 py-3 text-center" style={{ verticalAlign: 'middle' }}>
+                    <td className="px-3 py-3 text-center" style={{ verticalAlign: 'middle', whiteSpace: 'nowrap' }}>
                       <div className="d-flex justify-content-center gap-1">
                         <button
                           className="btn btn-sm btn-outline-primary px-2 py-1"
@@ -1059,23 +1115,29 @@ const Users = () => {
                             <div className="card-body">
                               <h6 className="fw-bold mb-3">Gallery ({selectedUser.images.gallery.length} images)</h6>
                               <div className="row g-2">
-                                {selectedUser.images.gallery.map((img, idx) => (
-                                  <div key={idx} className="col-md-2">
-                                    <div className="position-relative" style={{ height: '80px', cursor: 'pointer' }} onClick={() => setSelectedImage(img)}>
-                                      <img 
-                                        src={getImageUrl(img.url)} 
-                                        alt={img.caption || `Gallery ${idx + 1}`} 
-                                        className="img-fluid rounded"
-                                        style={{ height: '100%', width: '100%', objectFit: 'cover' }}
-                                      />
-                                      {img.caption && (
-                                        <div className="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-50 text-white text-center" style={{ fontSize: '0.65rem', padding: '2px' }}>
-                                          <div className="text-truncate">{img.caption}</div>
-                                        </div>
-                                      )}
+                                {selectedUser.images.gallery.map((img, idx) => {
+                                  // Fix backslashes to forward slashes
+                                  const fixedUrl = img.url ? img.url.replace(/\\/g, '/') : '';
+                                  const imageUrl = getImageUrl(fixedUrl);
+                                  console.log(`Gallery ${idx}:`, 'DB:', img.url, 'Fixed:', fixedUrl, 'Final:', imageUrl);
+                                  return (
+                                    <div key={idx} className="col-md-2">
+                                      <div className="position-relative" style={{ height: '80px', cursor: 'pointer' }} onClick={() => setSelectedImage({...img, url: fixedUrl})}>
+                                        <img 
+                                          src={imageUrl} 
+                                          alt={img.caption || `Gallery ${idx + 1}`} 
+                                          className="img-fluid rounded"
+                                          style={{ height: '100%', width: '100%', objectFit: 'cover' }}
+                                        />
+                                        {img.caption && (
+                                          <div className="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-50 text-white text-center" style={{ fontSize: '0.65rem', padding: '2px' }}>
+                                            <div className="text-truncate">{img.caption}</div>
+                                          </div>
+                                        )}
+                                      </div>
                                     </div>
-                                  </div>
-                                ))}
+                                  );
+                                })}
                               </div>
                             </div>
                           </div>

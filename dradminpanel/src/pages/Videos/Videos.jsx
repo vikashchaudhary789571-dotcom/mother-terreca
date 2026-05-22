@@ -17,6 +17,10 @@ const Videos = () => {
   const [selectedVideo, setSelectedVideo] = useState(null);
   const [showModal, setShowModal] = useState(false);
   
+  // Priority State
+  const [isPriority, setIsPriority] = useState(false);
+  const [priorityOrder, setPriorityOrder] = useState(0);
+  
   // Format duration from seconds to MM:SS format
   const formatDuration = (durationInSeconds) => {
     if (!durationInSeconds) return '0:00';
@@ -141,8 +145,8 @@ const Videos = () => {
     }
   };
 
-  const handleStatusChange = async (id, newStatus, currentStatus) => {
-    console.log('🎬 handleStatusChange called:', { id, newStatus, currentStatus });
+  const handleStatusChange = async (id, newStatus, currentStatus, priorityData = null) => {
+    console.log('🎬 handleStatusChange called:', { id, newStatus, currentStatus, priorityData });
     console.log('🔍 Video ID type:', typeof id, 'Value:', id);
     
     // Validate inputs
@@ -152,9 +156,10 @@ const Videos = () => {
       return;
     }
 
-    if (!newStatus) {
-      console.error('❌ No status provided');
-      toast.error('Invalid status');
+    // At least one field must be provided
+    if (!newStatus && !priorityData) {
+      console.error('❌ No status or priority data provided');
+      toast.error('Invalid request');
       return;
     }
     
@@ -175,23 +180,42 @@ const Videos = () => {
       expired: 'Video marked as expired and hidden from users'
     };
 
-    if (currentStatus === newStatus) {
+    // Only confirm if status is changing
+    if (newStatus && currentStatus === newStatus && !priorityData) {
       console.log('⚠️ Status is same, skipping');
       toast.info('Video is already ' + newStatus);
       return;
     }
 
-    const confirmResult = window.confirm(confirmMessages[newStatus] || 'Are you sure you want to change the status?');
-    console.log('👤 User confirmation:', confirmResult);
-    
-    if (!confirmResult) {
-      console.log('❌ User cancelled status change');
-      return;
+    if (newStatus && currentStatus !== newStatus) {
+      const confirmResult = window.confirm(confirmMessages[newStatus] || 'Are you sure you want to change the status?');
+      console.log('👤 User confirmation:', confirmResult);
+      
+      if (!confirmResult) {
+        console.log('❌ User cancelled status change');
+        return;
+      }
     }
 
     try {
-      console.log(`🔄 Changing video ${id} status from ${currentStatus} to ${newStatus}`);
-      const payload = { status: newStatus };
+      console.log(`🔄 Updating video ${id}`);
+      const payload = {};
+      
+      // Add status if provided
+      if (newStatus) {
+        payload.status = newStatus;
+      }
+      
+      // Add priority data if provided
+      if (priorityData) {
+        if (priorityData.isPriority !== undefined) {
+          payload.isPriority = priorityData.isPriority;
+        }
+        if (priorityData.priorityOrder !== undefined) {
+          payload.priorityOrder = priorityData.priorityOrder;
+        }
+      }
+      
       console.log('📡 API Request:', { 
         endpoint: `/videos/admin/${id}/status`,
         method: 'PUT',
@@ -199,9 +223,8 @@ const Videos = () => {
       });
       
       // Show loading toast
-      const loadingToast = toast.loading('Updating video status...');
+      const loadingToast = toast.loading('Updating video...');
       
-      // Backend expects 'status' field
       const response = await videoAPI.updateStatus(id, payload);
       
       // Dismiss loading toast
@@ -212,27 +235,37 @@ const Videos = () => {
       console.log('✅ Success flag:', response.data?.success);
       
       if (response.data && response.data.success) {
-        toast.success(successMessages[newStatus] || 'Status updated successfully');
+        if (newStatus) {
+          toast.success(successMessages[newStatus] || 'Status updated successfully');
+        } else if (priorityData) {
+          toast.success('Priority updated successfully! 🎯');
+        }
         console.log('🔄 Refreshing videos and stats...');
         await fetchVideos();
         await fetchStats();
         if (showModal && selectedVideo?._id === id) {
-          setSelectedVideo({ ...selectedVideo, publish_status: newStatus });
-          console.log('✅ Modal video status updated');
+          const updatedVideo = { ...selectedVideo };
+          if (newStatus) updatedVideo.publish_status = newStatus;
+          if (priorityData) {
+            if (priorityData.isPriority !== undefined) updatedVideo.isPriority = priorityData.isPriority;
+            if (priorityData.priorityOrder !== undefined) updatedVideo.priorityOrder = priorityData.priorityOrder;
+          }
+          setSelectedVideo(updatedVideo);
+          console.log('✅ Modal video updated');
         }
       } else {
         console.log('❌ Backend returned success: false');
         console.log('📄 Response message:', response.data?.message);
-        toast.error(response.data?.message || 'Failed to update status');
+        toast.error(response.data?.message || 'Failed to update video');
       }
     } catch (err) {
-      console.error('❌ Status change error:', err);
+      console.error('❌ Update error:', err);
       console.error('📄 Full error object:', JSON.stringify(err, null, 2));
       console.error('📄 Error response:', err.response?.data);
       console.error('📄 Error status:', err.response?.status);
       console.error('📄 Error headers:', err.response?.headers);
       
-      let errorMsg = 'Failed to update video status';
+      let errorMsg = 'Failed to update video';
       
       if (err.response?.data?.message) {
         errorMsg = err.response.data.message;
@@ -261,6 +294,9 @@ const Videos = () => {
         setSavesCount(videoData.saves_count || 0);
         setShowLikesModal(false);
         setLikesList([]);
+        // Set priority state
+        setIsPriority(videoData.isPriority || false);
+        setPriorityOrder(videoData.priorityOrder || 0);
       }
     } catch (err) {
       console.error('Error fetching video details:', err);
@@ -563,6 +599,15 @@ const Videos = () => {
                 <div className="position-absolute top-0 start-0 m-2" style={{ zIndex: 10 }}>
                   {getStatusBadge(video.publish_status)}
                 </div>
+                
+                {/* Priority Badge Overlay */}
+                {video.isPriority && (
+                  <div className="position-absolute top-0 end-0 m-2" style={{ zIndex: 10 }}>
+                    <span className="badge d-inline-flex align-items-center gap-1" style={{ backgroundColor: '#ffc107', color: '#000000', fontWeight: 'bold' }}>
+                      🎯 Priority {video.priorityOrder > 0 && `(${video.priorityOrder})`}
+                    </span>
+                  </div>
+                )}
 
                 {/* Thumbnail */}
                 <div 
@@ -1097,6 +1142,69 @@ const Videos = () => {
                             </>
                           )}
                         </div>
+                    
+                    <hr className="my-3" />
+                    
+                    {/* Priority Controls */}
+                    <div className="mb-3">
+                      <label className="small fw-semibold text-muted text-uppercase mb-2 d-block">
+                        🎯 Video Priority
+                      </label>
+                      <div className="card border-0 bg-light p-3">
+                        <div className="form-check form-switch mb-3">
+                          <input
+                            className="form-check-input"
+                            type="checkbox"
+                            id="priorityToggle"
+                            checked={isPriority}
+                            onChange={(e) => setIsPriority(e.target.checked)}
+                            style={{ cursor: 'pointer', width: '48px', height: '24px' }}
+                          />
+                          <label className="form-check-label ms-2 fw-semibold" htmlFor="priorityToggle" style={{ cursor: 'pointer' }}>
+                            {isPriority ? '✅ Priority Video' : '⬜ Mark as Priority'}
+                          </label>
+                        </div>
+                        
+                        {isPriority && (
+                          <div className="mb-3">
+                            <label className="form-label small fw-semibold mb-2">
+                              Priority Order (Higher = Shows First)
+                            </label>
+                            <input
+                              type="number"
+                              className="form-control"
+                              value={priorityOrder}
+                              onChange={(e) => setPriorityOrder(parseInt(e.target.value) || 0)}
+                              min="0"
+                              max="999"
+                              placeholder="Enter priority order (0-999)"
+                            />
+                            <small className="text-muted d-block mt-1">
+                              💡 Higher numbers appear first. Example: 100 shows before 50
+                            </small>
+                          </div>
+                        )}
+                        
+                        <button
+                          className="btn btn-primary w-100"
+                          onClick={() => handleStatusChange(
+                            selectedVideo._id, 
+                            null, 
+                            selectedVideo.publish_status,
+                            { isPriority, priorityOrder }
+                          )}
+                        >
+                          🎯 Update Priority
+                        </button>
+                        
+                        {selectedVideo.isPriority && (
+                          <div className="alert alert-info mt-3 mb-0 py-2 px-3 small">
+                            <strong>Current:</strong> Priority {selectedVideo.isPriority ? 'ON' : 'OFF'} 
+                            {selectedVideo.isPriority && ` (Order: ${selectedVideo.priorityOrder || 0})`}
+                          </div>
+                        )}
+                      </div>
+                    </div>
                     
                     <hr className="my-3" />
                     

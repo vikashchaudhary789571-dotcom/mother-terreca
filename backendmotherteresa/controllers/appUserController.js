@@ -1,6 +1,7 @@
 const AppUser = require('../models/AppUser');
 const SubscriptionWallet = require('../models/SubscriptionWallet');
 const ReferralWallet = require('../models/ReferralWallet');
+const { generateUniqueID } = require('../utils/uniqueIdGenerator');
 
 // @desc    Register app user
 // @route   POST /api/app-users/signup
@@ -56,16 +57,24 @@ exports.signup = async (req, res) => {
             }
         }
 
-        // Check if user already exists (only if email is provided)
-        let existingUser = null;
-        if (email) {
-            existingUser = await AppUser.findOne({ email });
-        }
-        if (existingUser) {
+        // Check if user already exists by phone number
+        const existingPhone = await AppUser.findOne({ phone });
+        if (existingPhone) {
             return res.status(400).json({
                 success: false,
-                message: 'User with this email already exists'
+                message: 'This phone number is already registered'
             });
+        }
+
+        // Check if user already exists by email (only if email is provided)
+        if (email) {
+            const existingEmail = await AppUser.findOne({ email });
+            if (existingEmail) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'User with this email already exists'
+                });
+            }
         }
 
         // Validate referral code if provided
@@ -105,6 +114,10 @@ exports.signup = async (req, res) => {
             medicalHistory,
             profileImage: profileImagePath
         });
+
+        // Generate and assign unique ID
+        const userUniqueID = await generateUniqueID('appuser_uniqueID', 4);
+        user.uniqueID = userUniqueID;
 
         // Generate and assign referral code for new user
         const newUserReferralCode = await user.generateReferralCode();
@@ -260,7 +273,7 @@ exports.login = async (req, res) => {
 // @access  Private
 exports.getAllUsers = async (req, res) => {
     try {
-        const { page = 1, limit = 10, search, gender, bloodGroup, city } = req.query;
+        const { page = 1, limit = 10, search, gender, bloodGroup, city, startDate, endDate, month, year } = req.query;
 
         // Build query
         let query = {};
@@ -270,7 +283,11 @@ exports.getAllUsers = async (req, res) => {
             query.$or = [
                 { name: { $regex: search, $options: 'i' } },
                 { email: { $regex: search, $options: 'i' } },
-                { phone: { $regex: search, $options: 'i' } }
+                { phone: { $regex: search, $options: 'i' } },
+                { referralCode: { $regex: search, $options: 'i' } },
+                { 'address.city': { $regex: search, $options: 'i' } },
+                { 'address.pincode': { $regex: search, $options: 'i' } },
+                { diseases: { $regex: search, $options: 'i' } }
             ];
         }
 
@@ -287,6 +304,76 @@ exports.getAllUsers = async (req, res) => {
         // Filter by city
         if (city) {
             query['address.city'] = { $regex: city, $options: 'i' };
+        }
+
+        // Filter by status (active/blocked)
+        if (req.query.status === 'active') {
+            query.isActive = true;
+        } else if (req.query.status === 'blocked') {
+            query.isActive = false;
+        }
+
+        // Date filtering logic
+        if (startDate || endDate || month || year) {
+            const dateFilter = {};
+            
+            // Date range filter (startDate and endDate)
+            if (startDate && endDate) {
+                // Both start and end date provided
+                const start = new Date(startDate);
+                start.setHours(0, 0, 0, 0);
+                
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                
+                dateFilter.$gte = start;
+                dateFilter.$lte = end;
+            } else if (startDate) {
+                // Only start date provided
+                const start = new Date(startDate);
+                start.setHours(0, 0, 0, 0);
+                dateFilter.$gte = start;
+            } else if (endDate) {
+                // Only end date provided
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                dateFilter.$lte = end;
+            }
+            
+            // Month and Year filter (takes precedence over date range if both provided)
+            if (month || year) {
+                const filterYear = year ? parseInt(year) : new Date().getFullYear();
+                const filterMonth = month ? parseInt(month) - 1 : 0; // JS months are 0-indexed
+                
+                if (month && year) {
+                    // Both month and year provided
+                    const startOfMonth = new Date(filterYear, filterMonth, 1, 0, 0, 0, 0);
+                    const endOfMonth = new Date(filterYear, filterMonth + 1, 0, 23, 59, 59, 999);
+                    
+                    dateFilter.$gte = startOfMonth;
+                    dateFilter.$lte = endOfMonth;
+                } else if (year && !month) {
+                    // Only year provided
+                    const startOfYear = new Date(filterYear, 0, 1, 0, 0, 0, 0);
+                    const endOfYear = new Date(filterYear, 11, 31, 23, 59, 59, 999);
+                    
+                    dateFilter.$gte = startOfYear;
+                    dateFilter.$lte = endOfYear;
+                } else if (month && !year) {
+                    // Only month provided (use current year)
+                    const currentYear = new Date().getFullYear();
+                    const startOfMonth = new Date(currentYear, filterMonth, 1, 0, 0, 0, 0);
+                    const endOfMonth = new Date(currentYear, filterMonth + 1, 0, 23, 59, 59, 999);
+                    
+                    dateFilter.$gte = startOfMonth;
+                    dateFilter.$lte = endOfMonth;
+                }
+            }
+            
+            // Apply the date filter to createdAt field
+            if (Object.keys(dateFilter).length > 0) {
+                query.createdAt = dateFilter;
+            }
         }
 
         // Pagination
@@ -395,9 +482,10 @@ exports.updateUser = async (req, res) => {
 
         // Fields that can be updated (excluding password)
         const allowedUpdates = [
-            'name', 'husbandOrWifeName', 'phone', 'age', 'gender', 'bloodGroup',
-            'address', 'whatsappNumber', 'medicalHistory', 'email',
-            'profileImage', 'isActive', 'isVerified', 'children'
+            'name', 'husbandOrWifeName', 'dateOfBirth', 'phone', 'age', 'gender',
+            'aadharNumber', 'diseases', 'bloodGroup', 'address', 'whatsappNumber',
+            'medicalHistory', 'email', 'profileImage', 'isActive', 'isVerified',
+            'children', 'subscriptionStatus'
         ];
 
         // Build update object

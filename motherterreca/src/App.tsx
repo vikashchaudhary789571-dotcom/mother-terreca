@@ -21,8 +21,8 @@ const ProtectedRoute = ({ children }: { children: ReactElement }) => {
         <div className="loading-container">
           <div className="logo-container">
             <div className="logo-icon">⚕️</div>
-            <h1 className="logo-text">Mother Terecca</h1>
-            <p className="logo-subtitle">Healthcare Management System</p>
+            <h1 className="logo-text">NOVAMAX DIGITAL</h1>
+            <p className="logo-subtitle">Empowering Healthcare</p>
           </div>
           <div className="loading-spinner">
             <div className="spinner"></div>
@@ -34,6 +34,7 @@ const ProtectedRoute = ({ children }: { children: ReactElement }) => {
   }
 
   if (!user) {
+    // Don't save location state - always redirect to login without state
     return <Navigate to="/login" replace />;
   }
 

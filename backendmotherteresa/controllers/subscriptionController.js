@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const SubscriptionPlan = require('../models/SubscriptionPlan');
 const UserSubscription = require('../models/UserSubscription');
 const Wallet = require('../models/Wallet');
@@ -4001,27 +4002,11 @@ exports.approvePaymentRequest = async (req, res) => {
 
         // Deduct from payer's referral wallet
         const transactionId = `RWSUB${Date.now()}`;
-        
-        payerWallet.transactions.push({
-            type: 'debit',
-            amount: paymentRequest.amount,
-            source: 'withdrawal',
-            description: `Subscription payment for ${paymentRequest.requester.name} - ${plan.name}`,
-            referenceId: transactionId,
-            balanceAfter: payerWallet.balance - paymentRequest.amount
-        });
-        
-        payerWallet.balance -= paymentRequest.amount;
-        payerWallet.lifetimeWithdrawn += paymentRequest.amount;
-        await payerWallet.save();
 
         // Calculate subscription dates
         const startDate = new Date();
         const endDate = new Date(startDate);
         endDate.setDate(endDate.getDate() + plan.duration);
-
-        const nextCoinCreditDate = new Date(startDate);
-        nextCoinCreditDate.setDate(nextCoinCreditDate.getDate() + 30);
 
         // Generate membership ID
         const membershipId = `MT-${requesterId.toString().slice(-6).toUpperCase()}-${plan._id.toString().slice(-4).toUpperCase()}-${Date.now().toString().slice(-8)}`;
@@ -4039,19 +4024,49 @@ exports.approvePaymentRequest = async (req, res) => {
         });
         const qrCode = await QRCode.toDataURL(qrData);
 
-        // Create subscription
-        const subscription = await UserSubscription.create({
-            appUser: requesterId,
-            subscriptionPlan: plan._id,
-            status: 'active',
-            startDate,
-            endDate,
-            paymentMethod: 'referral_wallet',
-            paymentId: transactionId,
-            paymentStatus: 'completed',
-            transactionId,
-            totalCoinsAllocated: plan.monthlyCoins || 0,
-            coinsRemaining: plan.monthlyCoins || 0
+        // Use MongoDB transaction so wallet deduction + subscription creation are atomic
+        const session = await mongoose.startSession();
+        let subscription;
+        try {
+            await session.withTransaction(async () => {
+                // Deduct wallet balance
+                payerWallet.transactions.push({
+                    type: 'debit',
+                    amount: paymentRequest.amount,
+                    source: 'withdrawal',
+                    description: `Subscription payment for ${paymentRequest.requester.name} - ${plan.name}`,
+                    referenceId: transactionId,
+                    balanceAfter: payerWallet.balance - paymentRequest.amount
+                });
+                payerWallet.balance -= paymentRequest.amount;
+                payerWallet.lifetimeWithdrawn += paymentRequest.amount;
+                await payerWallet.save({ session });
+
+                // Create subscription with membershipId and qrCode
+                const created = await UserSubscription.create([{
+                    appUser: requesterId,
+                    subscriptionPlan: plan._id,
+                    membershipId,
+                    qrCode,
+                    status: 'active',
+                    startDate,
+                    endDate,
+                    paymentMethod: 'referral_wallet',
+                    paymentId: transactionId,
+                    paymentStatus: 'completed',
+                    transactionId,
+                    totalCoinsAllocated: plan.monthlyCoins || 0,
+                    coinsRemaining: plan.monthlyCoins || 0
+                }], { session });
+                subscription = created[0];
+            });
+        } finally {
+            session.endSession();
+        }
+
+        // Update requester's subscriptionStatus to active
+        await AppUser.findByIdAndUpdate(requesterId, {
+            subscriptionStatus: 'active'
         });
 
         // Create or update requester's subscription wallet
@@ -4346,6 +4361,170 @@ exports.getPaymentSettings = async (req, res) => {
         res.status(500).json({
             success: false,
             message: 'Error fetching payment settings',
+            error: error.message
+        });
+    }
+};
+
+// @desc    Upload/Update card template images (for all app user cards)
+// @route   PUT /api/subscriptions/admin/card-template-images
+// @access  Private (Admin)
+exports.updateCardTemplateImages = async (req, res) => {
+    const fs = require('fs');
+    const path = require('path');
+
+    try {
+        let settings = await PaymentSettings.findOne();
+
+        if (!settings) {
+            // Create settings if doesn't exist
+            settings = await PaymentSettings.create({
+                upiId: 'temp@upi',
+                upiName: 'Temporary',
+                qrCodeImage: 'temp.jpg',
+                updatedBy: req.user._id
+            });
+        }
+
+        // Update front image if provided
+        if (req.files && req.files.cardFrontImage) {
+            // Delete old front image if exists
+            if (settings.cardFrontImage) {
+                const oldPath = path.join(__dirname, '..', settings.cardFrontImage);
+                if (fs.existsSync(oldPath)) {
+                    fs.unlinkSync(oldPath);
+                }
+            }
+            // Set new front image path
+            settings.cardFrontImage = 'uploads/cards/' + req.files.cardFrontImage[0].filename;
+        }
+
+        // Update back image if provided
+        if (req.files && req.files.cardBackImage) {
+            // Delete old back image if exists
+            if (settings.cardBackImage) {
+                const oldPath = path.join(__dirname, '..', settings.cardBackImage);
+                if (fs.existsSync(oldPath)) {
+                    fs.unlinkSync(oldPath);
+                }
+            }
+            // Set new back image path
+            settings.cardBackImage = 'uploads/cards/' + req.files.cardBackImage[0].filename;
+        }
+
+        settings.updatedBy = req.user._id;
+        await settings.save();
+
+        res.json({
+            success: true,
+            message: 'Card template images updated successfully',
+            data: {
+                cardFrontImage: settings.cardFrontImage,
+                cardBackImage: settings.cardBackImage
+            }
+        });
+
+    } catch (error) {
+        // Clean up uploaded files on error
+        if (req.files) {
+            if (req.files.cardFrontImage) {
+                fs.unlinkSync(req.files.cardFrontImage[0].path);
+            }
+            if (req.files.cardBackImage) {
+                fs.unlinkSync(req.files.cardBackImage[0].path);
+            }
+        }
+
+        console.error('Update card template images error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to update card template images',
+            error: error.message
+        });
+    }
+};
+
+// @desc    Delete card template image
+// @route   DELETE /api/subscriptions/admin/card-template-images/:imageType
+// @access  Private (Admin)
+exports.deleteCardTemplateImage = async (req, res) => {
+    const fs = require('fs');
+    const path = require('path');
+
+    try {
+        const { imageType } = req.params;
+
+        if (!['front', 'back'].includes(imageType)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid image type. Must be "front" or "back"'
+            });
+        }
+
+        const settings = await PaymentSettings.findOne();
+
+        if (!settings) {
+            return res.status(404).json({
+                success: false,
+                message: 'Payment settings not found'
+            });
+        }
+
+        const imageField = imageType === 'front' ? 'cardFrontImage' : 'cardBackImage';
+        const imagePath = settings[imageField];
+
+        if (!imagePath) {
+            return res.status(404).json({
+                success: false,
+                message: `No ${imageType} template image found`
+            });
+        }
+
+        // Delete file from filesystem
+        const fullPath = path.join(__dirname, '..', imagePath);
+        if (fs.existsSync(fullPath)) {
+            fs.unlinkSync(fullPath);
+        }
+
+        // Update database
+        settings[imageField] = null;
+        settings.updatedBy = req.user._id;
+        await settings.save();
+
+        res.json({
+            success: true,
+            message: `${imageType.charAt(0).toUpperCase() + imageType.slice(1)} template image deleted successfully`
+        });
+
+    } catch (error) {
+        console.error('Delete card template image error:', error);
+        res.status(500).json({
+            success: false,
+            message: 'Failed to delete card template image',
+            error: error.message
+        });
+    }
+};
+
+// @desc    Get card template images (for app users to see their card design)
+// @route   GET /api/subscriptions/card-template-images
+// @access  Public
+exports.getCardTemplateImages = async (req, res) => {
+    try {
+        const settings = await PaymentSettings.findOne().select('cardFrontImage cardBackImage');
+
+        res.json({
+            success: true,
+            data: {
+                cardFrontImage: settings?.cardFrontImage || null,
+                cardBackImage: settings?.cardBackImage || null
+            }
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: 'Failed to fetch card template images',
             error: error.message
         });
     }
@@ -4855,8 +5034,8 @@ exports.adminAddCoins = async (req, res) => {
         // Add coins using the model method
         await wallet.addBenefit(
             amount,
-            'admin_bonus',
-            description || `Admin bonus: ${amount} coins added by ${req.admin.name}`,
+            'admin_adjustment',
+            description || `Admin adjustment: ${amount} coins added by ${req.admin.name}`,
             req.admin._id.toString()
         );
 
@@ -4965,7 +5144,7 @@ exports.getAdminCoinHistory = async (req, res) => {
             // Filter for admin actions only
             {
                 $match: {
-                    'transactions.source': { $in: ['admin_bonus', 'admin_adjustment'] }
+                    'transactions.source': { $in: ['admin_adjustment', 'admin_bonus'] }
                 }
             }
         ];
@@ -4977,7 +5156,7 @@ exports.getAdminCoinHistory = async (req, res) => {
 
         // Filter by action type if specified
         if (action) {
-            const source = action === 'add' ? 'admin_bonus' : 'admin_adjustment';
+            const source = 'admin_adjustment';
             pipeline.push({ $match: { 'transactions.source': source } });
         }
 

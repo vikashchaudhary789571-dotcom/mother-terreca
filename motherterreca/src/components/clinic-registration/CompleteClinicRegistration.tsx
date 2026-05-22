@@ -18,10 +18,8 @@ const CompleteClinicRegistration: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [specializations, setSpecializations] = useState<any[]>([]);
   const [files, setFiles] = useState<ClinicFiles>({
-    logo: undefined,
     banner: undefined,
     gallery: [],
-    certificates: [],
     doctorPhotos: {},
     doctorGallery: {}
   });
@@ -412,24 +410,10 @@ const CompleteClinicRegistration: React.FC = () => {
         submitFormData.append(`clinicDetails[paymentModes][${index}]`, mode);
       });
 
-      // Upload Files - Clinic Logo
-      if (files.logo) {
-        submitFormData.append('logo', files.logo);
-      }
-
-
-
       // Upload Files - Clinic Gallery
       if (files.gallery && files.gallery.length > 0) {
         files.gallery.forEach((file, index) => {
           submitFormData.append('gallery', file);
-        });
-      }
-
-      // Upload Files - Certificates
-      if (files.certificates && files.certificates.length > 0) {
-        files.certificates.forEach((file, index) => {
-          submitFormData.append('certificates', file);
         });
       }
 
@@ -450,7 +434,8 @@ const CompleteClinicRegistration: React.FC = () => {
       }
 
       // Submit to API with CORS handling
-      const response = await fetch('https://nk4.soarasf.com/api/auth/signup', {
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api';
+      const response = await fetch(`${apiUrl}/auth/signup`, {
         method: 'POST',
         body: submitFormData,
         mode: 'cors',

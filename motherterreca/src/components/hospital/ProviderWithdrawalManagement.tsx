@@ -1182,10 +1182,10 @@ const ProviderWithdrawalManagement = () => {
                           overflow: 'hidden',
                           cursor: 'pointer'
                         }}
-                        onClick={() => window.open(`https://nk4.soarasf.com${selectedWithdrawal.paymentProof}`, '_blank')}
+                        onClick={() => window.open(`${(import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api').replace('/api', '')}${selectedWithdrawal.paymentProof}`, '_blank')}
                       >
                         <img 
-                          src={`https://nk4.soarasf.com${selectedWithdrawal.paymentProof}`}
+                          src={`${(import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api').replace('/api', '')}${selectedWithdrawal.paymentProof}`}
                           alt="Payment Proof" 
                           style={{ 
                             width: '100%', 

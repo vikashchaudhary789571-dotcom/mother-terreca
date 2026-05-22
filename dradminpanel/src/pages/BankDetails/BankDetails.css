@@ -1,0 +1,52 @@
+/* Bank Details Page - Responsive Styles */
+
+.bank-page .d-flex.justify-content-between.align-items-center.mb-4 {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Table scrollable */
+.bank-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bank-table-wrap table {
+  min-width: 850px;
+}
+
+@media (max-width: 768px) {
+  .bank-page .d-flex.justify-content-between.align-items-center.mb-4 {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+
+  .bank-page h2 {
+    font-size: 1.3rem;
+  }
+
+  .bank-page .modal-dialog {
+    margin: 0.5rem;
+  }
+
+  .bank-page .modal-body .col-md-6 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .bank-page h2 {
+    font-size: 1.1rem;
+  }
+
+  .bank-table-wrap table {
+    min-width: 750px;
+  }
+
+  .bank-table-wrap th,
+  .bank-table-wrap td {
+    padding: 0.4rem 0.5rem !important;
+    font-size: 0.8rem;
+  }
+}

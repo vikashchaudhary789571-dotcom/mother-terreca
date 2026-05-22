@@ -798,7 +798,7 @@ const Signup = () => {
           type="file"
           id="galleryPhotos"
           multiple
-          accept="image/*"
+          accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic
           onChange={(e) => {
             if (e.target.files) {
               const files = Array.from(e.target.files);

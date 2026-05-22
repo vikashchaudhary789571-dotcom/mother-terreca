@@ -1,0 +1,51 @@
+/* Social Media Page - Responsive Styles */
+
+.social-page .d-flex.justify-content-between.align-items-center.mb-4 {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Table scrollable */
+.social-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.social-table-wrap table {
+  min-width: 700px;
+}
+
+@media (max-width: 768px) {
+  .social-page .d-flex.justify-content-between.align-items-center.mb-4 {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+
+  .social-page h2 {
+    font-size: 1.3rem;
+  }
+
+  .social-page .modal-dialog {
+    margin: 0.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .social-page h2 {
+    font-size: 1.1rem;
+  }
+
+  .social-page p.text-muted {
+    font-size: 0.8rem;
+  }
+
+  .social-table-wrap table {
+    min-width: 600px;
+  }
+
+  .social-table-wrap th,
+  .social-table-wrap td {
+    padding: 0.4rem 0.5rem !important;
+    font-size: 0.8rem;
+  }
+}

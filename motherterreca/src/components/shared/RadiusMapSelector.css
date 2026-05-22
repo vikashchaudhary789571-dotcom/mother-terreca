@@ -1,0 +1,350 @@
+/* ===== Professional Radius Map Selector ===== */
+
+.radius-map-card {
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+.radius-map-card:hover {
+  border-color: #c7d2fe;
+  box-shadow: 0 8px 30px rgba(102, 126, 234, 0.12);
+}
+
+/* Header */
+.radius-map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.radius-map-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.radius-map-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.radius-map-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -0.3px;
+}
+
+.radius-map-subtitle {
+  margin: 3px 0 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 400;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.radius-map-badge {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 20px;
+  padding: 6px 16px;
+  backdrop-filter: blur(4px);
+}
+
+.radius-map-badge-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.2px;
+}
+
+/* Body - Map + Controls */
+.radius-map-body {
+  display: grid;
+  grid-template-columns: 1fr 280px;
+  gap: 0;
+  min-height: 320px;
+}
+
+/* Map Container */
+.radius-map-container {
+  position: relative;
+  min-height: 320px;
+  background: #f1f5f9;
+}
+
+.radius-map-container .leaflet-container {
+  border-radius: 0 !important;
+  z-index: 1;
+}
+
+.radius-map-overlay-label {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 1000;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  padding: 6px 14px;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.radius-map-overlay-label span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* Right Controls Panel */
+.radius-map-controls {
+  background: #fafbfc;
+  border-left: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.radius-controls-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.radius-controls-header svg {
+  color: #667eea;
+}
+
+/* Radius option items */
+.radius-options-list {
+  padding: 8px;
+  flex: 1;
+}
+
+.radius-option-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 12px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+  margin-bottom: 2px;
+}
+
+.radius-option-item:hover {
+  background: #eef2ff;
+  border-color: #e0e7ff;
+}
+
+.radius-option-item.active {
+  background: linear-gradient(135deg, #eef2ff 0%, #e8ecff 100%);
+  border-color: #667eea;
+  box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+}
+
+/* Radio button style */
+.radius-option-radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.radius-option-item.active .radius-option-radio {
+  border-color: #667eea;
+}
+
+.radius-option-radio-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #667eea;
+  animation: radioDotPop 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes radioDotPop {
+  0% { transform: scale(0); }
+  60% { transform: scale(1.3); }
+  100% { transform: scale(1); }
+}
+
+.radius-option-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.radius-option-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.2px;
+}
+
+.radius-option-item.active .radius-option-label {
+  color: #4338ca;
+}
+
+.radius-option-desc {
+  font-size: 11px;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.radius-option-item.active .radius-option-desc {
+  color: #818cf8;
+}
+
+.radius-option-check {
+  flex-shrink: 0;
+}
+
+/* Targeted location info */
+.radius-targeted-info {
+  border-top: 1px solid #e2e8f0;
+  margin-top: auto;
+}
+
+.radius-targeted-header {
+  padding: 10px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  background: #f8fafc;
+}
+
+.radius-targeted-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 12px;
+  color: #334155;
+  font-weight: 500;
+  background: #fff;
+}
+
+/* Footer */
+.radius-map-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: #f0fdf4;
+  border-top: 1px solid #bbf7d0;
+  font-size: 12.5px;
+  color: #15803d;
+  line-height: 1.4;
+}
+
+.radius-map-footer svg {
+  flex-shrink: 0;
+  color: #16a34a;
+}
+
+/* Custom map pin override */
+.custom-map-pin {
+  background: transparent !important;
+  border: none !important;
+}
+
+/* Fix leaflet z-index inside modals */
+.radius-map-container .leaflet-pane {
+  z-index: 1;
+}
+
+.radius-map-container .leaflet-control {
+  z-index: 2;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .radius-map-body {
+    grid-template-columns: 1fr;
+  }
+
+  .radius-map-container {
+    min-height: 220px;
+  }
+
+  .radius-map-controls {
+    border-left: none;
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .radius-options-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .radius-option-item {
+    flex: 1;
+    min-width: calc(50% - 6px);
+    padding: 10px;
+    margin-bottom: 0;
+  }
+
+  .radius-targeted-info {
+    display: none;
+  }
+
+  .radius-map-subtitle {
+    max-width: 180px;
+  }
+}
+
+@media (max-width: 480px) {
+  .radius-map-header {
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .radius-option-item {
+    min-width: 100%;
+  }
+}

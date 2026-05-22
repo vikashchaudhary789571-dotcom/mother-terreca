@@ -7,6 +7,13 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
+import './NewSubscriptions.css';
+
+// Helper function to convert days to months
+const convertDaysToMonths = (days) => {
+  if (!days) return 0;
+  return Math.floor(days / 30);
+};
 
 const NewSubscriptions = () => {
   // Stats State
@@ -15,9 +22,20 @@ const NewSubscriptions = () => {
     activeSubscriptions: 0,
     expiredSubscriptions: 0,
     pendingPayments: 0,
+    revenueToday: 0,
+    revenueMonthly: 0,
+    revenue3Months: 0,
+    revenue6Months: 0,
+    revenueYearly: 0,
     topPlans: []
   });
   const [statsLoading, setStatsLoading] = useState(true);
+  const [completedSubs, setCompletedSubs] = useState([]);
+  const [filterMonth, setFilterMonth] = useState(new Date().getMonth());
+  const [filterYear, setFilterYear] = useState(new Date().getFullYear());
+  const [filterType, setFilterType] = useState('monthly'); // 'monthly', '3months', '6months'
+  const [customRevenue, setCustomRevenue] = useState(0);
+  const [planRevenue, setPlanRevenue] = useState({});
 
   // Plans State
   const [plans, setPlans] = useState([]);
@@ -44,7 +62,7 @@ const NewSubscriptions = () => {
     planName: '',
     duration: '30',
     price: '',
-    monthlycoins: '',
+    monthlyCoins: '',
     referralBonus: '',
     features: [{ title: '', description: '' }],
     isActive: true
@@ -86,21 +104,49 @@ const NewSubscriptions = () => {
         const totalRevenue = completedSubscriptions.reduce((sum, sub) => {
           // Try to get price from planSnapshot first, then subscriptionPlan
           const price = sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0;
-          console.log(`💰 Subscription ${sub._id}: ₹${price} (Status: ${sub.paymentStatus})`);
           return sum + price;
         }, 0);
-        
-        console.log('✅ Completed Subscriptions:', completedSubscriptions.length);
-        console.log('💵 Total Revenue Calculated:', totalRevenue);
+
+        // Calculate Breakdown Revenue
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startOfLast30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+        const startOfLast3Months = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+        const startOfLast6Months = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
+        const startOfLastYear = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate());
+
+        const getRevenue = (list) => list.reduce((sum, sub) => sum + (sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0), 0);
+
+        const revToday = getRevenue(completedSubscriptions.filter(sub => new Date(sub.purchaseDate) >= startOfToday));
+        const revMonthly = getRevenue(completedSubscriptions.filter(sub => new Date(sub.purchaseDate) >= startOfLast30Days));
+        const rev3Months = getRevenue(completedSubscriptions.filter(sub => new Date(sub.purchaseDate) >= startOfLast3Months));
+        const rev6Months = getRevenue(completedSubscriptions.filter(sub => new Date(sub.purchaseDate) >= startOfLast6Months));
+        const revYearly = getRevenue(completedSubscriptions.filter(sub => new Date(sub.purchaseDate) >= startOfLastYear));
         
         // Update stats with real revenue
         setStats({
           ...planStats,
-          pendingPayments: totalRevenue, // Real revenue from completed subscriptions
-          totalRevenue: totalRevenue, // Also set as totalRevenue
-          totalPurchases: userSubscriptions.length, // Total purchases (all status)
-          completedPurchases: completedSubscriptions.length // Only completed
+          pendingPayments: totalRevenue,
+          revenueToday: revToday,
+          revenueMonthly: revMonthly,
+          revenue3Months: rev3Months,
+          revenue6Months: rev6Months,
+          revenueYearly: revYearly,
+          totalRevenue: totalRevenue,
+          totalPurchases: userSubscriptions.length,
+          completedPurchases: completedSubscriptions.length
         });
+        
+        // Calculate per-plan revenue
+        const revenueByPlan = {};
+        completedSubscriptions.forEach(sub => {
+          const planId = sub.subscriptionPlan?._id || sub.subscriptionPlan || 'unknown';
+          const price = sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0;
+          revenueByPlan[planId] = (revenueByPlan[planId] || 0) + price;
+        });
+        setPlanRevenue(revenueByPlan);
+        
+        setCompletedSubs(completedSubscriptions);
       } else {
         toast.error('Failed to fetch subscription statistics');
       }
@@ -111,6 +157,47 @@ const NewSubscriptions = () => {
       setStatsLoading(false);
     }
   };
+
+  // Auto-refresh stats and plans every 30 seconds for "real-time" updates
+  useEffect(() => {
+    fetchStats();
+    fetchPlans();
+    fetchSubscriptions(1);
+
+    const interval = setInterval(() => {
+      console.log('🔄 Auto-refreshing data...');
+      fetchStats();
+      fetchPlans();
+    }, 30000); // 30 seconds
+
+    return () => clearInterval(interval);
+  }, []); // Run on mount
+
+  // Calculate Custom Revenue based on Month/Year/Range filter
+  useEffect(() => {
+    if (completedSubs.length > 0) {
+      let filtered = [];
+      const now = new Date();
+
+      if (filterType === 'monthly') {
+        filtered = completedSubs.filter(sub => {
+          const d = new Date(sub.purchaseDate);
+          return d.getMonth() === parseInt(filterMonth) && d.getFullYear() === parseInt(filterYear);
+        });
+      } else if (filterType === '3months') {
+        const threeMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 3, now.getDate());
+        filtered = completedSubs.filter(sub => new Date(sub.purchaseDate) >= threeMonthsAgo);
+      } else if (filterType === '6months') {
+        const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 6, now.getDate());
+        filtered = completedSubs.filter(sub => new Date(sub.purchaseDate) >= sixMonthsAgo);
+      }
+
+      const total = filtered.reduce((sum, sub) => sum + (sub.planSnapshot?.price || sub.subscriptionPlan?.price || 0), 0);
+      setCustomRevenue(total);
+    } else {
+      setCustomRevenue(0);
+    }
+  }, [filterMonth, filterYear, filterType, completedSubs]);
 
   const fetchPlans = async () => {
     try {
@@ -211,7 +298,7 @@ const NewSubscriptions = () => {
         planName: planForm.planName.trim(),
         duration: parseInt(planForm.duration) || 30,
         price: parseFloat(planForm.price) || 0,
-        monthlycoins: parseInt(planForm.monthlycoins) || 0,
+        monthlyCoins: parseInt(planForm.monthlyCoins) || 0,
         referralBonus: parseInt(planForm.referralBonus) || 0,
         features: cleanedFeatures,
         isActive: planForm.isActive
@@ -256,7 +343,7 @@ const NewSubscriptions = () => {
         planName: planForm.planName,
         duration: parseInt(planForm.duration) || 30,
         price: parseFloat(planForm.price) || 0,
-        monthlycoins: parseInt(planForm.monthlycoins) || 0,
+        monthlyCoins: parseInt(planForm.monthlyCoins) || 0,
         referralBonus: parseInt(planForm.referralBonus) || 0,
         features: planForm.features.filter(f => f.title), // Remove empty features
         isActive: planForm.isActive
@@ -303,7 +390,7 @@ const NewSubscriptions = () => {
       planName: '',
       duration: '30',
       price: '',
-      monthlycoins: '',
+      monthlyCoins: '',
       referralBonus: '',
       features: [{ title: '', description: '' }],
       isActive: true
@@ -328,7 +415,7 @@ const NewSubscriptions = () => {
         planName: plan.planName || plan.name,
         duration: plan.duration,
         price: plan.price,
-        monthlycoins: plan.monthlyCoins || plan.monthlycoins,
+        monthlyCoins: plan.monthlyCoins || plan.monthlycoins,
         referralBonus: plan.referralBonus,
         features: plan.features || [{ title: '', description: '' }],
         isActive: plan.isActive
@@ -1019,9 +1106,94 @@ const NewSubscriptions = () => {
               </div>
             </div>
           </div>
+        </div>        {/* Quick Stats Row */}
+        <div className="row g-1 mb-4">
+          <div className="col-md-6">
+            <div className="card border-0 shadow-sm" style={{ backgroundColor: '#2563eb', borderRadius: '12px' }}>
+              <div className="card-body p-3 text-white d-flex align-items-center justify-content-between">
+                <div>
+                  <p className="mb-0 small opacity-75">Today's Revenue</p>
+                  <h4 className="fw-bold mb-0">₹{stats.revenueToday?.toLocaleString('en-IN') || 0}</h4>
+                </div>
+                <div style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '10px', borderRadius: '10px' }}>
+                  <FiClock size={24} />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div className="col-md-6">
+            <div className="card border-0 shadow-sm" style={{ backgroundColor: '#10b981', borderRadius: '12px' }}>
+              <div className="card-body p-3 text-white d-flex align-items-center justify-content-between">
+                <div>
+                  <p className="mb-0 small opacity-75">Yearly Revenue</p>
+                  <h4 className="fw-bold mb-0">₹{stats.revenueYearly?.toLocaleString('en-IN') || 0}</h4>
+                </div>
+                <div style={{ backgroundColor: 'rgba(255,255,255,0.2)', padding: '10px', borderRadius: '10px' }}>
+                  <FiActivity size={24} />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Subscription Plans Section */}
+        {/* Professional Revenue Filter Section */}
+        <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: '15px', background: 'linear-gradient(135deg, #1e293b, #0f172a)' }}>
+          <div className="card-body p-4">
+            <div className="row align-items-center">
+              <div className="col-lg-4 mb-3 mb-lg-0">
+                <h5 className="text-white fw-bold mb-1">
+                  <FiActivity className="me-2 text-primary" />
+                  Period-Wise Revenue
+                </h5>
+                <p className="text-white-50 small mb-0">Deep dive into monthly financial performance</p>
+              </div>
+              <div className="col-lg-5 mb-3 mb-lg-0">
+                <div className="d-flex gap-2">
+                  <select 
+                    className="form-select bg-dark border-secondary text-white"
+                    value={filterType}
+                    onChange={(e) => setFilterType(e.target.value)}
+                    style={{ borderRadius: '10px', minWidth: '130px' }}
+                  >
+                    <option value="monthly">By Month</option>
+                    <option value="3months">Last 3 Months</option>
+                    <option value="6months">Last 6 Months</option>
+                  </select>
+
+                  {/* Always show Month and Year selects, but disable them if range filter is active */}
+                  <select 
+                    className={`form-select bg-dark border-secondary text-white ${filterType !== 'monthly' ? 'opacity-50' : ''}`}
+                    value={filterMonth}
+                    onChange={(e) => setFilterMonth(e.target.value)}
+                    disabled={filterType !== 'monthly'}
+                    style={{ borderRadius: '10px' }}
+                  >
+                    {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => (
+                      <option key={i} value={i}>{m}</option>
+                    ))}
+                  </select>
+                  <select 
+                    className={`form-select bg-dark border-secondary text-white ${filterType !== 'monthly' ? 'opacity-50' : ''}`}
+                    value={filterYear}
+                    onChange={(e) => setFilterYear(e.target.value)}
+                    disabled={filterType !== 'monthly'}
+                    style={{ borderRadius: '10px' }}
+                  >
+                    {[2024, 2025, 2026].map(y => (
+                      <option key={y} value={y}>{y}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="col-lg-3 text-lg-end">
+                <div className="p-3 rounded-4" style={{ backgroundColor: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.2)' }}>
+                  <p className="text-primary small fw-bold mb-0 opacity-75">Filtered Revenue</p>
+                  <h3 className="text-primary fw-bold mb-0">₹{customRevenue.toLocaleString('en-IN')}</h3>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
         <div style={styles.section}>
           <div style={styles.sectionHeader}>
             <div style={styles.sectionTitle}>
@@ -1059,7 +1231,7 @@ const NewSubscriptions = () => {
                         <h3 style={styles.planName}>{plan.planName}</h3>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
                           <span style={styles.planPrice}>₹{plan.price}</span>
-                          <span style={styles.planDuration}>/ {plan.duration} days</span>
+                          <span style={styles.planDuration}>/ {plan.duration} days ({convertDaysToMonths(plan.duration)} months)</span>
                         </div>
                       </div>
                       <div style={styles.planActions}>
@@ -1077,7 +1249,7 @@ const NewSubscriptions = () => {
                           </div>
                           <span style={{ fontSize: '14px', fontWeight: '500', color: '#475569' }}>Duration</span>
                         </div>
-                        <span style={{ fontSize: '14px', fontWeight: '700', color: '#3b82f6' }}>{plan.duration} Days</span>
+                        <span style={{ fontSize: '14px', fontWeight: '700', color: '#3b82f6' }}>{plan.duration} Days ({convertDaysToMonths(plan.duration)} Months)</span>
                       </div>
 
                       <div style={{ ...styles.featureRow, background: 'linear-gradient(135deg, #fef3c7, #fde68a)' }}>
@@ -1098,6 +1270,16 @@ const NewSubscriptions = () => {
                           <span style={{ fontSize: '14px', fontWeight: '500', color: '#475569' }}>Referral Bonus</span>
                         </div>
                         <span style={{ fontSize: '14px', fontWeight: '700', color: '#8b5cf6' }}>{plan.referralBonus}</span>
+                      </div>
+
+                      <div style={{ ...styles.featureRow, background: 'linear-gradient(135deg, #dcfce7, #bbf7d0)', border: '1px solid #86efac' }}>
+                        <div style={styles.featureLabel}>
+                          <div style={{ ...styles.featureIcon, backgroundColor: '#4ade80' }}>
+                            <FiDollarSign style={{ width: '18px', height: '18px', color: '#064e3b' }} />
+                          </div>
+                          <span style={{ fontSize: '14px', fontWeight: '700', color: '#064e3b' }}>Total Revenue</span>
+                        </div>
+                        <span style={{ fontSize: '16px', fontWeight: '800', color: '#166534' }}>₹{(planRevenue[plan._id] || 0).toLocaleString('en-IN')}</span>
                       </div>
                     </div>
 
@@ -1291,7 +1473,7 @@ const NewSubscriptions = () => {
                           {subscription.subscriptionPlan?.planName || subscription.planSnapshot?.planName || 'N/A'}
                         </p>
                         <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}>
-                          {subscription.planSnapshot?.duration || subscription.subscriptionPlan?.duration || 0} days
+                          {subscription.planSnapshot?.duration || subscription.subscriptionPlan?.duration || 0} days ({convertDaysToMonths(subscription.planSnapshot?.duration || subscription.subscriptionPlan?.duration || 0)} months)
                         </p>
                       </td>
                       <td style={styles.td}>
@@ -1493,8 +1675,8 @@ const NewSubscriptions = () => {
                   </label>
                   <input
                     type="number"
-                    value={planForm.monthlycoins}
-                    onChange={(e) => setPlanForm({...planForm, monthlycoins: e.target.value})}
+                    value={planForm.monthlyCoins}
+                    onChange={(e) => setPlanForm({...planForm, monthlyCoins: e.target.value})}
                     placeholder="100"
                     style={styles.input}
                   />
@@ -1594,11 +1776,11 @@ const NewSubscriptions = () => {
 
       {/* Subscription Detail Modal */}
       {showDetailModal && selectedSubscription && (
-        <div style={styles.modal}>
-          <div style={{ ...styles.modalContent, maxWidth: '800px' }}>
-            <div style={styles.modalHeaderGreen}>
+        <div className="sub-detail-modal" style={styles.modal}>
+          <div className="sub-detail-modal-content" style={{ ...styles.modalContent, maxWidth: '800px' }}>
+            <div className="sub-detail-modal-header" style={styles.modalHeaderGreen}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                <div style={{ padding: '10px', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: '10px' }}>
+                <div className="header-icon" style={{ padding: '10px', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: '10px' }}>
                   <FiEye style={{ width: '24px', height: '24px', color: 'white' }} />
                 </div>
                 <div>
@@ -1615,57 +1797,57 @@ const NewSubscriptions = () => {
               </button>
             </div>
 
-            <div style={styles.modalBody}>
+            <div className="sub-detail-modal-body" style={styles.modalBody}>
               {/* User Info */}
-              <div style={{ ...styles.infoBox, ...styles.infoBoxBlue }}>
+              <div className="sub-info-box" style={{ ...styles.infoBox, ...styles.infoBoxBlue }}>
                 <h4 style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <FiUsers style={{ width: '18px', height: '18px', color: '#3b82f6' }} />
                   User Information
                 </h4>
-                <div style={styles.infoGrid}>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Name</p>
-                    <p style={styles.infoValue}>{selectedSubscription.appUser?.name || 'N/A'}</p>
+                <div className="sub-info-grid-2" style={styles.infoGrid}>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Name</p>
+                    <p className="sub-info-value" style={styles.infoValue}>{selectedSubscription.appUser?.name || 'N/A'}</p>
                   </div>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Email</p>
-                    <p style={styles.infoValue}>{selectedSubscription.appUser?.email || 'N/A'}</p>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Email</p>
+                    <p className="sub-info-value" style={styles.infoValue}>{selectedSubscription.appUser?.email || 'N/A'}</p>
                   </div>
                 </div>
               </div>
 
               {/* Plan Info */}
-              <div style={{ ...styles.infoBox, ...styles.infoBoxPurple }}>
+              <div className="sub-info-box" style={{ ...styles.infoBox, ...styles.infoBoxPurple }}>
                 <h4 style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <FiPackage style={{ width: '18px', height: '18px', color: '#8b5cf6' }} />
                   Plan Details
                 </h4>
-                <div style={styles.infoGrid3}>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Plan Name</p>
-                    <p style={{ ...styles.infoValue, fontWeight: '700' }}>{selectedSubscription.subscriptionPlan?.planName || selectedSubscription.planSnapshot?.planName || 'N/A'}</p>
+                <div className="sub-info-grid-3" style={styles.infoGrid3}>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Plan Name</p>
+                    <p className="sub-info-value" style={{ ...styles.infoValue, fontWeight: '700' }}>{selectedSubscription.subscriptionPlan?.planName || selectedSubscription.planSnapshot?.planName || 'N/A'}</p>
                   </div>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Duration</p>
-                    <p style={{ ...styles.infoValue, fontWeight: '700' }}>{selectedSubscription.planSnapshot?.duration || 0} Days</p>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Duration</p>
+                    <p className="sub-info-value" style={{ ...styles.infoValue, fontWeight: '700' }}>{selectedSubscription.planSnapshot?.duration || 0} Days ({convertDaysToMonths(selectedSubscription.planSnapshot?.duration || 0)} Months)</p>
                   </div>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Amount Paid</p>
-                    <p style={{ ...styles.infoValue, fontWeight: '700', color: '#10b981' }}>₹{selectedSubscription.planSnapshot?.price || 0}</p>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Amount Paid</p>
+                    <p className="sub-info-value" style={{ ...styles.infoValue, fontWeight: '700', color: '#10b981' }}>₹{selectedSubscription.planSnapshot?.price || 0}</p>
                   </div>
                 </div>
                 
                 {/* Monthly Coins & Referral Bonus Row */}
-                <div style={{ ...styles.infoGrid, marginTop: '16px' }}>
-                  <div style={{ ...styles.infoItem, background: 'linear-gradient(135deg, #fef3c7, #fde68a)', border: '2px solid #fcd34d' }}>
-                    <p style={{ ...styles.infoLabel, color: '#92400e' }}>🪙 Monthly Coins</p>
-                    <p style={{ ...styles.infoValue, fontWeight: '700', color: '#b45309', fontSize: '20px' }}>
+                <div className="sub-coins-grid" style={{ ...styles.infoGrid, marginTop: '16px' }}>
+                  <div className="sub-info-item" style={{ ...styles.infoItem, background: 'linear-gradient(135deg, #fef3c7, #fde68a)', border: '2px solid #fcd34d' }}>
+                    <p className="sub-info-label" style={{ ...styles.infoLabel, color: '#92400e' }}>🪙 Monthly Coins</p>
+                    <p className="sub-info-value" style={{ ...styles.infoValue, fontWeight: '700', color: '#b45309', fontSize: '20px' }}>
                       {selectedSubscription.planSnapshot?.monthlyCoins || selectedSubscription.subscriptionPlan?.monthlyCoins || 0}
                     </p>
                   </div>
-                  <div style={{ ...styles.infoItem, background: 'linear-gradient(135deg, #f3e8ff, #e9d5ff)', border: '2px solid #d8b4fe' }}>
-                    <p style={{ ...styles.infoLabel, color: '#7c3aed' }}>🎁 Referral Bonus</p>
-                    <p style={{ ...styles.infoValue, fontWeight: '700', color: '#7c3aed', fontSize: '20px' }}>
+                  <div className="sub-info-item" style={{ ...styles.infoItem, background: 'linear-gradient(135deg, #f3e8ff, #e9d5ff)', border: '2px solid #d8b4fe' }}>
+                    <p className="sub-info-label" style={{ ...styles.infoLabel, color: '#7c3aed' }}>🎁 Referral Bonus</p>
+                    <p className="sub-info-value" style={{ ...styles.infoValue, fontWeight: '700', color: '#7c3aed', fontSize: '20px' }}>
                       {selectedSubscription.planSnapshot?.referralBonus || selectedSubscription.subscriptionPlan?.referralBonus || 0}
                     </p>
                   </div>
@@ -1673,14 +1855,14 @@ const NewSubscriptions = () => {
               </div>
 
               {/* Status Info */}
-              <div style={{ ...styles.infoBox, ...styles.infoBoxGreen }}>
+              <div className="sub-info-box" style={{ ...styles.infoBox, ...styles.infoBoxGreen }}>
                 <h4 style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <FiCheckCircle style={{ width: '18px', height: '18px', color: '#10b981' }} />
                   Payment & Status
                 </h4>
-                <div style={styles.infoGrid3}>
-                  <div style={styles.infoItem}>
-                    <p style={{ ...styles.infoLabel, marginBottom: '8px' }}>Subscription Status</p>
+                <div className="sub-info-grid-3" style={styles.infoGrid3}>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={{ ...styles.infoLabel, marginBottom: '8px' }}>Subscription Status</p>
                     <span style={{
                       ...styles.badge,
                       ...(selectedSubscription.status === 'active' ? styles.badgeActive : styles.badgeExpired)
@@ -1688,8 +1870,8 @@ const NewSubscriptions = () => {
                       {selectedSubscription.status}
                     </span>
                   </div>
-                  <div style={styles.infoItem}>
-                    <p style={{ ...styles.infoLabel, marginBottom: '8px' }}>Payment Status</p>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={{ ...styles.infoLabel, marginBottom: '8px' }}>Payment Status</p>
                     <span style={{
                       ...styles.badge,
                       ...(selectedSubscription.paymentStatus === 'completed' ? styles.badgeActive : styles.badgePending)
@@ -1697,9 +1879,9 @@ const NewSubscriptions = () => {
                       {selectedSubscription.paymentStatus}
                     </span>
                   </div>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Payment Method</p>
-                    <p style={{ ...styles.infoValue, textTransform: 'capitalize' }}>{selectedSubscription.paymentMethod || 'N/A'}</p>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Payment Method</p>
+                    <p className="sub-info-value" style={{ ...styles.infoValue, textTransform: 'capitalize' }}>{selectedSubscription.paymentMethod || 'N/A'}</p>
                   </div>
                 </div>
               </div>
@@ -1732,29 +1914,29 @@ const NewSubscriptions = () => {
               </div> */}
 
               {/* Timeline */}
-              <div style={{ ...styles.infoBox, ...styles.infoBoxOrange }}>
+              <div className="sub-info-box" style={{ ...styles.infoBox, ...styles.infoBoxOrange }}>
                 <h4 style={{ fontSize: '16px', fontWeight: '700', color: '#1e293b', margin: '0 0 16px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
                   <FiCalendar style={{ width: '18px', height: '18px', color: '#f97316' }} />
                   Timeline
                 </h4>
-                <div style={styles.infoGrid3}>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Purchase Date</p>
-                    <p style={styles.infoValue}>{format(new Date(selectedSubscription.purchaseDate), 'MMM dd, yyyy')}</p>
+                <div className="sub-info-grid-3" style={styles.infoGrid3}>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Purchase Date</p>
+                    <p className="sub-info-value" style={styles.infoValue}>{format(new Date(selectedSubscription.purchaseDate), 'MMM dd, yyyy')}</p>
                   </div>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>Start Date</p>
-                    <p style={styles.infoValue}>{format(new Date(selectedSubscription.startDate), 'MMM dd, yyyy')}</p>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>Start Date</p>
+                    <p className="sub-info-value" style={styles.infoValue}>{format(new Date(selectedSubscription.startDate), 'MMM dd, yyyy')}</p>
                   </div>
-                  <div style={styles.infoItem}>
-                    <p style={styles.infoLabel}>End Date</p>
-                    <p style={styles.infoValue}>{format(new Date(selectedSubscription.endDate), 'MMM dd, yyyy')}</p>
+                  <div className="sub-info-item" style={styles.infoItem}>
+                    <p className="sub-info-label" style={styles.infoLabel}>End Date</p>
+                    <p className="sub-info-value" style={styles.infoValue}>{format(new Date(selectedSubscription.endDate), 'MMM dd, yyyy')}</p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div style={styles.modalFooter}>
+            <div className="sub-detail-modal-footer" style={styles.modalFooter}>
               <button onClick={() => setShowDetailModal(false)} style={styles.submitBtn}>
                 Close
               </button>
@@ -1825,7 +2007,7 @@ const NewSubscriptions = () => {
                 }}>
                   <p style={{ fontSize: '12px', fontWeight: '600', color: '#2563eb', margin: '0 0 8px 0', textTransform: 'uppercase' }}>Duration</p>
                   <p style={{ fontSize: '32px', fontWeight: '700', color: '#1d4ed8', margin: 0 }}>{viewingPlan.duration}</p>
-                  <p style={{ fontSize: '14px', color: '#3b82f6', margin: '4px 0 0 0' }}>Days</p>
+                  <p style={{ fontSize: '14px', color: '#3b82f6', margin: '4px 0 0 0' }}>Days ({convertDaysToMonths(viewingPlan.duration)} Months)</p>
                 </div>
               </div>
 

@@ -27,7 +27,7 @@ const REGISTRATION_STEPS: FormStep[] = [
   { id: 'doctors', title: 'Doctor Management', description: 'Add doctors and specialties', isCompleted: false, isActive: false },
   { id: 'services', title: 'Services & Facilities', description: 'Services and facilities offered', isCompleted: false, isActive: false },
   { id: 'account', title: 'Account Details', description: 'Banking and payment info', isCompleted: false, isActive: false },
-  { id: 'media', title: 'Media & Documents', description: 'Upload images and certificates', isCompleted: false, isActive: false },
+  { id: 'media', title: 'Media & Documents', description: 'Upload images', isCompleted: false, isActive: false },
 ];
 
 // Basic Information Component (Updated version)
@@ -653,7 +653,6 @@ const NewClinicRegistration: React.FC = () => {
 
   const [files, setFiles] = useState<ClinicFiles>({
     gallery: [],
-    certificates: [],
     doctorPhotos: {}
   });
 
@@ -845,15 +844,10 @@ const NewClinicRegistration: React.FC = () => {
       }
 
       // File uploads
-      if (files.logo) formDataToSend.append('logo', files.logo);
       if (files.banner) formDataToSend.append('banner', files.banner);
       
       files.gallery.forEach((file) => {
         formDataToSend.append('gallery', file);
-      });
-      
-      files.certificates.forEach((file) => {
-        formDataToSend.append('certificates', file);
       });
 
       Object.entries(files.doctorPhotos).forEach(([index, file]) => {
@@ -861,7 +855,8 @@ const NewClinicRegistration: React.FC = () => {
       });
 
       // Submit to API
-      const response = await fetch('https://nk4.soarasf.com/api/auth/signup', {
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api';
+      const response = await fetch(`${apiUrl}/auth/signup`, {
         method: 'POST',
         body: formDataToSend,
       });

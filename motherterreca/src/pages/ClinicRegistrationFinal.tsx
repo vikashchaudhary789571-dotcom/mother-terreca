@@ -159,7 +159,7 @@ const MediaUpload: React.FC<MediaUploadProps> = ({
 }) => {
   const [previewUrls, setPreviewUrls] = useState<{[key: string]: string}>({});
 
-  const handleFileUpload = (fileType: 'logo' | 'banner', file: File | null) => {
+  const handleFileUpload = (fileType: 'banner', file: File | null) => {
     if (file) {
       setFiles(prev => ({ ...prev, [fileType]: file }));
       
@@ -188,16 +188,6 @@ const MediaUpload: React.FC<MediaUploadProps> = ({
     }
   };
 
-  const handleCertificateUpload = (files: FileList | null) => {
-    if (files) {
-      const fileArray = Array.from(files);
-      setFiles(prev => ({ 
-        ...prev, 
-        certificates: [...prev.certificates, ...fileArray]
-      }));
-    }
-  };
-
   const removeGalleryImage = (index: number) => {
     setFiles(prev => ({
       ...prev,
@@ -211,43 +201,10 @@ const MediaUpload: React.FC<MediaUploadProps> = ({
     });
   };
 
-  const removeCertificate = (index: number) => {
-    setFiles(prev => ({
-      ...prev,
-      certificates: prev.certificates.filter((_, i) => i !== index)
-    }));
-  };
-
   return (
     <div className="form-section">
       <h2>Media & Documents</h2>
       
-      {/* Logo Upload */}
-      <div className="upload-section">
-        <h3>Clinic Logo</h3>
-        <div className="file-upload-area">
-          <input
-            type="file"
-            id="logo"
-            accept="image/*"
-            onChange={(e) => handleFileUpload('logo', e.target.files?.[0] || null)}
-          />
-          <label htmlFor="logo" className="upload-label">
-            <div className="upload-content">
-              {previewUrls.logo ? (
-                <img src={previewUrls.logo} alt="Logo preview" className="image-preview" />
-              ) : (
-                <>
-                  <div className="upload-icon">📷</div>
-                  <p>Click to upload clinic logo</p>
-                  <small>Recommended: 400x400px, PNG/JPG</small>
-                </>
-              )}
-            </div>
-          </label>
-        </div>
-      </div>
-
       {/* Banner Upload */}
       <div className="upload-section">
         <h3>Clinic Banner</h3>
@@ -320,56 +277,6 @@ const MediaUpload: React.FC<MediaUploadProps> = ({
         )}
       </div>
 
-      {/* Certificates Upload */}
-      <div className="upload-section">
-        <h3>Certificates & Documents</h3>
-        <div className="file-upload-area">
-          <input
-            type="file"
-            id="certificates"
-            accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-            multiple
-            onChange={(e) => handleCertificateUpload(e.target.files)}
-          />
-          <label htmlFor="certificates" className="upload-label">
-            <div className="upload-content">
-              <div className="upload-icon">📄</div>
-              <p>Click to upload certificates</p>
-              <small>PDF, DOC, DOCX, JPG, PNG files allowed</small>
-            </div>
-          </label>
-        </div>
-
-        {files.certificates.length > 0 && (
-          <div className="certificates-list">
-            <h4>Uploaded Certificates ({files.certificates.length})</h4>
-            <div className="certificate-items">
-              {files.certificates.map((file, index) => (
-                <div key={index} className="certificate-item">
-                  <div className="file-info">
-                    <span className="file-icon">
-                      {file.type.includes('pdf') ? '📄' : 
-                       file.type.includes('image') ? '🖼️' : '📝'}
-                    </span>
-                    <span className="file-name">{file.name}</span>
-                    <span className="file-size">
-                      {(file.size / 1024 / 1024).toFixed(2)} MB
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-danger btn-sm"
-                    onClick={() => removeCertificate(index)}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
       {/* Doctor Photos Summary */}
       {Object.keys(files.doctorPhotos).length > 0 && (
         <div className="upload-section">
@@ -392,10 +299,8 @@ const MediaUpload: React.FC<MediaUploadProps> = ({
       <div className="upload-notes">
         <h4>Upload Guidelines</h4>
         <ul>
-          <li>Logo: Square format (400x400px) recommended for best results</li>
           <li>Banner: Wide format (1200x400px) for clinic header display</li>
           <li>Gallery: Multiple images showcasing clinic facilities and equipment</li>
-          <li>Certificates: Registration certificates, licenses, accreditations</li>
           <li>Maximum file size: 5MB per image, 10MB per document</li>
           <li>Supported formats: JPG, PNG for images; PDF, DOC, DOCX for documents</li>
         </ul>

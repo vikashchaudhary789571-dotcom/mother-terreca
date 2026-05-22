@@ -241,19 +241,28 @@ const DoctorsManagement = () => {
       {/* Search and Filter */}
       <div className="mb-3 mb-md-4">
         <div className="d-flex flex-column flex-sm-row gap-2">
-          <div className="position-relative flex-grow-1">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" className="position-absolute top-50 translate-middle-y ms-3">
+          <div className="position-relative grow">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#94a3b8"
+              strokeWidth="2"
+              className="position-absolute top-50 translate-middle-y"
+              style={{ left: '0.85rem', pointerEvents: 'none', zIndex: 1 }}
+            >
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
             <input
               type="text"
               className="form-control ps-5 border-2 rounded-3 shadow-sm"
-              placeholder="🔍 Search by doctor name, ID, provider name, phone..."
+              placeholder="Search by doctor name, ID, provider name, phone..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoComplete="off"
-              style={{ fontSize: '1rem', padding: '0.75rem 1rem 0.75rem 2.75rem' }}
+              style={{ fontSize: '1rem', padding: '0.75rem 1rem 0.75rem 2.5rem' }}
             />
             {searchQuery && (
               <button 
@@ -303,73 +312,73 @@ const DoctorsManagement = () => {
 
       {/* Table */}
       <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
-        <div className="table-responsive">
-          <table className="table table-hover table-bordered align-middle mb-0" style={{ borderCollapse: 'separate', borderSpacing: 0 }}>
-            <thead style={{ backgroundColor: '#f8f9fa' }}>
+        <div className="table-responsive" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+          <table className="table table-hover table-bordered align-middle mb-0" style={{ borderCollapse: 'separate', borderSpacing: 0, minWidth: '1100px' }}>
+            <thead style={{ backgroundColor: '#f8f9fa', position: 'sticky', top: 0, zIndex: 10 }}>
               <tr>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ borderColor: '#dee2e6', width: '50px' }}>No</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6' }}>Doctor Name</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6' }}>Phone</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>Designation</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>Experience</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6' }}>Fee</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6' }}>Provider Type</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>Provider Name</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6' }}>Status</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ borderColor: '#dee2e6' }}>Actions</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ borderColor: '#dee2e6', width: '50px', whiteSpace: 'nowrap' }}>No</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '200px' }}>Doctor Name</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '130px', whiteSpace: 'nowrap' }}>Phone</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '150px', whiteSpace: 'nowrap' }}>Designation</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '100px', whiteSpace: 'nowrap' }}>Experience</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '100px', whiteSpace: 'nowrap' }}>Fee</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '130px', whiteSpace: 'nowrap' }}>Provider Type</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '180px' }}>Provider Name</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '100px', whiteSpace: 'nowrap' }}>Status</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ borderColor: '#dee2e6', minWidth: '80px', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
           <tbody>
             {filteredDoctors.length > 0 ? (
               filteredDoctors.map((doctor, index) => (
                 <tr key={doctor.doctorId || index}>
-                  <td className="px-2 py-2 text-center border" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 text-center border" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     <span className="badge bg-primary">{index + 1}</span>
                   </td>
                   <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                     <div className="d-flex align-items-center gap-2">
-                      <div className="rounded-circle bg-primary bg-gradient text-white fw-bold d-flex align-items-center justify-content-center" style={{ width: '36px', height: '36px', fontSize: '0.875rem' }}>
+                      <div className="rounded-circle bg-primary bg-gradient text-white fw-bold d-flex align-items-center justify-content-center" style={{ width: '36px', height: '36px', minWidth: '36px', fontSize: '0.875rem' }}>
                         {doctor.name?.charAt(0) || 'D'}
                       </div>
-                      <div>
-                        <div className="fw-semibold text-dark">{doctor.name || 'N/A'}</div>
+                      <div style={{ minWidth: 0 }}>
+                        <div className="fw-semibold text-dark" style={{ whiteSpace: 'nowrap' }}>{doctor.name || 'N/A'}</div>
                         <div className="badge" style={{ background: '#dbeafe', color: '#1e40af', fontFamily: 'monospace', fontSize: '0.65rem' }}>
                           {doctor.doctorUniqueID || 'N/A'}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="px-2 py-2 border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     <a href={`tel:${doctor.phone}`} className="text-decoration-none text-primary fw-medium">
                       {doctor.phone || 'N/A'}
                     </a>
                   </td>
-                  <td className="px-2 py-2 border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     {doctor.designation || 'N/A'}
                   </td>
-                  <td className="px-2 py-2 border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     {doctor.experience ? `${doctor.experience} yrs` : 'N/A'}
                   </td>
-                  <td className="px-2 py-2 border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     <span className="fw-semibold text-success">₹{doctor.consultationFee || 0}</span>
                   </td>
-                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     {getProviderTypeBadge(doctor.providerType)}
                   </td>
-                  <td className="px-2 py-2 border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                     <div>
-                      <div className="fw-medium">{doctor.providerName}</div>
+                      <div className="fw-medium" style={{ whiteSpace: 'nowrap' }}>{doctor.providerName}</div>
                       <div className="badge" style={{ background: '#FFFF00', color: '#000000', fontFamily: 'monospace', fontSize: '0.65rem' }}>
                         {doctor.providerUniqueID}
                       </div>
                     </div>
                   </td>
-                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     <span className="badge" style={{ backgroundColor: doctor.isActive ? '#00FF00' : '#FFFF00', color: '#000000' }}>
                       {doctor.isActive ? '✓ Active' : '✕ Inactive'}
                     </span>
                   </td>
-                  <td className="px-2 py-2 border text-center" style={{ borderColor: '#dee2e6' }}>
+                  <td className="px-2 py-2 border text-center" style={{ borderColor: '#dee2e6', whiteSpace: 'nowrap' }}>
                     <button
                       onClick={() => handleViewDetails(doctor)}
                       className="btn btn-sm btn-outline-primary rounded-2"
@@ -385,7 +394,7 @@ const DoctorsManagement = () => {
               ))
             ) : (
               <tr>
-                <td colSpan={12} className="text-center py-5 text-muted">
+                <td colSpan={10} className="text-center py-5 text-muted">
                   <div style={{ fontSize: '3rem', opacity: 0.3 }}>👨‍⚕️</div>
                   <p className="mb-0 mt-2">No doctors found</p>
                   {searchQuery && <p className="small">Try adjusting your search query</p>}
@@ -411,7 +420,7 @@ const DoctorsManagement = () => {
             display: 'flex',
             alignItems: 'flex-start',
             justifyContent: 'center',
-            padding: '30px 0',
+            padding: 'clamp(10px, 3vw, 30px) clamp(5px, 2vw, 15px)',
             overflowY: 'auto',
             zIndex: 1050
           }} 
@@ -420,7 +429,7 @@ const DoctorsManagement = () => {
           <div 
             onClick={(e) => e.stopPropagation()} 
             style={{ 
-              width: '90%',
+              width: '100%',
               maxWidth: '1400px',
               margin: '0 auto'
             }}
@@ -428,10 +437,10 @@ const DoctorsManagement = () => {
             <div className="bg-white border-0 shadow-lg rounded-4" style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
               
               {/* Modal Header */}
-              <div className="modal-header border-0 py-3 rounded-top-4" style={{ flexShrink: 0, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-                <h5 className="fw-bold d-flex align-items-center gap-2" style={{ color: '#ffc107 !important', textShadow: '0 2px 4px rgba(0,0,0,0.3)', margin: 0, fontSize: '1.4rem' }}>
-                  <span style={{ fontSize: '1.5rem' }}>👨‍⚕️</span>
-                  <span style={{ color: '#ffc107', fontSize: '1.4rem' }}>Doctor Details</span>
+              <div className="modal-header border-0 py-2 py-md-3 rounded-top-4" style={{ flexShrink: 0, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+                <h5 className="fw-bold d-flex align-items-center gap-2" style={{ color: '#ffc107 !important', textShadow: '0 2px 4px rgba(0,0,0,0.3)', margin: 0, fontSize: 'clamp(1rem, 3vw, 1.4rem)' }}>
+                  <span style={{ fontSize: 'clamp(1.2rem, 3vw, 1.5rem)' }}>👨‍⚕️</span>
+                  <span style={{ color: '#ffc107', fontSize: 'clamp(1rem, 3vw, 1.4rem)' }}>Doctor Details</span>
                 </h5>
                 <button 
                   type="button" 
@@ -440,9 +449,9 @@ const DoctorsManagement = () => {
                     background: '#ffc107',
                     border: 'none',
                     borderRadius: '4px',
-                    padding: '8px 12px',
+                    padding: 'clamp(6px, 1.5vw, 8px) clamp(8px, 2vw, 12px)',
                     cursor: 'pointer',
-                    fontSize: '1.2rem',
+                    fontSize: 'clamp(1rem, 2.5vw, 1.2rem)',
                     fontWeight: 'bold',
                     color: '#000',
                     lineHeight: 1
@@ -456,14 +465,14 @@ const DoctorsManagement = () => {
               <div className="modal-body p-0" style={{ overflowY: 'auto', flex: 1 }}>
                 {/* Doctor Main Photo */}
                 {selectedDoctor.photo && (
-                  <div className="text-center mb-4 p-3">
+                  <div className="text-center mb-3 mb-md-4 p-2 p-md-3">
                     <img 
                       src={selectedDoctor.photo.startsWith('http') ? selectedDoctor.photo : `${BASE_IMAGE_URL}${selectedDoctor.photo}`}
                       alt={selectedDoctor.name}
                       className="rounded-3 shadow"
                       style={{ 
-                        width: '150px', 
-                        height: '150px', 
+                        width: 'clamp(100px, 25vw, 150px)', 
+                        height: 'clamp(100px, 25vw, 150px)', 
                         objectFit: 'cover',
                         border: '4px solid #e0e7ff'
                       }}
@@ -476,55 +485,57 @@ const DoctorsManagement = () => {
 
                 {/* Doctor Information Section */}
                 <div className="mb-0">
-                  <div className="bg-primary bg-opacity-10 p-3 border-start border-primary border-4">
-                    <h6 className="fw-bold text-dark mb-0">👨‍⚕️ Doctor Information</h6>
+                  <div className="bg-primary bg-opacity-10 p-2 p-md-3 border-start border-primary border-4">
+                    <h6 className="fw-bold text-dark mb-0" style={{ fontSize: 'clamp(0.85rem, 2.5vw, 1rem)' }}>👨‍⚕️ Doctor Information</h6>
                   </div>
-                  <table className="table table-borderless mb-0">
-                    <tbody>
-                      <tr>
-                        <td className="text-muted fw-semibold" style={{ width: '35%' }}>Unique ID:</td>
-                        <td className="fw-semibold">{selectedDoctor.doctorUniqueID}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted fw-semibold">Status:</td>
-                        <td>
-                          <span className="badge" style={{ backgroundColor: selectedDoctor.isActive ? '#00FF00' : '#FFFF00', color: '#000000' }}>
-                            {selectedDoctor.isActive ? '✓ Active' : '✕ Inactive'}
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted fw-semibold">Name:</td>
-                        <td className="fw-semibold">{selectedDoctor.name}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted fw-semibold">Phone:</td>
-                        <td className="fw-semibold">
-                          <a href={`tel:${selectedDoctor.phone}`} className="text-decoration-none">{selectedDoctor.phone}</a>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted fw-semibold">Designation:</td>
-                        <td className="fw-semibold text-capitalize">{selectedDoctor.designation || 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted fw-semibold">Specialization:</td>
-                        <td>
-                          <span className="badge bg-info text-dark">
-                            {getSpecializationName(selectedDoctor.specialization)}
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted fw-semibold">Experience:</td>
-                        <td className="fw-semibold">{selectedDoctor.experience ? `${selectedDoctor.experience} years` : 'N/A'}</td>
-                      </tr>
-                      <tr>
-                        <td className="text-muted fw-semibold">Consultation Fee:</td>
-                        <td className="fw-semibold text-success fs-5">₹{selectedDoctor.consultationFee || 0}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                  <div className="table-responsive">
+                    <table className="table table-borderless mb-0" style={{ fontSize: 'clamp(0.75rem, 2vw, 0.9rem)' }}>
+                      <tbody>
+                        <tr>
+                          <td className="text-muted fw-semibold" style={{ width: '35%' }}>Unique ID:</td>
+                          <td className="fw-semibold text-break">{selectedDoctor.doctorUniqueID}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted fw-semibold">Status:</td>
+                          <td>
+                            <span className="badge" style={{ backgroundColor: selectedDoctor.isActive ? '#00FF00' : '#FFFF00', color: '#000000' }}>
+                              {selectedDoctor.isActive ? '✓ Active' : '✕ Inactive'}
+                            </span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted fw-semibold">Name:</td>
+                          <td className="fw-semibold">{selectedDoctor.name}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted fw-semibold">Phone:</td>
+                          <td className="fw-semibold">
+                            <a href={`tel:${selectedDoctor.phone}`} className="text-decoration-none">{selectedDoctor.phone}</a>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted fw-semibold">Designation:</td>
+                          <td className="fw-semibold text-capitalize">{selectedDoctor.designation || 'N/A'}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted fw-semibold">Specialization:</td>
+                          <td>
+                            <span className="badge bg-info text-dark">
+                              {getSpecializationName(selectedDoctor.specialization)}
+                            </span>
+                          </td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted fw-semibold">Experience:</td>
+                          <td className="fw-semibold">{selectedDoctor.experience ? `${selectedDoctor.experience} years` : 'N/A'}</td>
+                        </tr>
+                        <tr>
+                          <td className="text-muted fw-semibold">Consultation Fee:</td>
+                          <td className="fw-semibold text-success" style={{ fontSize: 'clamp(1rem, 3vw, 1.25rem)' }}>₹{selectedDoctor.consultationFee || 0}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
 
                 {/* Professional Details Section */}

@@ -4,7 +4,7 @@ import type { User } from '../types';
 import { userStorage } from '../utils/storage';
 import axios from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'https://nk4.soarasf.com/api';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api';
 
 interface AuthContextType {
   user: User | null;
@@ -260,7 +260,15 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     setUser(null);
     userStorage.clearUser();
     localStorage.removeItem('token');
+    // Clear ALL localStorage items that might store navigation state
+    localStorage.removeItem('hospital_dashboard_tab');
+    localStorage.removeItem('clinic_dashboard_tab');
+    localStorage.removeItem('medical_dashboard_tab');
+    // Clear any session storage that might store navigation state
+    sessionStorage.clear();
     setError(null);
+    // Force redirect to login and clear history
+    window.location.replace('/login');
   };
 
   const register = async (data: SignupData | FormData): Promise<boolean> => {

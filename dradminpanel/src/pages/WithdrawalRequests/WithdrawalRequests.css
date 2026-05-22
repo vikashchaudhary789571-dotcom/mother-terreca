@@ -1,0 +1,88 @@
+/* Withdrawal Requests Page - Responsive Styles */
+
+.withdraw-page .d-flex.justify-content-between.align-items-center.mb-4 {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Stats cards */
+.withdraw-stats .col-md-4 {
+  padding: 0.25rem;
+}
+
+/* Table scrollable */
+.withdraw-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.withdraw-table-wrap table {
+  min-width: 950px;
+}
+
+@media (max-width: 768px) {
+  .withdraw-page .d-flex.justify-content-between.align-items-center.mb-4 {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+
+  .withdraw-page h2 {
+    font-size: 1.2rem;
+  }
+
+  .withdraw-stats .col-md-4 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .withdraw-stats .card-body h3 {
+    font-size: 1.5rem !important;
+  }
+
+  .withdraw-page .row.g-2 > div {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .withdraw-page .modal-dialog {
+    margin: 0.5rem;
+  }
+
+  .withdraw-page .modal-body .col-6 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  /* Pagination */
+  .withdraw-page .btn-group {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .withdraw-page h2 {
+    font-size: 1rem;
+  }
+
+  .withdraw-stats .card-body {
+    padding: 0.5rem !important;
+  }
+
+  .withdraw-stats .card-body h3 {
+    font-size: 1.2rem !important;
+  }
+
+  .withdraw-stats .card-body p {
+    font-size: 0.8rem;
+  }
+
+  .withdraw-table-wrap table {
+    min-width: 850px;
+  }
+
+  .withdraw-table-wrap th,
+  .withdraw-table-wrap td {
+    padding: 0.5rem !important;
+    font-size: 0.8rem !important;
+  }
+}

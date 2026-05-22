@@ -4,6 +4,7 @@ import {
   FiCheckCircle, FiXCircle, FiUpload, FiX, FiImage
 } from 'react-icons/fi';
 import { bankDetailsAPI, BASE_IMAGE_URL } from '../../config/api';
+import './BankDetails.css';
 import toast from 'react-hot-toast';
 
 const BankDetails = () => {
@@ -181,7 +182,7 @@ const BankDetails = () => {
   };
 
   return (
-    <div className="container-fluid">
+    <div className="container-fluid bank-page">
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -211,7 +212,7 @@ const BankDetails = () => {
               <p className="text-muted">No bank accounts added yet</p>
             </div>
           ) : (
-            <div className="table-responsive">
+            <div className="table-responsive bank-table-wrap">
               <table className="table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
@@ -311,9 +312,9 @@ const BankDetails = () => {
                 </h5>
                 <button 
                   type="button" 
-                  className="btn-close" 
                   onClick={() => { setShowModal(false); resetForm(); }}
-                />
+                  style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}
+                >×</button>
               </div>
               <form onSubmit={handleSubmit}>
                 <div className="modal-body">

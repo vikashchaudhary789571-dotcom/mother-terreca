@@ -1,0 +1,228 @@
+/* FreeCamps Responsive Styles */
+
+.freecamp-page {
+  padding: 0;
+}
+
+/* Header */
+.freecamp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Stats Cards */
+.freecamp-stats .col-md-3 {
+  padding: 0.25rem;
+}
+
+/* Filters */
+.freecamp-filters .d-flex.flex-wrap {
+  gap: 0.5rem;
+}
+
+/* Table scrollable */
+.freecamp-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.freecamp-table-wrap table {
+  min-width: 850px;
+}
+
+/* Detail Modal */
+.freecamp-detail-overlay {
+  padding: 1rem;
+}
+
+.freecamp-detail-modal {
+  width: 90%;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.freecamp-detail-content {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.freecamp-detail-body {
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* Registration table inside detail modal */
+.freecamp-reg-table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.freecamp-reg-table table {
+  min-width: 700px;
+}
+
+/* ===== Tablet: 992px ===== */
+@media (max-width: 992px) {
+  .freecamp-stats .col-md-3 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+}
+
+/* ===== Mobile: 768px ===== */
+@media (max-width: 768px) {
+  .freecamp-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .freecamp-header h2 {
+    font-size: 1.3rem;
+  }
+
+  .freecamp-stats .col-md-3 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .freecamp-stats .card-body h3 {
+    font-size: 1.2rem !important;
+  }
+
+  .freecamp-filters .btn-sm {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+  }
+
+  /* Detail modal full width */
+  .freecamp-detail-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .freecamp-detail-overlay {
+    padding: 0.5rem;
+  }
+
+  .freecamp-detail-content {
+    max-height: 95vh;
+    border-radius: 0.75rem !important;
+  }
+
+  .freecamp-detail-content .modal-header {
+    padding: 0.75rem 1rem;
+  }
+
+  .freecamp-detail-content .modal-header h5 {
+    font-size: 1.1rem !important;
+  }
+
+  /* Info tables in modal */
+  .freecamp-detail-body .table td {
+    font-size: 0.85rem;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .freecamp-detail-body .table td:first-child {
+    width: 40% !important;
+  }
+
+  /* Images grid */
+  .freecamp-detail-body .col-4,
+  .freecamp-detail-body .col-md-3 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .freecamp-detail-body img {
+    height: 90px !important;
+  }
+}
+
+/* ===== Small Mobile: 480px ===== */
+@media (max-width: 480px) {
+  .freecamp-page {
+    padding: 0;
+  }
+
+  .freecamp-header h2 {
+    font-size: 1.1rem;
+  }
+
+  .freecamp-header p {
+    font-size: 0.8rem;
+  }
+
+  .freecamp-stats .col-md-3 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .freecamp-stats .card-body {
+    padding: 0.5rem !important;
+  }
+
+  .freecamp-stats .card-body h3 {
+    font-size: 1rem !important;
+  }
+
+  .freecamp-stats .card-body p {
+    font-size: 0.7rem;
+  }
+
+  .freecamp-stats .card-body div[style*="width: 40px"] {
+    width: 30px !important;
+    height: 30px !important;
+  }
+
+  .freecamp-filters .input-group {
+    width: 100%;
+  }
+
+  .freecamp-filters .btn-sm {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+  }
+
+  .freecamp-table-wrap table {
+    min-width: 750px;
+  }
+
+  /* Detail modal */
+  .freecamp-detail-overlay {
+    padding: 0.25rem;
+  }
+
+  .freecamp-detail-content .modal-header h5 span {
+    font-size: 1rem !important;
+  }
+
+  .freecamp-detail-body .section-header {
+    padding: 0.5rem 0.75rem !important;
+  }
+
+  .freecamp-detail-body .section-header h6 {
+    font-size: 0.85rem;
+  }
+
+  /* Registration search */
+  .freecamp-detail-body .input-group {
+    font-size: 0.85rem;
+  }
+
+  .freecamp-reg-table table {
+    min-width: 600px;
+    font-size: 0.8rem;
+  }
+
+  /* Download button */
+  .freecamp-detail-body .btn-success {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+}

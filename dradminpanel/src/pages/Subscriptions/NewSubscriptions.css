@@ -1,0 +1,153 @@
+/* ===== Subscription Page Mobile Responsive ===== */
+
+/* Modal overlay */
+@media (max-width: 768px) {
+  /* Modal - full width on mobile */
+  .sub-detail-modal {
+    padding: 8px !important;
+    align-items: flex-end !important;
+  }
+
+  .sub-detail-modal-content {
+    max-width: 100% !important;
+    max-height: 95vh !important;
+    border-radius: 20px 20px 0 0 !important;
+    margin: 0 !important;
+  }
+
+  /* Modal header compact */
+  .sub-detail-modal-header {
+    padding: 16px !important;
+  }
+
+  .sub-detail-modal-header h3 {
+    font-size: 16px !important;
+  }
+
+  .sub-detail-modal-header p {
+    font-size: 11px !important;
+  }
+
+  .sub-detail-modal-header .header-icon {
+    padding: 8px !important;
+  }
+
+  .sub-detail-modal-header .header-icon svg {
+    width: 18px !important;
+    height: 18px !important;
+  }
+
+  /* Modal body compact */
+  .sub-detail-modal-body {
+    padding: 14px !important;
+  }
+
+  /* Info boxes compact */
+  .sub-detail-modal-body .sub-info-box {
+    padding: 14px !important;
+    margin-bottom: 14px !important;
+    border-radius: 12px !important;
+  }
+
+  .sub-detail-modal-body .sub-info-box h4 {
+    font-size: 14px !important;
+    margin-bottom: 12px !important;
+  }
+
+  /* Grids: 2-col becomes 1-col, 3-col becomes 2-col */
+  .sub-info-grid-2 {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .sub-info-grid-3 {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  /* Info items compact */
+  .sub-info-item {
+    padding: 10px !important;
+    border-radius: 8px !important;
+  }
+
+  .sub-info-item .sub-info-label {
+    font-size: 10px !important;
+  }
+
+  .sub-info-item .sub-info-value {
+    font-size: 13px !important;
+    word-break: break-word;
+  }
+
+  /* Coins/Bonus cards */
+  .sub-coins-grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .sub-coins-grid .sub-info-value {
+    font-size: 16px !important;
+  }
+
+  /* Modal footer */
+  .sub-detail-modal-footer {
+    padding: 14px !important;
+  }
+
+  .sub-detail-modal-footer button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .sub-detail-modal {
+    padding: 0 !important;
+  }
+
+  .sub-detail-modal-content {
+    border-radius: 16px 16px 0 0 !important;
+  }
+
+  .sub-detail-modal-header {
+    padding: 12px !important;
+    gap: 8px !important;
+  }
+
+  .sub-detail-modal-header h3 {
+    font-size: 14px !important;
+  }
+
+  .sub-detail-modal-body {
+    padding: 10px !important;
+  }
+
+  .sub-detail-modal-body .sub-info-box {
+    padding: 10px !important;
+    margin-bottom: 10px !important;
+  }
+
+  .sub-detail-modal-body .sub-info-box h4 {
+    font-size: 13px !important;
+    gap: 6px !important;
+  }
+
+  /* On very small: 3-col grid goes single column */
+  .sub-info-grid-3 {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .sub-info-grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .sub-info-item {
+    padding: 8px !important;
+  }
+
+  .sub-coins-grid {
+    grid-template-columns: 1fr 1fr !important;
+  }
+}

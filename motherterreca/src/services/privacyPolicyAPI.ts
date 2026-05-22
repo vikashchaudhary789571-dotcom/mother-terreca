@@ -19,7 +19,7 @@ export interface PrivacyPolicy {
   updatedAt: string;
 }
 
-const API_BASE_URL = 'https://nk4.soarasf.com/api/privacy-policy';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api').replace('/api', '') + '/api/privacy-policy';
 
 // Get Privacy Policy by Entity Type (Public API)
 export const getPrivacyPolicyByType = async (

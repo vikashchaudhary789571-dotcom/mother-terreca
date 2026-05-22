@@ -232,7 +232,7 @@ body {
   --bs-gutter-y: 0.75rem;
 }
 
-.g-2 { gap: 0.5rem !important; }
+/* .g-2 { gap: 0.5rem !important; } */
 .g-3 { gap: 0.75rem !important; }
 .g-4 { gap: 1rem !important; }
 
@@ -504,16 +504,26 @@ html, body {
   background: var(--sidebar-bg);
   box-shadow: 2px 0 16px rgba(0,0,0,0.1);
   z-index: 1050;
-  transition: transform 0.3s ease;
+  transition: width 0.3s ease, transform 0.3s ease;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
-.sidebar-hidden {
-  transform: translateX(-100%);
+/* Collapsed sidebar on desktop - show icons only */
+@media (min-width: 769px) {
+  .sidebar.sidebar-collapsed {
+    width: 70px;
+  }
+  
+  .sidebar.sidebar-collapsed .sidebar-text {
+    display: none;
+  }
 }
 
-@media (min-width: 992px) {
-  .sidebar-hidden {
-    transform: translateX(0);
+/* Hide sidebar completely on mobile when collapsed */
+@media (max-width: 768px) {
+  .sidebar.sidebar-collapsed {
+    transform: translateX(-100%);
   }
 }
 

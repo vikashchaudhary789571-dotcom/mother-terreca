@@ -21,6 +21,15 @@ const paymentSettingsSchema = new mongoose.Schema({
         type: String,
         default: 'Please scan the QR code or use UPI ID to make payment. Upload transaction ID and screenshot after payment.'
     },
+    // Payment Card Template Images (used for all app user cards)
+    cardFrontImage: {
+        type: String,
+        default: null // Path to default front card template image
+    },
+    cardBackImage: {
+        type: String,
+        default: null // Path to default back card template image
+    },
     // Settings
     isActive: {
         type: Boolean,

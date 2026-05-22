@@ -188,10 +188,8 @@ const ClinicRegistration: React.FC = () => {
 
   // Files State
   const [files, setFiles] = useState<ClinicFiles>({
-    logo: undefined,
     banner: undefined,
     gallery: [],
-    certificates: [],
     doctorPhotos: {}
   });
 
@@ -202,7 +200,7 @@ const ClinicRegistration: React.FC = () => {
     { id: 'contact', title: 'Contact & Hours', description: 'Business Hours & Contacts' },
     { id: 'clinic', title: 'Clinic Details', description: 'Clinic Type & Facilities' },
     { id: 'doctors', title: 'Doctors & Services', description: 'Staff & Services' },
-    { id: 'files', title: 'Files Upload', description: 'Images & Certificates' },
+    { id: 'files', title: 'Files Upload', description: 'Images' },
     { id: 'account', title: 'Account Details', description: 'Payment & Bank Details' }
   ];
 
@@ -373,15 +371,10 @@ const ClinicRegistration: React.FC = () => {
       }
 
       // Add files
-      if (files.logo) submitData.append('logo', files.logo);
       if (files.banner) submitData.append('banner', files.banner);
       
       files.gallery.forEach((file) => {
         submitData.append(`gallery`, file);
-      });
-      
-      files.certificates.forEach((file) => {
-        submitData.append(`certificates`, file);
       });
 
       Object.entries(files.doctorPhotos).forEach(([doctorIndex, file]) => {

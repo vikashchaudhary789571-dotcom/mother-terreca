@@ -1,10 +1,10 @@
 import axios from 'axios';
 
-// Base API URL - Production
-const BASE_URL = 'https://nk4.soarasf.com/api';
+// Base API URL
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api';
 
 // Base URL for images and videos
-export const MEDIA_BASE_URL = 'https://nk4.soarasf.com';
+export const MEDIA_BASE_URL = import.meta.env.VITE_BASE_URL || 'https://motherbackend.bhoomi.cloud';
 
 // Silent API configuration
 
@@ -84,9 +84,11 @@ api.interceptors.response.use(
 
 // ==================== VIDEO API ====================
 export const videoAPI = {
-  // Upload video
-  upload: (formData: FormData) => api.post('/videos/upload', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+  // Upload video (supports onUploadProgress for progress tracking)
+  upload: (formData: FormData, config?: any) => api.post('/videos/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 300000, // 5 minutes timeout for large video uploads
+    ...config
   }),
 
   // Get video by ID
@@ -96,8 +98,10 @@ export const videoAPI = {
   update: (id: string, data: any) => api.put(`/videos/${id}`, data),
 
   // Update video with files (video/thumbnail)
-  updateWithFiles: (id: string, formData: FormData) => api.put(`/videos/${id}`, formData, {
-    headers: { 'Content-Type': 'multipart/form-data' }
+  updateWithFiles: (id: string, formData: FormData, config?: any) => api.put(`/videos/${id}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 300000, // 5 minutes timeout
+    ...config
   }),
 
   // Delete video
@@ -138,13 +142,49 @@ export const videoAPI = {
 // ==================== WALLET API ====================
 export const walletAPI = {
   // Get user's wallet
-  getMyWallet: () => api.get('/wallet/my-wallet'),
+  getMyWallet: async () => {
+    try {
+      return await api.get('/wallet/my-wallet');
+    } catch (error) {
+      // Provider dashboards may be served by provider-specific wallet endpoint
+      if (axios.isAxiosError(error) && (error.response?.status === 404 || error.response?.status === 500)) {
+        return api.get('/wallet/provider/my-wallet');
+      }
+      throw error;
+    }
+  },
 
   // Get wallet transactions
-  getTransactions: (params?: any) => api.get('/wallet/transactions', { params }),
+  getTransactions: async (params?: any) => {
+    try {
+      return await api.get('/wallet/transactions', { params });
+    } catch (error) {
+      // Hospital/clinic/medical dashboards may expose transactions under /users
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        try {
+          return await api.get('/users/wallet-transactions', { params });
+        } catch (fallbackError) {
+          if (axios.isAxiosError(fallbackError) && fallbackError.response?.status === 404) {
+            return api.get('/wallet/wallet-transactions', { params });
+          }
+          throw fallbackError;
+        }
+      }
+      throw error;
+    }
+  },
 
   // Get hospital payment history
-  getHospitalPaymentHistory: () => api.get('/wallet/hospital-payment-history'),
+  getHospitalPaymentHistory: async () => {
+    try {
+      return await api.get('/wallet/hospital-payments');
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 404) {
+        return api.get('/wallet/hospital-payment-history');
+      }
+      throw error;
+    }
+  },
 
   // Transfer coins
   transferCoins: (data: { recipientId: string; amount: number; description?: string }) =>
@@ -260,8 +300,24 @@ export const appointmentAPI = {
 // ==================== USER WALLET API (Hospital/Clinic/Medical) ====================
 export const userWalletAPI = {
   // Generate QR code for receiving payments (for all roles: Hospital/Clinic/Medical)
-  generateQR: (data: { amount?: number | null; purpose?: string; expiryHours?: number | null; maxUsage?: number | null }) =>
-    api.post('/users/generate-payment-qr', data),
+  generateQR: (
+    data: { amount?: number | null; purpose?: string; expiryHours?: number | null; maxUsage?: number | null },
+    config?: { timeout?: number; signal?: AbortSignal }
+  ) =>
+    api
+      .post('/users/generate-payment-qr', data, { timeout: 15000, ...config })
+      .catch((error) => {
+        const status = error?.response?.status;
+        const code = error?.code;
+        const hasNoResponse = !error?.response;
+
+        // Fallback for deployments where QR generation is mounted under /wallet.
+        if (status === 404 || code === 'ECONNABORTED' || hasNoResponse) {
+          return api.post('/wallet/generate-payment-qr', data, { timeout: 15000, ...config });
+        }
+
+        return Promise.reject(error);
+      }),
 
   // Get user's wallet details
   getWallet: () => api.get('/users/wallet'),

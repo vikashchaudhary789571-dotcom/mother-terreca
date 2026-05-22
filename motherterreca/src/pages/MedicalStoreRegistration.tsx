@@ -138,7 +138,7 @@ const AddressDetails: React.FC<AddressDetailsProps> = ({
   return (
     <div className="form-section">
       <h2>Address Details</h2>
-      
+
       <div className="form-row">
         <div className="form-group full-width">
           <label htmlFor="street">Street Address *</label>
@@ -232,14 +232,14 @@ const AddressDetails: React.FC<AddressDetailsProps> = ({
 const MedicalStoreRegistration: React.FC = () => {
   const navigate = useNavigate();
   const toast = useToast();
-  
+
   const [currentStep, setCurrentStep] = useState(0);
   const [specializations, setSpecializations] = useState<any[]>([]);
   const [isOfflineMode, setIsOfflineMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [message, setMessage] = useState('');
-  
+
   // Terms and Conditions Modal
   const [showTermsModal, setShowTermsModal] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -322,10 +322,8 @@ const MedicalStoreRegistration: React.FC = () => {
 
   // Files State
   const [files, setFiles] = useState<MedicalFiles>({
-    logo: undefined,
     banner: undefined,
     gallery: [],
-    certificates: [],
     pharmacistPhoto: undefined,
     pharmacistGallery: []
   });
@@ -335,7 +333,7 @@ const MedicalStoreRegistration: React.FC = () => {
     { id: 'basic', title: 'Basic Information', description: 'Store Name, Email, Phone' },
     { id: 'address', title: 'Address Details', description: 'Location & Address' },
     { id: 'medical', title: 'Medical Store Details', description: 'License & Store Info' },
-    { id: 'media', title: 'Media & Documents', description: 'Logo & Gallery' }
+    { id: 'media', title: 'Media & Documents', description: 'Gallery' }
   ];
 
   // Fetch Specializations
@@ -344,12 +342,12 @@ const MedicalStoreRegistration: React.FC = () => {
       try {
         const data = await getSpecializations();
         setSpecializations(data || []);
-        
+
         // Check if we're using fallback data (offline mode)
         // Fallback data has exactly 9 items with specific IDs
-        const isUsingFallback = data && data.length === 9 && 
+        const isUsingFallback = data && data.length === 9 &&
           data.some(item => item._id === "674c36d4ab97b08f1bcdb402");
-        
+
         setIsOfflineMode(isUsingFallback);
       } catch (error) {
         console.error('Error fetching specializations:', error);
@@ -367,17 +365,17 @@ const MedicalStoreRegistration: React.FC = () => {
         const keys = field.split('.');
         const updated = { ...prev };
         let current: any = updated;
-        
+
         for (let i = 0; i < keys.length - 1; i++) {
           current = current[keys[i]];
         }
         current[keys[keys.length - 1]] = value;
-        
+
         return updated;
       }
       return { ...prev, [field]: value };
     });
-    
+
     // Clear error for this field
     if (errors[field]) {
       setErrors(prev => ({ ...prev, [field]: '' }));
@@ -448,14 +446,14 @@ const MedicalStoreRegistration: React.FC = () => {
     try {
       // Create FormData
       const submitData = new FormData();
-      
+
       // Add text fields
       submitData.append('name', formData.name);
       submitData.append('email', formData.email);
       submitData.append('password', formData.password);
       submitData.append('phone', formData.phone);
       submitData.append('role', formData.role);
-      
+
       if (formData.whatsappNumber) submitData.append('whatsappNumber', formData.whatsappNumber);
       if (formData.description) submitData.append('description', formData.description);
       if (formData.website) submitData.append('website', formData.website);
@@ -558,15 +556,10 @@ const MedicalStoreRegistration: React.FC = () => {
       }
 
       // Add files
-      if (files.logo) submitData.append('logo', files.logo);
       if (files.pharmacistPhoto) submitData.append('pharmacistPhoto', files.pharmacistPhoto);
-      
+
       files.gallery.forEach((file) => {
         submitData.append('gallery', file);
-      });
-      
-      files.certificates.forEach((file) => {
-        submitData.append('certificates', file);
       });
 
       // Add pharmacist gallery photos
@@ -586,50 +579,50 @@ const MedicalStoreRegistration: React.FC = () => {
             console.log(`  ${pair[0]}: ${pair[1]}`);
           }
         }
-        
+
         const response = await apiPost('/auth/signup', submitData, {
           timeout: 60000, // 60 second timeout for file uploads
           retries: 1 // Retry once on each endpoint
         });
 
         const result = await response.json();
-        
+
         console.log('✅ Registration successful:', result);
-        
+
         // Show success toast and redirect to login page
         toast?.success(
-          'Medical Store Registration Successful! 🎉', 
+          'Medical Store Registration Successful! 🎉',
           'Your medical store has been registered successfully. Please login to access your dashboard.'
         );
-        
+
         // Redirect to login page after successful registration
         setTimeout(() => {
           navigate('/login');
         }, 2000);
-        
+
       } catch (error: any) {
         console.error('❌ Registration failed:', error);
-        
+
         // Try to get error details from response
         if (error.response) {
           try {
             const errorData = await error.response.json();
             console.error('🔴 Backend Error Details:', errorData);
-            
+
             if (errorData.errors && Array.isArray(errorData.errors)) {
               const validationErrors: ValidationErrors = {};
               errorData.errors.forEach((err: any) => {
                 validationErrors[err.field] = err.message;
               });
               setErrors(validationErrors);
-              
+
               const errorMessages = errorData.errors.map((e: any) => `${e.field}: ${e.message}`).join(', ');
               toast?.error('Validation Error', errorMessages);
               return;
             } else if (errorData.message) {
               // Handle specific error messages
               const message = errorData.message;
-              
+
               if (message.includes('email already exists')) {
                 setErrors({ email: 'This email is already registered. Please use a different email or login.' });
                 toast?.error('Email Already Exists', 'This email is already registered');
@@ -645,12 +638,12 @@ const MedicalStoreRegistration: React.FC = () => {
             console.error('Failed to parse error response:', jsonError);
           }
         }
-        
+
         const errorInfo = classifyNetworkError(error);
         console.log(`Error type: ${errorInfo.type}, Action: ${errorInfo.suggestedAction}`);
-        
+
         let userMessage = 'Registration failed. ';
-        
+
         switch (errorInfo.type) {
           case 'ssl':
             userMessage += 'SSL certificate issue detected. We tried alternative secure connections.';
@@ -667,7 +660,7 @@ const MedicalStoreRegistration: React.FC = () => {
           default:
             userMessage += error.message || 'Please check your information and try again.';
         }
-        
+
         toast?.error('Registration Failed', userMessage);
       }
 
@@ -734,7 +727,7 @@ const MedicalStoreRegistration: React.FC = () => {
             <h1>Medical Store Registration</h1>
             <p>Complete all steps to register your medical store</p>
           </div>
-          
+
           <div className="header-tools" style={{ position: 'relative' }}>
             {/* Temporarily disabled auto-testing to reduce console spam */}
             {/* <NetworkStatusIndicator enableAutoTest={false} /> */}
@@ -787,7 +780,7 @@ const MedicalStoreRegistration: React.FC = () => {
           >
             Previous
           </button>
-          
+
           {currentStep === steps.length - 1 ? (
             <button
               type="button"
@@ -807,23 +800,23 @@ const MedicalStoreRegistration: React.FC = () => {
             </button>
           )}
         </div>
-        
+
         {/* Login Link */}
-        <div className="login-link" style={{ 
-          textAlign: 'center', 
-          marginTop: '20px', 
-          paddingTop: '20px', 
-          borderTop: '1px solid #eee' 
+        <div className="login-link" style={{
+          textAlign: 'center',
+          marginTop: '20px',
+          paddingTop: '20px',
+          borderTop: '1px solid #eee'
         }}>
-          <p>Already have an account? <button 
-            onClick={() => navigate('/login')} 
-            className="link-button" 
-            style={{ 
-              background: 'none', 
-              border: 'none', 
-              color: '#007bff', 
-              textDecoration: 'underline', 
-              cursor: 'pointer' 
+          <p>Already have an account? <button
+            onClick={() => navigate('/login')}
+            className="link-button"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#007bff',
+              textDecoration: 'underline',
+              cursor: 'pointer'
             }}
           >Login Here</button></p>
         </div>
@@ -865,9 +858,9 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
   const toggleService = (serviceName: string) => {
     const currentServices = formData.medicalDetails.services;
     const existingService = currentServices.find(s => s.name === serviceName);
-    
+
     if (existingService) {
-      const updatedServices = currentServices.map(s => 
+      const updatedServices = currentServices.map(s =>
         s.name === serviceName ? { ...s, isAvailable: !s.isAvailable } : s
       );
       updateFormData('medicalDetails.services', updatedServices);
@@ -882,7 +875,7 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
     const updatedBrands = currentBrands.includes(brand)
       ? currentBrands.filter(b => b !== brand)
       : [...currentBrands, brand];
-    
+
     updateFormData('medicalDetails.brandsAvailable', updatedBrands);
   };
 
@@ -891,7 +884,7 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
     const updatedModes = currentModes.includes(mode)
       ? currentModes.filter(m => m !== mode)
       : [...currentModes, mode];
-    
+
     updateFormData('medicalDetails.paymentModes', updatedModes);
   };
 
@@ -900,7 +893,7 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
     const updatedSpecialties = currentSpecialties.includes(specialtyId)
       ? currentSpecialties.filter(id => id !== specialtyId)
       : [...currentSpecialties, specialtyId];
-    
+
     updateFormData('medicalDetails.specialties', updatedSpecialties);
   };
 
@@ -912,7 +905,7 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
 
   const updateDegree = (index: number, value: string) => {
     const currentDegrees = formData.medicalDetails.pharmacist.degrees;
-    const updatedDegrees = currentDegrees.map((degree, i) => 
+    const updatedDegrees = currentDegrees.map((degree, i) =>
       i === index ? value : degree
     );
     updateFormData('medicalDetails.pharmacist.degrees', updatedDegrees);
@@ -1008,7 +1001,7 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
       {/* Pharmacist Information */}
       <div className="pharmacist-section">
         <h3>Pharmacist Information</h3>
-        
+
         <div className="form-row">
           <div className="form-group">
             <label htmlFor="pharmacistName">Pharmacist Name *</label>
@@ -1042,7 +1035,7 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
             <label>Degrees/Qualifications</label>
             <button type="button" onClick={addDegree} className="btn btn-sm">Add Degree</button>
           </div>
-          
+
           {formData.medicalDetails.pharmacist.degrees.map((degree, index) => (
             <div key={index} className="degree-row">
               <select
@@ -1072,7 +1065,7 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
           <input
             type="file"
             id="pharmacistPhoto"
-            accept="image/*"
+            accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
             onChange={(e) => {
               const file = e.target.files?.[0];
               setFiles(prev => ({ ...prev, pharmacistPhoto: file }));
@@ -1093,14 +1086,14 @@ const MedicalDetails: React.FC<MedicalDetailsProps> = ({
           </p>
           <input
             type="file"
-            accept="image/*"
+            accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
             multiple
             onChange={(e) => {
               const newFiles = e.target.files;
               if (newFiles) {
                 const filesArray = Array.from(newFiles).slice(0, 10);
-                setFiles(prev => ({ 
-                  ...prev, 
+                setFiles(prev => ({
+                  ...prev,
                   pharmacistGallery: [...prev.pharmacistGallery, ...filesArray].slice(0, 10)
                 }));
               }
@@ -1212,8 +1205,8 @@ const MediaUpload: React.FC<MediaUploadProps> = ({
 }) => {
   const handleFileChange = (field: keyof MedicalFiles, fileList: FileList | null) => {
     if (!fileList) return;
-    
-    if (field === 'gallery' || field === 'certificates') {
+
+    if (field === 'gallery') {
       setFiles(prev => ({
         ...prev,
         [field]: [...prev[field], ...Array.from(fileList)]
@@ -1236,45 +1229,7 @@ const MediaUpload: React.FC<MediaUploadProps> = ({
   return (
     <div className="form-section">
       <h2>📸 Media & Documents</h2>
-      <p style={{ color: '#6b7280', marginBottom: '1.5rem' }}>Upload your store's logo and gallery images</p>
-
-      {/* Logo Upload */}
-      <div className="upload-section" style={{ marginBottom: '2rem' }}>
-        <h3 style={{ color: '#374151', marginBottom: '1rem' }}>🏪 Store Logo</h3>
-        <input
-          type="file"
-          id="logo-upload"
-          accept="image/*"
-          onChange={(e) => handleFileChange('logo', e.target.files)}
-          style={{ display: 'none' }}
-        />
-        <label htmlFor="logo-upload" className="file-upload-area" style={{
-          border: '2px dashed #d1d5db',
-          borderRadius: '12px',
-          padding: '2rem',
-          textAlign: 'center',
-          background: '#f9fafb',
-          cursor: 'pointer',
-          display: 'block'
-        }}>
-          {files.logo ? (
-            <div>
-              <img
-                src={URL.createObjectURL(files.logo)}
-                alt="Logo Preview"
-                style={{ width: '150px', height: '150px', objectFit: 'contain', borderRadius: '8px' }}
-              />
-              <p style={{ color: '#10b981', marginTop: '0.5rem' }}>✓ {files.logo.name}</p>
-            </div>
-          ) : (
-            <div>
-              <span style={{ fontSize: '3rem' }}>🖼️</span>
-              <p style={{ color: '#6b7280', marginTop: '0.5rem' }}>Click to upload logo</p>
-              <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>Recommended: 200x200px</p>
-            </div>
-          )}
-        </label>
-      </div>
+      <p style={{ color: '#6b7280', marginBottom: '1.5rem' }}>Upload your store's gallery images</p>
 
       {/* Gallery Upload */}
       <div className="upload-section" style={{ marginBottom: '2rem' }}>

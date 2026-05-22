@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { videoAPI } from '../../utils/api';
 import { getThumbnailUrl, getVideoUrl } from '../../utils/mediaUtils';
+import RadiusMapSelector from './RadiusMapSelector';
 import './VideoEdit.css';
 
 interface Video {
@@ -16,6 +17,13 @@ interface Video {
   promoted_radius_km?: number;
   thumbnail: string;
   video_url: string;
+  location?: {
+    type?: string;
+    coordinates?: number[];
+    address?: string;
+    city?: string;
+  };
+  hospital_name?: string;
 }
 
 interface VideoEditProps {
@@ -82,7 +90,7 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.title.trim()) {
       setError('Title is required');
       return;
@@ -100,11 +108,11 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
       console.log('🔄 Updating video:', video._id);
       console.log('Has new video file:', !!newVideoFile);
       console.log('Has new thumbnail file:', !!newThumbnailFile);
-      
+
       // If files are being updated, use FormData
       if (newVideoFile || newThumbnailFile) {
         const formDataToSend = new FormData();
-        
+
         // Add files if they exist
         if (newVideoFile) {
           formDataToSend.append('video', newVideoFile);
@@ -112,7 +120,7 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
         if (newThumbnailFile) {
           formDataToSend.append('thumbnail', newThumbnailFile);
         }
-        
+
         // Add all other fields
         formDataToSend.append('title', formData.title);
         formDataToSend.append('description', formData.description);
@@ -126,7 +134,7 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
 
         const response = await videoAPI.updateWithFiles(video._id, formDataToSend);
         console.log('✅ Update response:', response.data);
-        
+
         if (response.data.success) {
           console.log('Video updated successfully with new files!');
           onSuccess(response.data.data);
@@ -152,7 +160,7 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
 
         const response = await videoAPI.update(video._id, updateData);
         console.log('✅ Update response:', response.data);
-        
+
         if (response.data.success) {
           console.log('Video updated successfully!');
           onSuccess(response.data.data);
@@ -197,7 +205,7 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
                 📷 Change Thumbnail
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                   onChange={handleThumbnailChange}
                   style={{ display: 'none' }}
                 />
@@ -209,8 +217,8 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
 
             <div className="preview-item">
               <label>Current Video</label>
-              <video 
-                src={videoPreview} 
+              <video
+                src={videoPreview}
                 className="preview-video"
                 controls
                 preload="metadata"
@@ -219,7 +227,7 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
                 🎥 Change Video
                 <input
                   type="file"
-                  accept="video/*"
+                  accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.flv,.wmv"
                   onChange={handleVideoChange}
                   style={{ display: 'none' }}
                 />
@@ -299,21 +307,18 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
               />
             </div>
 
-            <div className="form-group">
-              <label htmlFor="visibility_radius_km">Visibility Radius (km)</label>
-              <input
-                type="number"
-                id="visibility_radius_km"
-                name="visibility_radius_km"
-                value={formData.visibility_radius_km}
-                onChange={handleInputChange}
-                min="1"
-                max="1000"
-              />
-            </div>
           </div>
 
-          <div className="form-row">
+          {/* Radius Map Selector */}
+          <RadiusMapSelector
+            latitude={video.location?.coordinates?.[1] || 12.9716}
+            longitude={video.location?.coordinates?.[0] || 77.5946}
+            radiusKm={formData.visibility_radius_km}
+            onRadiusChange={(radius) => setFormData(prev => ({ ...prev, visibility_radius_km: radius }))}
+            locationName={video.location?.address || video.location?.city || video.hospital_name || 'Your location'}
+          />
+
+          <div className="form-row" style={{ marginTop: '20px' }}>
             <div className="form-group">
               <label htmlFor="publish_status">Status</label>
               <select
@@ -331,16 +336,16 @@ const VideoEdit: React.FC<VideoEditProps> = ({ video, onClose, onSuccess }) => {
           </div>
 
           <div className="edit-actions">
-            <button 
-              type="button" 
-              className="btn-secondary" 
+            <button
+              type="button"
+              className="btn-secondary"
               onClick={onClose}
               disabled={updating}
             >
               Cancel
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className={`btn-primary ${updating ? 'loading' : ''}`}
               disabled={updating}
             >

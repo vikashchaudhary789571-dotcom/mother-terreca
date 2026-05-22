@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
+import './SocialMedia.css';
 import { 
   FiFacebook, 
   FiInstagram, 
@@ -181,7 +182,7 @@ const SocialMedia = () => {
   };
 
   return (
-    <div className="container-fluid p-4">
+    <div className="container-fluid p-4 social-page">
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
           <h2 className="mb-1">Social Media Links</h2>
@@ -202,7 +203,7 @@ const SocialMedia = () => {
       ) : (
         <div className="card border-0 shadow-sm rounded-4">
           <div className="card-body p-0">
-            <div className="table-responsive">
+            <div className="table-responsive social-table-wrap">
               <table className="table table-hover align-middle mb-0">
                 <thead style={{ backgroundColor: '#f8f9fa' }}>
                   <tr>
@@ -292,7 +293,7 @@ const SocialMedia = () => {
             <div className="modal-content border-0 shadow rounded-4">
               <div className="modal-header border-0 pb-0">
                 <h5 className="modal-title">{isEditing ? 'Edit Social Media Link' : 'Add Social Media Link'}</h5>
-                <button type="button" className="btn-close" onClick={() => setShowModal(false)}></button>
+                <button type="button" onClick={() => setShowModal(false)} style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}>×</button>
               </div>
               <form onSubmit={handleSubmit}>
                 <div className="modal-body">

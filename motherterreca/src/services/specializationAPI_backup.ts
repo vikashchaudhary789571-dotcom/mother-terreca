@@ -26,7 +26,7 @@ const fallbackSpecializations: Specialization[] = [
 
 // API Configuration
 const API_ENDPOINTS = [
-  'https://nk4.soarasf.com/api/specializations',
+  'https://motherbackend.bhoomi.cloud/api/specializations',
   'http://mother.bhoomitechzone.in/api/specializations',
   'http://localhost:3000/api/specializations'
 ];

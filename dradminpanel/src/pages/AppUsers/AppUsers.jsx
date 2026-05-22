@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { appUserAPI, BASE_IMAGE_URL } from '../../config/api';
-import { FiSearch, FiEye, FiDownload, FiUsers, FiUserCheck, FiUserX, FiShield, FiShieldOff, FiEdit } from 'react-icons/fi';
+import { appUserAPI, subscriptionAPI, BASE_IMAGE_URL } from '../../config/api';
+import { FiSearch, FiEye, FiDownload, FiUsers, FiUserCheck, FiUserX, FiShield, FiShieldOff, FiEdit, FiCalendar } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import { format } from 'date-fns';
 
@@ -21,13 +21,46 @@ const AppUsers = () => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [editFormData, setEditFormData] = useState({
     name: '',
+    husbandOrWifeName: '',
+    dateOfBirth: '',
     phone: '',
-    whatsappNumber: '',
+    age: '',
+    gender: '',
     aadharNumber: '',
-    plainPassword: ''
+    diseases: [],
+    bloodGroup: '',
+    address: {
+      street: '',
+      city: '',
+      district: '',
+      state: '',
+      pincode: '',
+      country: 'India',
+      fullAddress: '',
+    },
+    whatsappNumber: '',
+    medicalHistory: '',
+    email: '',
+    profileImage: '',
+    isActive: true,
+    isVerified: false,
+    children: [],
+    subscriptionStatus: '',
+    plainPassword: '',
   });
   const [showUnblockModal, setShowUnblockModal] = useState(false);
   const [userToUnblock, setUserToUnblock] = useState(null);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [userSubscription, setUserSubscription] = useState(null);
+  const [subLoading, setSubLoading] = useState(false);
+  const [subscriptionMap, setSubscriptionMap] = useState({});
+  const [planFilter, setPlanFilter] = useState('all');
+  
+  // Date filters
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [selectedMonth, setSelectedMonth] = useState('');
+  const [selectedYear, setSelectedYear] = useState('');
 
   // Add responsive styles for modal
   useEffect(() => {
@@ -59,19 +92,27 @@ const AppUsers = () => {
     return () => document.head.removeChild(style);
   }, []);
 
-  // Fetch users on page change
+  // Fetch users on page change, search, or filter change
   useEffect(() => {
-    fetchUsers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage]);
+    // Small delay to prevent too many API calls while typing
+    const delayDebounceFn = setTimeout(() => {
+      fetchUsers();
+    }, 400);
 
-  // Apply client-side search filter
-  useEffect(() => {
-    const filtered = filterUsers(allUsers, searchTerm);
-    setUsers(filtered);
-    setTotalUsers(filtered.length);
+    return () => clearTimeout(delayDebounceFn);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, allUsers]);
+  }, [currentPage, statusFilter, searchTerm, startDate, endDate, selectedMonth, selectedYear]);
+
+  // Apply plan filter client-side
+  useEffect(() => {
+    if (planFilter === 'all') {
+      setUsers(allUsers);
+    } else if (planFilter === 'no-plan') {
+      setUsers(allUsers.filter(u => !subscriptionMap[u._id]));
+    } else if (planFilter === 'has-plan') {
+      setUsers(allUsers.filter(u => !!subscriptionMap[u._id]));
+    }
+  }, [planFilter, allUsers, subscriptionMap]);
 
   useEffect(() => {
     fetchStats();
@@ -97,27 +138,51 @@ const AppUsers = () => {
       
       const params = {
         page: currentPage,
-        limit: 20
+        limit: 20,
+        status: statusFilter,
+        search: searchTerm.trim()
       };
+      
+      // Add date filters if present
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
+      if (selectedMonth) params.month = selectedMonth;
+      if (selectedYear) params.year = selectedYear;
+      
+      console.log('📅 Fetching users with filters:', params);
+      
       const response = await appUserAPI.getAll(params);
       if (response.data.success) {
         const fetchedUsers = response.data.data || [];
+        console.log('✅ Fetched users:', fetchedUsers.length, 'Total:', response.data.total);
         setAllUsers(fetchedUsers);
-        
-        // Apply client-side filtering
-        const filtered = filterUsers(fetchedUsers, searchTerm);
-        setUsers(filtered);
+        setUsers(fetchedUsers); // Use server results directly
         setTotalPages(response.data.pages || 1);
-        setTotalUsers(filtered.length);
+        setTotalUsers(response.data.total || 0);
+
+        // Fetch subscriptions for these users
+        try {
+          const subRes = await subscriptionAPI.getAllSubscriptions({ status: 'active' });
+          if (subRes.data.success && subRes.data.data) {
+            const map = {};
+            subRes.data.data.forEach(sub => {
+              const uid = sub.appUser?._id || sub.appUser;
+              if (uid && !map[uid]) {
+                map[uid] = sub.planSnapshot?.planName || sub.subscriptionPlan?.planName || null;
+              }
+            });
+            setSubscriptionMap(map);
+          }
+        } catch (subErr) {
+          console.error('Subscription map fetch error:', subErr);
+        }
       } else {
         toast.error('Failed to fetch users');
         setAllUsers([]);
         setUsers([]);
       }
-    } catch (error) {
-      const errorMessage = error.response?.data?.message || 'Failed to fetch users';
-      toast.error(errorMessage);
-      console.error('Error fetching users:', error);
+    } catch {
+      toast.error('Failed to fetch users');
       setAllUsers([]);
       setUsers([]);
     } finally {
@@ -125,33 +190,10 @@ const AppUsers = () => {
     }
   };
 
-  // Client-side filter function
-  const filterUsers = (userList, term) => {
-    if (!term.trim()) return userList;
-    
-    const searchLower = term.toLowerCase().trim();
-    
-    return userList.filter(user => {
-      // Search in multiple fields
-      const matchName = user.name?.toLowerCase().includes(searchLower);
-      const matchEmail = user.email?.toLowerCase().includes(searchLower);
-      const matchPhone = user.phone?.toLowerCase().includes(searchLower);
-      const matchReferral = user.referralCode?.toLowerCase().includes(searchLower);
-      const matchPincode = user.address?.pincode?.toLowerCase().includes(searchLower);
-      const matchCity = user.address?.city?.toLowerCase().includes(searchLower);
-      const matchState = user.address?.state?.toLowerCase().includes(searchLower);
-      const matchDisease = user.diseases?.some(disease => 
-        disease.toLowerCase().includes(searchLower)
-      );
-      
-      return matchName || matchEmail || matchPhone || matchReferral || 
-             matchPincode || matchCity || matchState || matchDisease;
-    });
-  };
-
+  /*
+  Old handleDelete function (fully commented out to avoid parser errors)
   const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this user?')) return;
-    
     try {
       const response = await appUserAPI.delete(id);
       if (response.data.success) {
@@ -162,6 +204,7 @@ const AppUsers = () => {
       toast.error(error.response?.data?.message || 'Failed to delete user');
     }
   };
+  */
 
   const handleBlockUser = (user) => {
     setUserToBlock(user);
@@ -215,15 +258,37 @@ const AppUsers = () => {
         setSelectedUser(user);
         setEditFormData({
           name: user.name || '',
+          husbandOrWifeName: user.husbandOrWifeName || '',
+          dateOfBirth: user.dateOfBirth ? user.dateOfBirth.slice(0, 10) : '',
           phone: user.phone || '',
-          whatsappNumber: user.whatsappNumber || '',
+          age: user.age || '',
+          gender: user.gender || '',
           aadharNumber: user.aadharNumber || '',
-          plainPassword: user.plainPassword || ''
+          diseases: user.diseases || [],
+          bloodGroup: user.bloodGroup || '',
+          address: {
+            street: user.address?.street || '',
+            city: user.address?.city || '',
+            district: user.address?.district || '',
+            state: user.address?.state || '',
+            pincode: user.address?.pincode || '',
+            country: user.address?.country || 'India',
+            fullAddress: user.address?.fullAddress || '',
+          },
+          whatsappNumber: user.whatsappNumber || '',
+          medicalHistory: user.medicalHistory || '',
+          email: user.email || '',
+          profileImage: user.profileImage || '',
+          isActive: user.isActive ?? true,
+          isVerified: user.isVerified ?? false,
+          children: user.children || [],
+          subscriptionStatus: user.subscriptionStatus || '',
+          plainPassword: '', // blank for security
         });
         setShowEditModal(true);
       }
-    } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to fetch user details');
+    } catch {
+      toast.error('Failed to fetch user details');
     }
   };
 
@@ -231,8 +296,18 @@ const AppUsers = () => {
     e.preventDefault();
     if (!selectedUser) return;
 
+    // Clean up children: remove empty children
+    const cleanedChildren = (editFormData.children || []).filter(child => child && child.name);
+    const payload = {
+      ...editFormData,
+      children: cleanedChildren,
+      diseases: Array.isArray(editFormData.diseases) ? editFormData.diseases : (editFormData.diseases ? editFormData.diseases.split(',').map(d => d.trim()).filter(Boolean) : []),
+      address: {
+        ...editFormData.address,
+      },
+    };
     try {
-      const response = await appUserAPI.update(selectedUser._id, editFormData);
+      const response = await appUserAPI.update(selectedUser._id, payload);
       if (response.data.success) {
         toast.success('User updated successfully');
         setShowEditModal(false);
@@ -250,6 +325,19 @@ const AppUsers = () => {
       if (response.data.success) {
         setSelectedUser(response.data.data);
         setShowViewModal(true);
+        // Fetch subscription data
+        setSubLoading(true);
+        setUserSubscription(null);
+        try {
+          const subRes = await subscriptionAPI.getAllSubscriptions({ userId: id });
+          if (subRes.data.success && subRes.data.data && subRes.data.data.length > 0) {
+            setUserSubscription(subRes.data.data[0]);
+          }
+        } catch (subErr) {
+          console.error('Subscription fetch error:', subErr);
+        } finally {
+          setSubLoading(false);
+        }
       }
     } catch (error) {
       toast.error('Failed to fetch user details');
@@ -384,6 +472,12 @@ const AppUsers = () => {
               </h2>
               <p className="mb-0 opacity-90 small">
                 Total {totalUsers} users registered
+                {(startDate || endDate || selectedMonth || selectedYear) && (
+                  <span className="ms-2 badge bg-white bg-opacity-25 text-white">
+                    <FiCalendar className="me-1" size={12} />
+                    Filtered by Date
+                  </span>
+                )}
               </p>
             </div>
           </div>
@@ -393,7 +487,7 @@ const AppUsers = () => {
       {/* Search Bar */}
       <div className="mb-3 mb-md-4">
         <div className="d-flex flex-column flex-sm-row gap-2">
-          <div className="position-relative flex-grow-1">
+          <div className="position-relative grow">
             <FiSearch className="position-absolute top-50 translate-middle-y ms-3 text-muted" size={20} />
             <input
               type="text"
@@ -422,50 +516,265 @@ const AppUsers = () => {
               ✕ Clear
             </button>
           )}
-          <button 
-            type="button" 
-            className="btn btn-success px-4 rounded-3 shadow-sm d-flex align-items-center gap-2"
-            onClick={handleExportToExcel}
-            disabled={loading || users.length === 0}
-            style={{ whiteSpace: 'nowrap' }}
-            title="Export to Excel"
-          >
-            <FiDownload size={18} />
-            <span className="d-none d-sm-inline">Export Excel</span>
-          </button>
-        </div>
-        {searchTerm && (
-          <div className="mt-2 text-muted small">
-            {totalUsers > 0 ? (
-              <span>Found <strong>{totalUsers}</strong> user{totalUsers !== 1 ? 's' : ''} matching "<strong>{searchTerm}</strong>"</span>
-            ) : (
-              <span>No results found for "<strong>{searchTerm}</strong>"</span>
+            <button 
+              type="button" 
+              className="btn btn-success px-3 px-sm-4 rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2"
+              onClick={handleExportToExcel}
+              disabled={loading || users.length === 0}
+              style={{ whiteSpace: 'nowrap' }}
+              title="Export to Excel"
+            >
+              <FiDownload size={18} />
+              <span>Download</span>
+            </button>
+          </div>
+
+          <div className="d-flex flex-column flex-md-row gap-2 mt-2">
+            <div className="d-flex align-items-center gap-2 bg-white px-3 py-2 rounded-3 shadow-sm border-2 flex-grow-1 flex-md-grow-0">
+              <span className="text-muted small fw-bold text-nowrap">Status:</span>
+              <div className="btn-group btn-group-sm flex-grow-1 flex-md-grow-0" role="group">
+                <button 
+                  type="button" 
+                  className={`btn ${statusFilter === 'all' ? 'btn-success' : 'btn-outline-success'}`}
+                  onClick={() => {
+                    setStatusFilter('all');
+                    setCurrentPage(1);
+                  }}
+                >
+                  All
+                </button>
+                <button 
+                  type="button" 
+                  className={`btn ${statusFilter === 'active' ? 'btn-success' : 'btn-outline-success'}`}
+                  onClick={() => {
+                    setStatusFilter('active');
+                    setCurrentPage(1);
+                  }}
+                >
+                  Active
+                </button>
+                <button 
+                  type="button" 
+                  className={`btn ${statusFilter === 'blocked' ? 'btn-success' : 'btn-outline-success'}`}
+                  onClick={() => {
+                    setStatusFilter('blocked');
+                    setCurrentPage(1);
+                  }}
+                >
+                  Blocked
+                </button>
+              </div>
+            </div>
+            <div className="d-flex align-items-center gap-2 bg-white px-3 py-2 rounded-3 shadow-sm border-2 flex-grow-1 flex-md-grow-0">
+              <span className="text-muted small fw-bold text-nowrap">Plan:</span>
+              <div className="btn-group btn-group-sm flex-grow-1 flex-md-grow-0" role="group">
+                <button 
+                  type="button" 
+                  className={`btn ${planFilter === 'all' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => setPlanFilter('all')}
+                >
+                  All
+                </button>
+                <button 
+                  type="button" 
+                  className={`btn ${planFilter === 'has-plan' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => setPlanFilter('has-plan')}
+                >
+                  Has Plan
+                </button>
+                <button 
+                  type="button" 
+                  className={`btn ${planFilter === 'no-plan' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => setPlanFilter('no-plan')}
+                >
+                  No Plan
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Date Filters */}
+          <div className="d-flex flex-column flex-md-row gap-2 mt-2">
+            {/* Date Range Filter */}
+            <div className="d-flex align-items-center gap-2 bg-white px-3 py-2 rounded-3 shadow-sm border-2 flex-grow-1" style={{ border: (startDate || endDate) ? '2px solid #10b981' : '1px solid #dee2e6' }}>
+              <FiCalendar className={startDate || endDate ? 'text-success' : 'text-muted'} size={16} />
+              <span className="text-muted small fw-bold text-nowrap">Date Range:</span>
+              <div className="d-flex gap-2 flex-grow-1">
+                <input
+                  type="date"
+                  className="form-control form-control-sm"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setSelectedMonth('');
+                    setSelectedYear('');
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Start Date"
+                  title="Registration Start Date"
+                />
+                <input
+                  type="date"
+                  className="form-control form-control-sm"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setSelectedMonth('');
+                    setSelectedYear('');
+                    setCurrentPage(1);
+                  }}
+                  placeholder="End Date"
+                  title="Registration End Date"
+                />
+              </div>
+            </div>
+
+            {/* Month and Year Filters */}
+            <div className="d-flex align-items-center gap-2 bg-white px-3 py-2 rounded-3 shadow-sm border-2 flex-grow-1" style={{ border: (selectedMonth || selectedYear) ? '2px solid #10b981' : '1px solid #dee2e6' }}>
+              <FiCalendar className={selectedMonth || selectedYear ? 'text-success' : 'text-muted'} size={16} />
+              <span className="text-muted small fw-bold text-nowrap">Month/Year:</span>
+              <div className="d-flex gap-2 flex-grow-1">
+                <select
+                  className="form-select form-select-sm"
+                  value={selectedMonth}
+                  onChange={(e) => {
+                    setSelectedMonth(e.target.value);
+                    setStartDate('');
+                    setEndDate('');
+                    setCurrentPage(1);
+                  }}
+                  title="Filter by Registration Month"
+                >
+                  <option value="">All Months</option>
+                  <option value="01">January</option>
+                  <option value="02">February</option>
+                  <option value="03">March</option>
+                  <option value="04">April</option>
+                  <option value="05">May</option>
+                  <option value="06">June</option>
+                  <option value="07">July</option>
+                  <option value="08">August</option>
+                  <option value="09">September</option>
+                  <option value="10">October</option>
+                  <option value="11">November</option>
+                  <option value="12">December</option>
+                </select>
+                <select
+                  className="form-select form-select-sm"
+                  value={selectedYear}
+                  onChange={(e) => {
+                    setSelectedYear(e.target.value);
+                    setStartDate('');
+                    setEndDate('');
+                    setCurrentPage(1);
+                  }}
+                  title="Filter by Registration Year"
+                >
+                  <option value="">All Years</option>
+                  <option value="2026">2026</option>
+                  <option value="2025">2025</option>
+                  <option value="2024">2024</option>
+                  <option value="2023">2023</option>
+                  <option value="2022">2022</option>
+                  <option value="2021">2021</option>
+                  <option value="2020">2020</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Clear Date Filters Button */}
+            {(startDate || endDate || selectedMonth || selectedYear) && (
+              <button
+                type="button"
+                className="btn btn-outline-danger btn-sm rounded-3 shadow-sm px-3"
+                onClick={() => {
+                  setStartDate('');
+                  setEndDate('');
+                  setSelectedMonth('');
+                  setSelectedYear('');
+                  setCurrentPage(1);
+                }}
+                style={{ whiteSpace: 'nowrap' }}
+              >
+                ✕ Clear Dates
+              </button>
             )}
           </div>
-        )}
-      </div>
+
+          {/* Active Filters Summary */}
+          {(startDate || endDate || selectedMonth || selectedYear) && (
+            <div className="alert alert-info border-0 shadow-sm mt-2 mb-0 py-2 px-3 d-flex align-items-center gap-2" style={{ backgroundColor: '#e0f2fe' }}>
+              <FiCalendar className="text-primary" size={16} />
+              <span className="small fw-semibold text-primary mb-0">
+                Active Filter: 
+                {startDate && endDate && (
+                  <span className="ms-1">From {format(new Date(startDate), 'dd MMM yyyy')} to {format(new Date(endDate), 'dd MMM yyyy')}</span>
+                )}
+                {startDate && !endDate && (
+                  <span className="ms-1">From {format(new Date(startDate), 'dd MMM yyyy')} onwards</span>
+                )}
+                {!startDate && endDate && (
+                  <span className="ms-1">Until {format(new Date(endDate), 'dd MMM yyyy')}</span>
+                )}
+                {selectedMonth && selectedYear && (
+                  <span className="ms-1">
+                    {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][parseInt(selectedMonth) - 1]} {selectedYear}
+                  </span>
+                )}
+                {selectedYear && !selectedMonth && (
+                  <span className="ms-1">Year {selectedYear}</span>
+                )}
+                {selectedMonth && !selectedYear && (
+                  <span className="ms-1">
+                    {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][parseInt(selectedMonth) - 1]} (All Years)
+                  </span>
+                )}
+              </span>
+            </div>
+          )}
+        </div>
 
       {/* Users Table Card */}
       <div className="card border-0 shadow-lg rounded-4 overflow-hidden hover-lift">
+        <div className="card-header bg-white border-bottom py-3 px-4">
+          <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+            <h6 className="fw-bold mb-0 order-1 order-md-1">App Users List</h6>
+            <div className="d-flex align-items-center gap-2 order-2 order-md-2 flex-wrap">
+              <span className="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25" style={{ fontSize: '0.75rem' }}>
+                On Page: {users.length}
+              </span>
+              <span className="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25" style={{ fontSize: '0.75rem' }}>
+                Filter Total: {totalUsers}
+              </span>
+              {stats && (
+                <span className="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25" style={{ fontSize: '0.75rem' }}>
+                  Total Users: {stats.totalUsers}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
         <div className="table-responsive" style={{ 
           opacity: loading ? 0.6 : 1,
           transition: 'opacity 0.3s ease',
-          pointerEvents: loading ? 'none' : 'auto'
+          pointerEvents: loading ? 'none' : 'auto',
+          overflowX: 'auto',
+          WebkitOverflowScrolling: 'touch'
         }}>
-          <table className="table table-hover table-bordered align-middle mb-0" style={{ borderCollapse: 'separate', borderSpacing: 0, width: '100%', tableLayout: 'fixed' }}>
-            <thead style={{ backgroundColor: '#f8f9fa' }}>
+          <table className="table table-hover table-bordered align-middle mb-0" style={{ borderCollapse: 'separate', borderSpacing: 0, minWidth: '1000px', tableLayout: 'auto' }}>
+            <thead style={{ backgroundColor: '#f8f9fa', position: 'sticky', top: 0, zIndex: 10 }}>
               <tr>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ width: '50px', borderColor: '#dee2e6' }}>No</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', width: '16%' }}>User</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6', width: '9%' }}>Phone</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6', width: '9%' }}>WhatsApp</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6', width: '11%' }}>Aadhar</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6', width: '12%' }}>Diseases</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6', width: '9%' }}>Password</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center d-none d-lg-table-cell" style={{ borderColor: '#dee2e6', width: '7%' }}>Children</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6', width: '9%' }}>Registered</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', width: '10%' }}>Status</th>
-                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ borderColor: '#dee2e6', width: '10%' }}>Actions</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ minWidth: '50px', borderColor: '#dee2e6' }}>No</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '150px' }}>User</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '120px' }}>Phone</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '120px' }}>WhatsApp</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '130px' }}>Aadhar</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '150px' }}>Diseases</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '100px' }}>Password</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ borderColor: '#dee2e6', minWidth: '80px' }}>Children</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '120px' }}>Registered</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border" style={{ borderColor: '#dee2e6', minWidth: '120px' }}>Status</th>
+                <th className="py-2 px-2 fw-semibold text-uppercase small text-muted border text-center" style={{ borderColor: '#dee2e6', minWidth: '130px' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -496,7 +805,7 @@ const AppUsers = () => {
                     <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                       <div className="d-flex align-items-center gap-2">
                         <div 
-                          className="d-flex align-items-center justify-content-center rounded-circle fw-bold shadow flex-shrink-0"
+                          className="d-flex align-items-center justify-content-center rounded-circle fw-bold shadow shrink-0"
                           style={{ 
                             width: '32px', 
                             height: '32px',
@@ -514,18 +823,18 @@ const AppUsers = () => {
                         </div>
                       </div>
                     </td>
-                    <td className="px-2 py-2 border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6' }}>
+                    <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                       <span className="small">{user.phone || <span className="text-muted">N/A</span>}</span>
                     </td>
-                    <td className="px-2 py-2 border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>
+                    <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                       <span className="small text-success">
                         {user.whatsappNumber || <span className="text-muted">N/A</span>}
                       </span>
                     </td>
-                    <td className="px-2 py-2 border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>
+                    <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                       <span className="text-muted small font-monospace">{user.aadharNumber || 'N/A'}</span>
                     </td>
-                    <td className="px-2 py-2 border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>
+                    <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                       <div style={{ maxWidth: '150px' }}>
                         {user.diseases && user.diseases.length > 0 ? (
                           user.diseases.map((disease, idx) => (
@@ -538,20 +847,29 @@ const AppUsers = () => {
                         )}
                       </div>
                     </td>
-                    <td className="px-2 py-2 border d-none d-xl-table-cell" style={{ borderColor: '#dee2e6' }}>
+                    <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
                       <span className="badge bg-warning bg-opacity-10 text-warning font-monospace px-2 py-1" style={{ fontSize: '0.7rem' }}>
                         {user.plainPassword || 'N/A'}
                       </span>
                     </td>
-                    <td className="px-2 py-2 text-center border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6' }}>
+                    <td className="px-2 py-2 text-center border" style={{ borderColor: '#dee2e6' }}>
                       <span className="badge bg-success bg-opacity-10 text-success px-2 py-1 fw-bold" style={{ fontSize: '0.7rem' }}>
                         {user.children?.length || 0}/2
                       </span>
                     </td>
-                    <td className="px-2 py-2 text-muted border d-none d-lg-table-cell" style={{ borderColor: '#dee2e6', fontSize: '0.75rem' }}>
+                    <td className="px-2 py-2 text-muted border" style={{ borderColor: '#dee2e6', fontSize: '0.75rem' }}>
                       {user.createdAt ? format(new Date(user.createdAt), 'MMM dd, yyyy') : 'N/A'}
                     </td>
                     <td className="px-2 py-2 border" style={{ borderColor: '#dee2e6' }}>
+                      {subscriptionMap[user._id] ? (
+                        <span className="badge bg-primary bg-opacity-10 text-primary px-2 py-1 rounded-pill d-block mb-1" style={{ fontSize: '0.65rem' }}>
+                          {subscriptionMap[user._id]}
+                        </span>
+                      ) : (
+                        <span className="badge bg-secondary bg-opacity-10 text-secondary px-2 py-1 rounded-pill d-block mb-1" style={{ fontSize: '0.65rem' }}>
+                          No Plan
+                        </span>
+                      )}
                       <span className="badge px-2 py-1 rounded-pill" style={{ 
                         backgroundColor: user.subscriptionStatus === 'active' ? '#00FF00' : 
                         user.subscriptionStatus === 'expired' ? '#fee2e2' : '#FFFF00',
@@ -827,6 +1145,12 @@ const AppUsers = () => {
                       </div>
                       <div className="col-6 col-md-3">
                         <div className="p-2 border rounded-2 bg-light">
+                          <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Unique ID</label>
+                          <p className="fw-semibold mb-0 text-success font-monospace" style={{ fontSize: '0.8rem' }}>{selectedUser.uniqueID || 'N/A'}</p>
+                        </div>
+                      </div>
+                      <div className="col-6 col-md-3">
+                        <div className="p-2 border rounded-2 bg-light">
                           <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Referral</label>
                           <p className="fw-semibold mb-0 text-primary font-monospace" style={{ fontSize: '0.8rem' }}>{selectedUser.referralCode || 'N/A'}</p>
                         </div>
@@ -851,31 +1175,127 @@ const AppUsers = () => {
                           <p className="fw-semibold mb-0 text-dark text-capitalize" style={{ fontSize: '0.8rem' }}>{selectedUser.gender || 'N/A'}</p>
                         </div>
                       </div>
-                      <div className="col-4 col-md-2">
-                        <div className="p-2 border rounded-2 bg-light">
-                          <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Blood</label>
-                          <p className="mb-0">
-                            <span className="badge bg-danger" style={{ fontSize: '0.7rem' }}>{selectedUser.bloodGroup || 'N/A'}</span>
-                          </p>
-                        </div>
-                      </div>
                       <div className="col-12 col-md-6">
                         <div className="p-2 border rounded-2 bg-light">
                           <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Aadhar Number</label>
                           <p className="fw-semibold mb-0 text-dark font-monospace" style={{ fontSize: '0.8rem' }}>{selectedUser.aadharNumber || 'N/A'}</p>
                         </div>
                       </div>
-                      <div className="col-6 col-md-3">
-                        <div className="p-2 border rounded-2 bg-light">
-                          <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Verified</label>
-                          <p className="mb-0">
-                            <span className={`badge ${selectedUser.isVerified ? 'bg-success' : 'bg-secondary'}`} style={{ fontSize: '0.7rem' }}>
-                              {selectedUser.isVerified ? '✓ Yes' : '✗ No'}
-                            </span>
-                          </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Subscription Plan */}
+                <div className="card mb-2 border-0 shadow-sm" style={{ borderRadius: '8px' }}>
+                  <div className="card-header bg-white border-bottom d-flex justify-content-between align-items-center" style={{ padding: '8px 12px' }}>
+                    <h6 className="mb-0 fw-bold text-dark d-flex align-items-center" style={{ fontSize: '0.85rem' }}>
+                      <span className="badge bg-warning rounded-circle me-2" style={{ width: '22px', height: '22px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem' }}>💎</span>
+                      Subscription Plan
+                    </h6>
+                    <span className={`badge ${selectedUser.subscriptionStatus === 'active' ? 'bg-success' : selectedUser.subscriptionStatus === 'expired' ? 'bg-danger' : 'bg-warning text-dark'}`} style={{ fontSize: '0.7rem' }}>
+                      {selectedUser.subscriptionStatus || 'pending'}
+                    </span>
+                  </div>
+                  <div className="card-body bg-white" style={{ padding: '12px' }}>
+                    {subLoading ? (
+                      <div className="text-center py-3">
+                        <div className="spinner-border spinner-border-sm text-primary" role="status"></div>
+                        <p className="text-muted mt-2 mb-0" style={{ fontSize: '0.75rem' }}>Loading subscription...</p>
+                      </div>
+                    ) : userSubscription ? (
+                      <div className="row g-2">
+                        <div className="col-6 col-md-4">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Plan Name</label>
+                            <p className="fw-semibold mb-0 text-primary" style={{ fontSize: '0.8rem' }}>{userSubscription.planSnapshot?.planName || 'N/A'}</p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-4">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Duration</label>
+                            <p className="fw-semibold mb-0 text-dark" style={{ fontSize: '0.8rem' }}>{userSubscription.planSnapshot?.duration || 0} months</p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-4">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Price</label>
+                            <p className="fw-semibold mb-0 text-success" style={{ fontSize: '0.8rem' }}>₹{userSubscription.planSnapshot?.price || 0}</p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-3">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Status</label>
+                            <p className="mb-0">
+                              <span className={`badge ${userSubscription.status === 'active' ? 'bg-success' : userSubscription.status === 'expired' ? 'bg-danger' : 'bg-secondary'}`} style={{ fontSize: '0.7rem' }}>
+                                {userSubscription.status}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-3">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Payment</label>
+                            <p className="mb-0">
+                              <span className={`badge ${userSubscription.paymentStatus === 'completed' ? 'bg-success' : 'bg-warning text-dark'}`} style={{ fontSize: '0.7rem' }}>
+                                {userSubscription.paymentStatus}
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-3">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Start Date</label>
+                            <p className="fw-semibold mb-0 text-dark" style={{ fontSize: '0.75rem' }}>
+                              {userSubscription.startDate ? format(new Date(userSubscription.startDate), 'MMM dd, yyyy') : 'N/A'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-3">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>End Date</label>
+                            <p className="fw-semibold mb-0 text-dark" style={{ fontSize: '0.75rem' }}>
+                              {userSubscription.endDate ? format(new Date(userSubscription.endDate), 'MMM dd, yyyy') : 'N/A'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="col-4">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Total Coins</label>
+                            <p className="fw-semibold mb-0 text-primary" style={{ fontSize: '0.8rem' }}>{userSubscription.totalCoinsAllocated || 0}</p>
+                          </div>
+                        </div>
+                        <div className="col-4">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Used</label>
+                            <p className="fw-semibold mb-0 text-danger" style={{ fontSize: '0.8rem' }}>{userSubscription.coinsUsed || 0}</p>
+                          </div>
+                        </div>
+                        <div className="col-4">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Remaining</label>
+                            <p className="fw-semibold mb-0 text-success" style={{ fontSize: '0.8rem' }}>{userSubscription.coinsRemaining || 0}</p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-6">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Payment Method</label>
+                            <p className="fw-semibold mb-0 text-dark text-capitalize" style={{ fontSize: '0.8rem' }}>{userSubscription.paymentMethod || 'N/A'}</p>
+                          </div>
+                        </div>
+                        <div className="col-6 col-md-6">
+                          <div className="p-2 border rounded-2 bg-light">
+                            <label className="small text-muted mb-0" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>Monthly Coins</label>
+                            <p className="fw-semibold mb-0 text-info" style={{ fontSize: '0.8rem' }}>{userSubscription.planSnapshot?.monthlyCoins || 0}</p>
+                          </div>
                         </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="text-center py-3">
+                        <div style={{ fontSize: '28px', marginBottom: '6px' }}>📭</div>
+                        <p className="text-muted mb-0 fw-semibold" style={{ fontSize: '0.8rem' }}>No Subscription Plan</p>
+                        <p className="text-muted mb-0" style={{ fontSize: '0.7rem' }}>This user has not purchased any subscription yet</p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1236,99 +1656,273 @@ const AppUsers = () => {
       {/* Edit User Modal */}
       {showEditModal && selectedUser && (
         <div className="modal fade show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(3px)' }} onClick={() => setShowEditModal(false)}>
-          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '900px', margin: 'auto' }}>
             <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '12px' }}>
+              {/* Header with gradient purple background and yellow close button */}
               <div className="modal-header border-0" style={{ 
-                background: 'linear-gradient(135deg, #2196F3 0%, #1976D2 100%)',
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                 borderRadius: '12px 12px 0 0',
-                padding: '16px 20px'
+                padding: '2rem 1.5rem',
+                minHeight: '60px',
+                position: 'sticky',
+                top: 0,
+                zIndex: 1040
               }}>
-                <h5 className="modal-title text-white fw-bold d-flex align-items-center gap-2">
+                <div style={{ color: '#f59e0b', fontWeight: 'bold', fontSize: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <FiEdit size={20} />
                   Edit User
-                </h5>
-                <button type="button" className="btn-close btn-close-white" onClick={() => setShowEditModal(false)}></button>
+                </div>
+                <button 
+                  type="button" 
+                  className="btn-close" 
+                  onClick={() => setShowEditModal(false)}
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    backgroundColor: '#f59e0b',
+                    borderRadius: '8px',
+                    opacity: 1,
+                    backgroundImage: 'none',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '24px',
+                    fontWeight: 'bold',
+                    color: '#ffffff',
+                    border: 'none',
+                    cursor: 'pointer'
+                  }}
+                >
+                  ×
+                </button>
               </div>
               <form onSubmit={handleUpdateUser}>
-                <div className="modal-body p-4">
-                  <div className="text-center mb-4">
-                    <div className="d-flex align-items-center justify-content-center mb-3">
-                      <div 
-                        className="d-flex align-items-center justify-content-center rounded-circle text-white fw-bold shadow"
-                        style={{ 
-                          width: '60px', 
-                          height: '60px',
-                          background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                          fontSize: '24px'
-                        }}
-                      >
-                        {selectedUser.name?.charAt(0).toUpperCase()}
+                <div className="modal-body p-4" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+                  
+                  {/* Personal Information Section */}
+                  <div className="mb-3">
+                    <div className="mb-2 p-2 rounded" style={{ backgroundColor: '#4f46e5' }}>
+                      <h6 className="mb-0 fw-bold text-white" style={{ fontSize: '14px' }}>Personal Information</h6>
+                    </div>
+                    <div className="row g-2">
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Name</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.name} onChange={e => setEditFormData({ ...editFormData, name: e.target.value })} required />
+                      </div>
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Husband/Wife Name</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.husbandOrWifeName} onChange={e => setEditFormData({ ...editFormData, husbandOrWifeName: e.target.value })} />
+                      </div>
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Date of Birth</label>
+                        <input type="date" className="form-control form-control-sm" value={editFormData.dateOfBirth} onChange={e => setEditFormData({ ...editFormData, dateOfBirth: e.target.value })} />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Age</label>
+                        <input type="number" className="form-control form-control-sm" value={editFormData.age} onChange={e => setEditFormData({ ...editFormData, age: e.target.value })} />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Gender</label>
+                        <select className="form-select form-select-sm" value={editFormData.gender} onChange={e => setEditFormData({ ...editFormData, gender: e.target.value })}>
+                          <option value="">Select</option>
+                          <option value="male">Male</option>
+                          <option value="female">Female</option>
+                          <option value="other">Other</option>
+                        </select>
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Subscription Status</label>
+                        <select className="form-select form-select-sm" value={editFormData.subscriptionStatus} onChange={e => setEditFormData({ ...editFormData, subscriptionStatus: e.target.value })}>
+                          <option value="">Select</option>
+                          <option value="active">Active</option>
+                          <option value="expired">Expired</option>
+                          <option value="pending">Pending</option>
+                        </select>
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Is Active</label>
+                        <select className="form-select form-select-sm" value={editFormData.isActive ? 'true' : 'false'} onChange={e => setEditFormData({ ...editFormData, isActive: e.target.value === 'true' })}>
+                          <option value="true">Active</option>
+                          <option value="false">Blocked</option>
+                        </select>
                       </div>
                     </div>
                   </div>
 
+                  {/* Contact Information Section */}
                   <div className="mb-3">
-                    <label htmlFor="editName" className="form-label fw-semibold">Name</label>
-                    <input
-                      type="text"
-                      id="editName"
-                      className="form-control"
-                      value={editFormData.name}
-                      onChange={(e) => setEditFormData({...editFormData, name: e.target.value})}
-                      required
-                      style={{ borderRadius: '8px' }}
-                    />
+                    <div className="mb-2 p-2 rounded" style={{ backgroundColor: '#10b981' }}>
+                      <h6 className="mb-0 fw-bold text-white" style={{ fontSize: '14px' }}>Contact Information</h6>
+                    </div>
+                    <div className="row g-2">
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Phone</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.phone} onChange={e => setEditFormData({ ...editFormData, phone: e.target.value })} />
+                      </div>
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>WhatsApp Number</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.whatsappNumber} onChange={e => setEditFormData({ ...editFormData, whatsappNumber: e.target.value })} />
+                      </div>
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Email</label>
+                        <input type="email" className="form-control form-control-sm" value={editFormData.email} onChange={e => setEditFormData({ ...editFormData, email: e.target.value })} />
+                      </div>
+                    </div>
                   </div>
 
+                  {/* Medical Information Section */}
                   <div className="mb-3">
-                    <label htmlFor="editPhone" className="form-label fw-semibold">Phone</label>
-                    <input
-                      type="text"
-                      id="editPhone"
-                      className="form-control"
-                      value={editFormData.phone}
-                      onChange={(e) => setEditFormData({...editFormData, phone: e.target.value})}
-                      style={{ borderRadius: '8px' }}
-                    />
+                    <div className="mb-2 p-2 rounded" style={{ backgroundColor: '#f59e0b' }}>
+                      <h6 className="mb-0 fw-bold text-white" style={{ fontSize: '14px' }}>Medical Information</h6>
+                    </div>
+                    <div className="row g-2">
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Aadhar Number</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.aadharNumber} onChange={e => setEditFormData({ ...editFormData, aadharNumber: e.target.value })} />
+                      </div>
+                      <div className="col-md-8">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Diseases (comma separated)</label>
+                        <input type="text" className="form-control form-control-sm" value={Array.isArray(editFormData.diseases) ? editFormData.diseases.join(', ') : editFormData.diseases} onChange={e => setEditFormData({ ...editFormData, diseases: e.target.value })} />
+                      </div>
+                    </div>
                   </div>
 
+                  {/* Address Information Section */}
                   <div className="mb-3">
-                    <label htmlFor="editWhatsapp" className="form-label fw-semibold">WhatsApp Number</label>
-                    <input
-                      type="text"
-                      id="editWhatsapp"
-                      className="form-control"
-                      value={editFormData.whatsappNumber}
-                      onChange={(e) => setEditFormData({...editFormData, whatsappNumber: e.target.value})}
-                      style={{ borderRadius: '8px' }}
-                    />
+                    <div className="mb-2 p-2 rounded" style={{ backgroundColor: '#3b82f6' }}>
+                      <h6 className="mb-0 fw-bold text-white" style={{ fontSize: '14px' }}>Address Information</h6>
+                    </div>
+                    <div className="row g-2">
+                      <div className="col-md-6">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Street</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.address.street} onChange={e => setEditFormData({ ...editFormData, address: { ...editFormData.address, street: e.target.value } })} />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>City</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.address.city} onChange={e => setEditFormData({ ...editFormData, address: { ...editFormData.address, city: e.target.value } })} />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>District</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.address.district} onChange={e => setEditFormData({ ...editFormData, address: { ...editFormData.address, district: e.target.value } })} />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Pincode</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.address.pincode} onChange={e => setEditFormData({ ...editFormData, address: { ...editFormData.address, pincode: e.target.value } })} />
+                      </div>
+                      <div className="col-md-3">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>State</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.address.state} onChange={e => setEditFormData({ ...editFormData, address: { ...editFormData.address, state: e.target.value } })} />
+                      </div>
+                      <div className="col-md-6">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Country</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.address.country} onChange={e => setEditFormData({ ...editFormData, address: { ...editFormData.address, country: e.target.value } })} />
+                      </div>
+                    </div>
                   </div>
 
+                  {/* Other Information Section */}
                   <div className="mb-3">
-                    <label htmlFor="editAadhar" className="form-label fw-semibold">Aadhar Number</label>
-                    <input
-                      type="text"
-                      id="editAadhar"
-                      className="form-control"
-                      value={editFormData.aadharNumber}
-                      onChange={(e) => setEditFormData({...editFormData, aadharNumber: e.target.value})}
-                      style={{ borderRadius: '8px' }}
-                    />
+                    <div className="mb-2 p-2 rounded" style={{ backgroundColor: '#8b5cf6' }}>
+                      <h6 className="mb-0 fw-bold text-white" style={{ fontSize: '14px' }}>Other Information</h6>
+                    </div>
+                    <div className="row g-2">
+                      <div className="col-md-8">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Profile Image URL</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.profileImage} onChange={e => setEditFormData({ ...editFormData, profileImage: e.target.value })} />
+                      </div>
+                      <div className="col-md-4">
+                        <label className="form-label fw-semibold mb-1" style={{ fontSize: '13px' }}>Password</label>
+                        <input type="text" className="form-control form-control-sm" value={editFormData.plainPassword} onChange={e => setEditFormData({ ...editFormData, plainPassword: e.target.value })} placeholder="Leave blank to keep current" />
+                      </div>
+                    </div>
                   </div>
 
+                  {/* Children Information Section */}
                   <div className="mb-3">
-                    <label htmlFor="editPassword" className="form-label fw-semibold">Password</label>
-                    <input
-                      type="text"
-                      id="editPassword"
-                      className="form-control"
-                      value={editFormData.plainPassword}
-                      onChange={(e) => setEditFormData({...editFormData, plainPassword: e.target.value})}
-                      placeholder="Leave blank to keep current password"
-                      style={{ borderRadius: '8px' }}
-                    />
-                    <div className="form-text">Leave blank if you don't want to change the password</div>
+                    <div className="mb-2 p-2 rounded d-flex justify-content-between align-items-center" style={{ backgroundColor: '#ec4899' }}>
+                      <h6 className="mb-0 fw-bold text-white" style={{ fontSize: '14px' }}>Children Information (max 2)</h6>
+                      {editFormData.children && editFormData.children.length < 2 && (
+                        <button type="button" className="btn btn-light btn-sm" style={{ fontSize: '12px', padding: '2px 10px' }} onClick={() => setEditFormData({ ...editFormData, children: [...(editFormData.children || []), { name: '', fatherName: '', gender: '', dateOfBirth: '', age: '', aadharNumber: '', diseases: [] }] })}>
+                          + Add Child
+                        </button>
+                      )}
+                    </div>
+                    {editFormData.children && editFormData.children.map((child, idx) => (
+                      <div key={idx} className="border rounded p-2 mb-2" style={{ backgroundColor: '#fef3f2' }}>
+                        <div className="row g-2">
+                          <div className="col-md-3">
+                            <label className="form-label fw-semibold mb-1" style={{ fontSize: '12px' }}>Name</label>
+                            <input type="text" className="form-control form-control-sm" value={child.name || ''} onChange={e => {
+                              const updated = [...editFormData.children];
+                              updated[idx].name = e.target.value;
+                              setEditFormData({ ...editFormData, children: updated });
+                            }} />
+                          </div>
+                          <div className="col-md-3">
+                            <label className="form-label fw-semibold mb-1" style={{ fontSize: '12px' }}>Father Name</label>
+                            <input type="text" className="form-control form-control-sm" value={child.fatherName || ''} onChange={e => {
+                              const updated = [...editFormData.children];
+                              updated[idx].fatherName = e.target.value;
+                              setEditFormData({ ...editFormData, children: updated });
+                            }} />
+                          </div>
+                          <div className="col-md-2">
+                            <label className="form-label fw-semibold mb-1" style={{ fontSize: '12px' }}>Gender</label>
+                            <select className="form-select form-select-sm" value={child.gender || ''} onChange={e => {
+                              const updated = [...editFormData.children];
+                              updated[idx].gender = e.target.value;
+                              setEditFormData({ ...editFormData, children: updated });
+                            }}>
+                              <option value="">Select</option>
+                              <option value="male">Male</option>
+                              <option value="female">Female</option>
+                              <option value="other">Other</option>
+                            </select>
+                          </div>
+                          <div className="col-md-2">
+                            <label className="form-label fw-semibold mb-1" style={{ fontSize: '12px' }}>Date of Birth</label>
+                            <input type="date" className="form-control form-control-sm" value={child.dateOfBirth ? child.dateOfBirth.slice(0,10) : ''} onChange={e => {
+                              const updated = [...editFormData.children];
+                              updated[idx].dateOfBirth = e.target.value;
+                              setEditFormData({ ...editFormData, children: updated });
+                            }} />
+                          </div>
+                          <div className="col-md-2">
+                            <label className="form-label fw-semibold mb-1" style={{ fontSize: '12px' }}>Age</label>
+                            <input type="number" className="form-control form-control-sm" value={child.age || ''} onChange={e => {
+                              const updated = [...editFormData.children];
+                              updated[idx].age = e.target.value;
+                              setEditFormData({ ...editFormData, children: updated });
+                            }} />
+                          </div>
+                          <div className="col-md-4">
+                            <label className="form-label fw-semibold mb-1" style={{ fontSize: '12px' }}>Aadhar Number</label>
+                            <input type="text" className="form-control form-control-sm" value={child.aadharNumber || ''} onChange={e => {
+                              const updated = [...editFormData.children];
+                              updated[idx].aadharNumber = e.target.value;
+                              setEditFormData({ ...editFormData, children: updated });
+                            }} />
+                          </div>
+                          <div className="col-md-6">
+                            <label className="form-label fw-semibold mb-1" style={{ fontSize: '12px' }}>Diseases (comma separated)</label>
+                            <input type="text" className="form-control form-control-sm" value={Array.isArray(child.diseases) ? child.diseases.join(', ') : (child.diseases || '')} onChange={e => {
+                              const updated = [...editFormData.children];
+                              updated[idx].diseases = e.target.value.split(',').map(d => d.trim()).filter(Boolean);
+                              setEditFormData({ ...editFormData, children: updated });
+                            }} />
+                          </div>
+                          <div className="col-md-2 d-flex align-items-end">
+                            <button type="button" className="btn btn-danger btn-sm w-100" style={{ fontSize: '12px' }} onClick={() => {
+                              const updated = [...editFormData.children];
+                              updated.splice(idx, 1);
+                              setEditFormData({ ...editFormData, children: updated });
+                            }}>Remove</button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
                   </div>
+
                 </div>
                 <div className="modal-footer border-0 d-flex gap-2 p-4">
                   <button 

@@ -26,6 +26,7 @@ const Support = () => {
   const [filters, setFilters] = useState({
     status: '',
     category: '',
+    queryType: '',
     search: ''
   });
   const [stats, setStats] = useState({
@@ -51,6 +52,7 @@ const Support = () => {
       const params = {};
       if (filters.status) params.status = filters.status;
       if (filters.category) params.category = filters.category;
+      if (filters.queryType) params.queryType = filters.queryType;
       if (filters.search) params.search = filters.search;
 
       // Select appropriate API endpoint based on support type
@@ -655,6 +657,19 @@ const Support = () => {
                 <option value="cancelled">❌ Cancelled</option>
               </select>
             </div>
+            {supportType === 'hospital' && (
+              <div className="col-md-3">
+                <select
+                  className="form-select"
+                  value={filters.queryType}
+                  onChange={(e) => setFilters({ ...filters, queryType: e.target.value })}
+                >
+                  <option value="">🎯 All Query Types</option>
+                  <option value="normal">💬 Normal Query</option>
+                  <option value="client_rupees">💰 Client Rupees Query</option>
+                </select>
+              </div>
+            )}
             {supportType === 'appuser' && (
               <div className="col-md-3">
                 <select
@@ -675,7 +690,7 @@ const Support = () => {
             <div className="col-md-2">
               <button
                 className="btn btn-outline-secondary w-100"
-                onClick={() => setFilters({ status: '', category: '', search: '' })}
+                onClick={() => setFilters({ status: '', category: '', queryType: '', search: '' })}
               >
                 <FiX size={16} className="me-2" />
                 Clear
@@ -746,6 +761,11 @@ const Support = () => {
                 </div>
                 <div className="status-date-section">
                   {getStatusBadge(query.status)}
+                  {supportType === 'hospital' && (
+                    <span className={`badge ${query.queryType === 'client_rupees' ? 'bg-warning text-dark' : 'bg-info'}`} style={{ fontSize: '0.625rem', padding: '0.2rem 0.5rem' }}>
+                      {query.queryType === 'client_rupees' ? '💰 Client Rupees' : '💬 Normal'}
+                    </span>
+                  )}
                   <span className="time-badge">
                     <FiCalendar size={12} />
                     {formatDate(query.createdAt)}
@@ -875,7 +895,7 @@ const Support = () => {
                 <FiEye size={20} />
                 Query Details
               </h5>
-              <button type="button" className="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+              <button type="button" data-bs-dismiss="modal" style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid #fff', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1', color: '#fff' }}>×</button>
             </div>
             <div className="modal-body">
               {selectedQuery && (
@@ -915,6 +935,16 @@ const Support = () => {
                       <label className="form-label mb-1">Status</label>
                       <div>{getStatusBadge(selectedQuery.status)}</div>
                     </div>
+                    {supportType === 'hospital' && (
+                      <div className="col-md-4">
+                        <label className="form-label mb-1">Query Type</label>
+                        <div>
+                          <span className={`badge ${selectedQuery.queryType === 'client_rupees' ? 'bg-warning text-dark' : 'bg-info'}`}>
+                            {selectedQuery.queryType === 'client_rupees' ? '💰 Client Rupees' : '💬 Normal'}
+                          </span>
+                        </div>
+                      </div>
+                    )}
                     {supportType === 'appuser' && selectedQuery.category && (
                       <div className="col-md-4">
                         <label className="form-label mb-1">Category</label>
@@ -1047,9 +1077,9 @@ const Support = () => {
                 </h5>
                 <button 
                   type="button" 
-                  className="btn-close btn-close-white" 
                   onClick={() => setShowResponseModal(false)}
-                ></button>
+                  style={{ background: 'rgba(255,255,255,0.2)', border: '2px solid #fff', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1', color: '#fff' }}
+                >×</button>
               </div>
               <form onSubmit={handleSubmitResponse} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
                 <div className="modal-body" style={{ flex: 1, overflowY: 'auto' }}>
@@ -1222,9 +1252,9 @@ const Support = () => {
                 </h5>
                 <button 
                   type="button" 
-                  className="btn-close" 
                   onClick={() => setShowDeleteModal(false)}
-                ></button>
+                  style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}
+                >×</button>
               </div>
               <div className="modal-body">
                 <div className="text-center mb-4">

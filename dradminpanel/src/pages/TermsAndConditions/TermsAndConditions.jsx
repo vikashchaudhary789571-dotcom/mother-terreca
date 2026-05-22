@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { termsAPI } from '../../services/termsAPI';
 import { toast } from 'react-hot-toast';
+import './TermsAndConditions.css';
 import { 
   FiEdit, FiEye, FiToggleLeft, FiToggleRight, FiSave, FiX, 
   FiClock, FiCheckCircle, FiFileText, FiUsers, FiActivity,
@@ -221,7 +222,33 @@ const TermsAndConditions = () => {
   };
 
   return (
-    <div className="container-fluid py-4">
+    <div className="container-fluid py-4 terms-page">
+      <style>{`
+        .terms-view-modal-wrapper {
+          display: flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          position: fixed !important;
+          top: 0 !important;
+          left: 0 !important;
+          width: 100vw !important;
+          height: 100vh !important;
+          margin: 0 !important;
+          padding: 20px !important;
+        }
+        .terms-view-modal-content {
+          position: relative !important;
+          left: 0 !important;
+          right: 0 !important;
+          min-width: 1200px !important;
+          max-width: 1800px !important;
+          width: 95% !important;
+        }
+        .terms-view-modal-content .modal-content {
+          width: 100% !important;
+        }
+      `}</style>
+      
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -376,7 +403,7 @@ const TermsAndConditions = () => {
                 <h5 className="modal-title">
                   {selectedTerm ? 'Edit' : 'Create'} Terms & Conditions - {entityTypeConfig[editEntityType]?.label}
                 </h5>
-                <button className="btn-close" onClick={() => setShowEditModal(false)}></button>
+                <button onClick={() => setShowEditModal(false)} style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}>×</button>
               </div>
               <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto' }}>
                 <div className="mb-3">
@@ -502,16 +529,75 @@ const TermsAndConditions = () => {
 
       {/* View Modal */}
       {showViewModal && selectedTerm && (
-        <div className="modal show d-block" style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}>
-          <div className="modal-dialog modal-xl">
-            <div className="modal-content">
-              <div className="modal-header">
-                <h5 className="modal-title">
+        <>
+          <div 
+            className="modal show d-block terms-view-modal-wrapper" 
+            style={{ 
+              backgroundColor: 'rgba(0,0,0,0.5)', 
+              zIndex: 9999,
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              width: '100vw',
+              height: '100vh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '20px',
+              overflowY: 'auto'
+            }}
+            onClick={() => setShowViewModal(false)}
+          >
+            <div 
+              style={{ 
+                minWidth: '1200px',
+                maxWidth: '1800px', 
+                width: '95%',
+                maxHeight: '90vh'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+            <div className="modal-content" style={{ width: '100%', minWidth: '1200px', maxWidth: '1800px', borderRadius: '12px', boxShadow: '0 10px 40px rgba(0,0,0,0.2)', display: 'flex', flexDirection: 'column', maxHeight: '90vh' }}>
+              <div className="modal-header" style={{ 
+                backgroundColor: '#f8f9fa', 
+                borderBottom: '2px solid #e9ecef',
+                padding: '1.25rem 1.5rem',
+                position: 'relative'
+              }}>
+                <h5 className="modal-title fw-bold" style={{ color: '#3b82f6', fontSize: '1.35rem', marginRight: '40px' }}>
                   {selectedTerm.title || `Terms & Conditions - ${entityTypeConfig[selectedTerm.entityType]?.label}`}
                 </h5>
-                <button className="btn-close" onClick={() => setShowViewModal(false)}></button>
+                <button 
+                  type="button"
+                  onClick={() => setShowViewModal(false)}
+                  style={{ 
+                    position: 'absolute',
+                    right: '1rem',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: '#e2e8f0',
+                    border: 'none',
+                    fontSize: '1.2rem',
+                    fontWeight: 'bold',
+                    color: '#000',
+                    cursor: 'pointer',
+                    padding: '0',
+                    width: '36px',
+                    height: '36px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: '8px',
+                    lineHeight: '1'
+                  }}
+                  aria-label="Close"
+                >
+                  ×
+                </button>
               </div>
-              <div className="modal-body">
+              <div className="modal-body" style={{ maxHeight: '70vh', overflowY: 'auto', padding: '1.5rem', flex: 1 }}>
                 <div className="mb-3">
                   <div className="row">
                     <div className="col-md-3">
@@ -593,9 +679,10 @@ const TermsAndConditions = () => {
                   Close
                 </button>
               </div>
+              </div>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* History Modal */}
@@ -605,7 +692,7 @@ const TermsAndConditions = () => {
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">Version History</h5>
-                <button className="btn-close" onClick={() => setShowHistoryModal(false)}></button>
+                <button onClick={() => setShowHistoryModal(false)} style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}>×</button>
               </div>
               <div className="modal-body">
                 {history.length === 0 ? (

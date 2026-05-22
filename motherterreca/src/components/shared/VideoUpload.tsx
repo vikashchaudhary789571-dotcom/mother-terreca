@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { videoAPI } from '../../utils/api';
+import RadiusMapSelector from './RadiusMapSelector';
 import './VideoUpload.css';
 
 interface HospitalLocation {
@@ -21,7 +22,7 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
   console.log('🎬 VideoUpload Component Mounted');
   console.log('🎬 hospitalLocation received:', hospitalLocation);
   console.log('🎬 hospitalLocation.city:', hospitalLocation?.city);
-  
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -29,15 +30,14 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
     doctor_degree: '',
     visibility_radius_km: '10',
     publish_status: 'published',
-    end_date: '', // Video expiry date
     is_promoted: false,
     promoted_radius_km: '0',
   });
-  
+
   // Tags as array for one-by-one addition
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
-  
+
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string>('');
@@ -46,6 +46,7 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [error, setError] = useState('');
+  const [uploadStatus, setUploadStatus] = useState<string>('');
 
   // Add tag to array
   const handleAddTag = () => {
@@ -85,23 +86,23 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
       video.crossOrigin = 'anonymous';
       video.muted = true;
       video.preload = 'metadata';
-      
+
       video.onloadedmetadata = () => {
         const duration = Math.floor(video.duration);
         console.log('📹 Video duration extracted:', duration, 'seconds');
-        
+
         // Now seek to capture thumbnail
         video.currentTime = Math.min(1, video.duration * 0.1);
-        
+
         video.onseeked = () => {
           const canvas = document.createElement('canvas');
           canvas.width = video.videoWidth || 1280;
           canvas.height = video.videoHeight || 720;
-          
+
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            
+
             canvas.toBlob((blob) => {
               if (blob) {
                 const thumbnailFile = new File([blob], `thumbnail_${file.name.split('.')[0]}.jpg`, {
@@ -118,7 +119,7 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
           }
         };
       };
-      
+
       video.onerror = () => {
         reject(new Error('Failed to load video'));
       };
@@ -136,7 +137,7 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
       const url = URL.createObjectURL(file);
       setVideoPreview(url);
       setError('');
-      
+
       // Auto-generate thumbnail from video and extract duration
       try {
         const { thumbnail: autoThumbnail, duration } = await generateThumbnailFromVideo(url, file);
@@ -147,7 +148,6 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
         console.log('✅ Duration extracted:', duration, 'seconds');
       } catch (err) {
         console.log('⚠️ Could not auto-generate thumbnail:', err);
-        // User can still manually upload thumbnail if auto-generation fails
       }
     }
   };
@@ -168,12 +168,12 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!videoFile) {
       setError('Please select a video file');
       return;
     }
-    
+
     if (!thumbnailFile) {
       setError('Thumbnail not generated. Please try selecting video again or upload manually.');
       return;
@@ -181,31 +181,31 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
 
     setUploading(true);
     setError('');
+    setUploadProgress(0);
+    setUploadStatus('');
 
     try {
       console.log('Starting video upload...');
       console.log('Hospital ID:', hospitalId);
       console.log('Video file:', videoFile.name, videoFile.size);
       console.log('Thumbnail file:', thumbnailFile.name, thumbnailFile.size);
-      console.log('🔥 hospitalLocation prop received:', JSON.stringify(hospitalLocation));
-      console.log('🔥 hospitalLocation.city:', hospitalLocation?.city);
-      
-      // Get city from hospitalLocation - already has fallback from HospitalDashboard
+
+      setUploadStatus('📤 Uploading video...');
+
+      // Get city from hospitalLocation
       const locationAddress = hospitalLocation?.city || 'India';
-      console.log('🔥 Final locationAddress:', locationAddress);
-      
+
       // Use coordinates if available and valid (not 0,0)
       const coords = hospitalLocation?.coordinates;
       const hasValidCoordinates = coords && coords.length === 2 && (coords[0] !== 0 || coords[1] !== 0);
-      
+
       const location = {
         type: 'Point',
         coordinates: hasValidCoordinates ? coords : [77.5946, 12.9716],
         address: locationAddress,
-        city: hospitalLocation?.city || locationAddress // Add city for filtering
+        city: hospitalLocation?.city || locationAddress
       };
-      
-      console.log('🔥 Final location object:', JSON.stringify(location));
+
       console.log('🏷️ Tags to upload:', tags);
 
       const uploadData = new FormData();
@@ -221,19 +221,32 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
       uploadData.append('visibility_radius_km', formData.visibility_radius_km);
       uploadData.append('tags', JSON.stringify(tags));
       uploadData.append('publish_status', formData.publish_status);
-      if (formData.end_date) {
-        uploadData.append('end_date', formData.end_date); // Video expiry date
-      }
       uploadData.append('is_promoted', formData.is_promoted.toString());
       uploadData.append('promoted_radius_km', formData.promoted_radius_km);
       uploadData.append('duration', videoDuration.toString());
 
       console.log('Uploading to API...');
-      console.log('📅 End date:', formData.end_date || 'No expiry');
-      const response = await videoAPI.upload(uploadData);
+
+      // ============ UPLOAD WITH REAL PROGRESS TRACKING ============
+      const response = await videoAPI.upload(uploadData, {
+        onUploadProgress: (progressEvent: any) => {
+          const total = progressEvent.total || videoFile.size;
+          const percent = Math.round((progressEvent.loaded * 100) / total);
+          setUploadProgress(percent);
+          if (percent < 100) {
+            const uploadedMB = (progressEvent.loaded / (1024 * 1024)).toFixed(1);
+            const totalMB = (total / (1024 * 1024)).toFixed(1);
+            setUploadStatus(`📤 Uploading... ${uploadedMB}MB / ${totalMB}MB`);
+          } else {
+            setUploadStatus('⏳ Processing video on server...');
+          }
+        }
+      });
+
       console.log('Upload response:', response.data);
-      
+
       if (response.data.success) {
+        setUploadStatus('✅ Video uploaded successfully!');
         console.log('Video uploaded successfully!');
         onSuccess(response.data.data);
         onClose();
@@ -245,16 +258,20 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
     } catch (err: any) {
       console.error('Upload error:', err);
       console.error('Error details:', err.response?.data);
-      
+
       if (err.response?.status === 404) {
         setError('Upload endpoint not found. Please check backend API is running.');
       } else if (err.message === 'Network Error') {
         setError('Cannot connect to server. Please check if backend is running on the correct port.');
+      } else if (err.code === 'ECONNABORTED') {
+        setError('Upload timed out. Your video may be too large. Try a shorter or lower quality video.');
       } else {
         setError(err.response?.data?.message || err.message || 'Failed to upload video. Please try again.');
       }
     } finally {
       setUploading(false);
+      setUploadProgress(0);
+      setUploadStatus('');
     }
   };
 
@@ -281,8 +298,8 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
                 {videoPreview ? (
                   <div className="preview-container">
                     <video src={videoPreview} controls className="video-preview" />
-                    <button 
-                      type="button" 
+                    <button
+                      type="button"
                       className="change-file-btn"
                       onClick={() => {
                         setVideoFile(null);
@@ -296,7 +313,7 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
                   <label className="file-upload-label">
                     <input
                       type="file"
-                      accept="video/*"
+                      accept="video/*,.mp4,.mov,.avi,.mkv,.webm,.flv,.wmv"
                       onChange={handleVideoChange}
                       required
                     />
@@ -321,7 +338,7 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
                       Change Thumbnail
                       <input
                         type="file"
-                        accept="image/*"
+                        accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                         onChange={handleThumbnailChange}
                         style={{ display: 'none' }}
                       />
@@ -421,9 +438,9 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
               </button>
             </div>
             {tags.length > 0 && (
-              <div style={{ 
-                display: 'flex', 
-                flexWrap: 'wrap', 
+              <div style={{
+                display: 'flex',
+                flexWrap: 'wrap',
                 gap: '0.5rem',
                 padding: '0.75rem',
                 background: '#f8fafc',
@@ -475,83 +492,51 @@ const VideoUpload: React.FC<VideoUploadProps> = ({ onClose, onSuccess, hospitalI
             </p>
           </div>
 
-          <div className="upload-row">
-            <div className="form-group">
-              <label>Visibility Radius (km)</label>
-              <input
-                type="number"
-                name="visibility_radius_km"
-                value={formData.visibility_radius_km}
-                onChange={handleInputChange}
-                min="1"
-                max="1000"
-              />
-            </div>
+          {/* Radius Map Selector */}
+          <RadiusMapSelector
+            latitude={hospitalLocation?.coordinates?.[1] || 12.9716}
+            longitude={hospitalLocation?.coordinates?.[0] || 77.5946}
+            radiusKm={formData.visibility_radius_km}
+            onRadiusChange={(radius) => setFormData(prev => ({ ...prev, visibility_radius_km: radius }))}
+            locationName={hospitalLocation?.address || hospitalLocation?.city || hospitalName}
+          />
 
-            <div className="form-group">
-              <label>Publish Status</label>
-              <select
-                name="publish_status"
-                value={formData.publish_status}
-                onChange={handleInputChange}
-              >
-                <option value="published">Publish Now</option>
-                <option value="draft">Save as Draft</option>
-                <option value="scheduled">Schedule for Later</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              Video End Date 
-              <span style={{ 
-                fontSize: '0.6875rem', 
-                color: '#64748b', 
-                fontWeight: '400',
-                background: '#f1f5f9',
-                padding: '0.125rem 0.5rem',
-                borderRadius: '4px'
-              }}>
-                Optional
-              </span>
-            </label>
-            <input
-              type="date"
-              name="end_date"
-              value={formData.end_date}
+          <div className="form-group" style={{ marginTop: '20px' }}>
+            <label>Publish Status</label>
+            <select
+              name="publish_status"
+              value={formData.publish_status}
               onChange={handleInputChange}
-              min={new Date().toISOString().split('T')[0]}
-              style={{ cursor: 'pointer' }}
-            />
-            <p style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.375rem' }}>
-              Video will auto-expire and hide from users after this date. Leave empty for no expiry.
-            </p>
+            >
+              <option value="published">Publish Now</option>
+              <option value="draft">Save as Draft</option>
+              <option value="scheduled">Schedule for Later</option>
+            </select>
           </div>
 
           {uploading && (
             <div className="upload-progress">
               <div className="progress-bar">
-                <div 
-                  className="progress-fill" 
+                <div
+                  className="progress-fill"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
-              <p>Uploading... {uploadProgress}%</p>
+              <p>{uploadStatus || `📤 Uploading... ${uploadProgress}%`}</p>
             </div>
           )}
 
           <div className="form-actions">
-            <button 
-              type="button" 
-              className="cancel-btn" 
+            <button
+              type="button"
+              className="cancel-btn"
               onClick={onClose}
               disabled={uploading}
             >
               Cancel
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="upload-btn"
               disabled={uploading || !videoFile || !thumbnailFile}
             >

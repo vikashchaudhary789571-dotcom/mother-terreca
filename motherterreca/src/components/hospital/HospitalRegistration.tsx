@@ -26,7 +26,7 @@ const HospitalRegistration = () => {
     { id: 'address', title: 'Address & Location', description: 'Hospital address and geo-location', isCompleted: false, isActive: false },
     { id: 'hospital', title: 'Hospital Details', description: 'Registration, beds, facilities', isCompleted: false, isActive: false },
     { id: 'doctors', title: 'Doctors Information', description: 'Add doctors and their details', isCompleted: false, isActive: false },
-    { id: 'media', title: 'Media & Documents', description: 'Logo, certificates and terms', isCompleted: false, isActive: false },
+    { id: 'media', title: 'Media & Documents', description: 'Gallery and terms', isCompleted: false, isActive: false },
   ]);
 
   // Form Data
@@ -123,10 +123,8 @@ const HospitalRegistration = () => {
 
   // Files
   const [files, setFiles] = useState({
-    logo: null as File | null,
     banner: null as File | null,
     gallery: [] as File[],
-    certificates: [] as File[],
     doctorPhotos: {} as { [key: string]: File },
     doctorGallery: {} as { [key: string]: File[] }
   });
@@ -279,7 +277,7 @@ const HospitalRegistration = () => {
   const handleFileChange = (field: string, files: FileList | null, index?: number) => {
     if (!files || files.length === 0) return;
 
-    if (field === 'gallery' || field === 'certificates') {
+    if (field === 'gallery') {
       setFiles(prev => ({
         ...prev,
         [field]: [...prev[field as keyof typeof prev] as File[], ...Array.from(files)]
@@ -585,15 +583,10 @@ const HospitalRegistration = () => {
       });
 
       // File uploads
-      if (files.logo) formDataToSend.append('logo', files.logo);
       if (files.banner) formDataToSend.append('banner', files.banner);
       
       files.gallery.forEach((file) => {
         formDataToSend.append('gallery', file);
-      });
-      
-      files.certificates.forEach((file) => {
-        formDataToSend.append('certificates', file);
       });
 
       // Doctor photos with proper indexing (doctorPhoto0, doctorPhoto1, etc.)
@@ -625,7 +618,8 @@ const HospitalRegistration = () => {
       console.log('📷 Total doctor galleries:', Object.keys(files.doctorGallery).length);
 
       // Submit directly to signup endpoint
-      const response = await fetch('https://nk4.soarasf.com/api/auth/signup', {
+      const apiUrl = import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api';
+      const response = await fetch(`${apiUrl}/auth/signup`, {
         method: 'POST',
         body: formDataToSend,
       });

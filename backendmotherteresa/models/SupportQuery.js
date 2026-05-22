@@ -28,6 +28,11 @@ const supportQuerySchema = new mongoose.Schema({
     enum: ['low', 'medium', 'high', 'urgent'],
     default: 'medium'
   },
+  queryType: {
+    type: String,
+    enum: ['normal', 'client_rupees'],
+    default: 'normal'
+  },
   adminResponse: {
     type: String,
     trim: true
@@ -47,5 +52,6 @@ const supportQuerySchema = new mongoose.Schema({
 supportQuerySchema.index({ user: 1, createdAt: -1 });
 supportQuerySchema.index({ status: 1 });
 supportQuerySchema.index({ priority: 1 });
+supportQuerySchema.index({ queryType: 1 });
 
 module.exports = mongoose.model('SupportQuery', supportQuerySchema);

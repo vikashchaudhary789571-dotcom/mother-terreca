@@ -446,6 +446,20 @@ textarea:focus {
     padding: 0.6rem 1.2rem;
     font-size: 0.9rem;
   }
+
+  /* Image cross/delete buttons - extra compact on small mobile */
+  button[style*="position: absolute"][style*="borderRadius: '50%'"],
+  button[style*="position: absolute"][style*="border-radius: 50%"] {
+    width: 10px !important;
+    height: 10px !important;
+    font-size: 0.45rem !important;
+    top: 1px !important;
+    right: 1px !important;
+    line-height: 1 !important;
+    padding: 0 !important;
+    min-width: 10px !important;
+    min-height: 10px !important;
+  }
 }
 
 /* Tablet improvements */
@@ -1825,7 +1839,7 @@ textarea:focus {
 }
 
 .modal-content {
-  padding: 1.5rem 2rem;
+  /* padding: 1.5rem 2rem; */
   max-height: 60vh;
   overflow-y: auto;
 }
@@ -3594,5 +3608,58 @@ textarea:focus {
   .lab-result-row {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+
+  /* Image cross/delete buttons - compact on mobile */
+  button[style*="position: absolute"][style*="borderRadius: '50%'"],
+  button[style*="position: absolute"][style*="border-radius: 50%"] {
+    width: 12px !important;
+    height: 12px !important;
+    font-size: 0.5rem !important;
+    top: 1px !important;
+    right: 1px !important;
+    line-height: 1 !important;
+    padding: 0 !important;
+    min-width: 12px !important;
+    min-height: 12px !important;
+  }
+}
+
+/* Hide terms & conditions header icon on mobile */
+@media (max-width: 768px) {
+  .terms-header-icon {
+    display: none !important;
+  }
+
+  .terms-header-row {
+    justify-content: center !important;
+    width: 100%;
+  }
+
+  .terms-header-content {
+    width: 100%;
+    text-align: center;
+  }
+
+  .terms-main-title {
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+  }
+
+  .terms-points-list,
+  .terms-point-card,
+  .terms-point-title,
+  .terms-point-text {
+    text-align: left !important;
+  }
+
+  .terms-point-title {
+    justify-content: flex-start !important;
+  }
+
+  .terms-point-text {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
   }
 }

@@ -7,7 +7,7 @@ const Notification = require('../models/Notification');
 // @access  Private (User)
 exports.createQuery = async (req, res) => {
   try {
-    const { subject, message } = req.body;
+    const { subject, message, queryType } = req.body;
 
     if (!subject || !message) {
       return res.status(400).json({
@@ -19,7 +19,8 @@ exports.createQuery = async (req, res) => {
     const query = await SupportQuery.create({
       user: req.user.id,
       subject,
-      message
+      message,
+      queryType: queryType || 'normal'
     });
 
     await query.populate('user', 'name email role');
@@ -127,10 +128,12 @@ exports.getAllQueries = async (req, res) => {
     const skip = (page - 1) * limit;
     const status = req.query.status;
     const priority = req.query.priority;
+    const queryType = req.query.queryType;
 
     const filter = {};
     if (status) filter.status = status;
     if (priority) filter.priority = priority;
+    if (queryType) filter.queryType = queryType;
 
     const queries = await SupportQuery.find(filter)
       .sort({ createdAt: -1 })

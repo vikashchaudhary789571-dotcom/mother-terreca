@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { freeCampAPI, BASE_IMAGE_URL } from '../../config/api';
+import './FreeCamps.css';
 import { 
   FiCalendar, FiMapPin, FiUsers, FiEdit, FiTrash2, FiPlus,
   FiSearch, FiEye, FiClock, FiCheckCircle, FiXCircle, FiDownload
@@ -231,9 +232,9 @@ const FreeCamps = () => {
   };
 
   return (
-    <div className="container-fluid">
+    <div className="container-fluid freecamp-page">
       {/* Header */}
-      <div className="d-flex justify-content-between align-items-center mb-4">
+      <div className="freecamp-header">
         <div>
           <h2 className="fw-bold mb-1">Free Health Camps</h2>
           <p className="text-muted mb-0">Manage free health camps and registrations</p>
@@ -247,7 +248,7 @@ const FreeCamps = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="row g-0 mb-4">
+      <div className="row g-0 mb-4 freecamp-stats">
         <div className="col-md-3">
           <div className="card border-0 shadow-sm h-100" style={{ backgroundColor: '#8b5cf6' }}>
             <div className="card-body p-2 text-white">
@@ -338,7 +339,7 @@ const FreeCamps = () => {
       </div>
 
       {/* Search & Filters */}
-      <div className="card border-0 shadow-sm mb-4">
+      <div className="card border-0 shadow-sm mb-4 freecamp-filters">
         <div className="card-body">
           <div className="row g-3">
             <div className="col-md-6">
@@ -426,7 +427,7 @@ const FreeCamps = () => {
               <p className="text-muted">No camps found</p>
             </div>
           ) : (
-            <div className="table-responsive">
+            <div className="table-responsive freecamp-table-wrap">
               <table className="table table-hover align-middle">
                 <thead className="table-light">
                   <tr>
@@ -704,13 +705,12 @@ const FreeCamps = () => {
       {/* Detail Modal */}
       {showDetailModal && selectedCamp && (
         <div 
-          className="modal show d-block" 
+          className="modal show d-block freecamp-detail-overlay" 
           style={{ 
             backgroundColor: 'rgba(0,0,0,0.7)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            padding: '1rem',
             zIndex: 1050
           }}
           onClick={() => {
@@ -720,13 +720,9 @@ const FreeCamps = () => {
         >
           <div 
             onClick={(e) => e.stopPropagation()} 
-            style={{ 
-              width: '90%',
-              maxWidth: '1400px',
-              margin: '0 auto'
-            }}
+            className="freecamp-detail-modal"
           >
-            <div className="bg-white border-0 shadow-lg rounded-4" style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
+            <div className="bg-white border-0 shadow-lg rounded-4 freecamp-detail-content">
               
               {/* Modal Header */}
               <div className="modal-header border-0 py-3 rounded-top-4" style={{ flexShrink: 0, background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
@@ -757,7 +753,7 @@ const FreeCamps = () => {
                 </button>
               </div>
 
-              <div className="modal-body p-0" style={{ overflowY: 'auto', flex: 1 }}>
+              <div className="modal-body p-0 freecamp-detail-body">
                 
                 {/* Camp Information Section */}
                 <div className="mb-0">
@@ -1017,7 +1013,7 @@ const FreeCamps = () => {
                           });
 
                           return filteredPatients.length > 0 ? (
-                            <div className="table-responsive">
+                            <div className="table-responsive freecamp-reg-table">
                               <table className="table table-sm table-bordered table-hover">
                                 <thead className="table-light">
                                   <tr>

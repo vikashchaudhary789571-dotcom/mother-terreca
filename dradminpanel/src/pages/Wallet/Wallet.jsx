@@ -32,6 +32,12 @@ const Wallet = () => {
   const [selectedWallet, setSelectedWallet] = useState(null);
   const [transactions, setTransactions] = useState([]);
   const [transactionsLoading, setTransactionsLoading] = useState(false);
+  
+  // Transaction filters
+  const [filterType, setFilterType] = useState('all'); // all, date, month, year
+  const [filterDate, setFilterDate] = useState('');
+  const [filterMonth, setFilterMonth] = useState('');
+  const [filterYear, setFilterYear] = useState(new Date().getFullYear().toString());
 
   // Add/Deduct coins Modal State
   const [showcoinsModal, setShowcoinsModal] = useState(false);
@@ -164,118 +170,118 @@ const Wallet = () => {
   };
 
   return (
-    <div className="container-fluid p-4 animate-fadeIn">
+    <div className="container-fluid animate-fadeIn" style={{ padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
       {/* Page Header */}
-      <div className="card border-0 rounded-4 shadow-lg mb-4 text-white" style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' }}>
-        <div className="card-body p-4">
-          <h1 className="h2 fw-bold mb-2 d-flex align-items-center gap-2">
-            <FiCreditCard size={32} />
+      <div className="card border-0 rounded-4 shadow-lg mb-3 text-white" style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' }}>
+        <div className="card-body" style={{ padding: 'clamp(0.75rem, 3vw, 1rem)' }}>
+          <h1 className="fw-bold mb-2 d-flex align-items-center gap-2" style={{ fontSize: 'clamp(1.25rem, 5vw, 1.75rem)' }}>
+            <FiCreditCard size={28} />
             Wallet Management
           </h1>
-          <p className="mb-0 opacity-75">Manage user wallets, transactions, and rupee operations</p>
+          <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.75rem, 2.5vw, 0.875rem)' }}>Manage user wallets, transactions, and rupee operations</p>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="row g-4 mb-4">
+      <div className="row g-2 mb-3">
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card border-0 shadow-lg hover-lift rounded-4 h-100" style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' }}>
-            <div className="card-body p-4 text-white">
-              <div className="d-flex justify-content-between align-items-start mb-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)' }}>
+            <div className="card-body text-white" style={{ padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
+              <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <p className="mb-1 opacity-75 small">Total Wallets</p>
-                  <h3 className="fw-bold mb-0">{stats.totalWallets}</h3>
+                  <p className="mb-1 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Total Wallets</p>
+                  <h3 className="fw-bold mb-0" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.75rem)' }}>{stats.totalWallets}</h3>
                 </div>
-                <div className="p-3 bg-white bg-opacity-25 rounded-3">
-                  <FiUsers size={24} />
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiUsers size={20} />
                 </div>
               </div>
-              <p className="mb-0 small opacity-75">Active user wallets</p>
+              <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Active user wallets</p>
             </div>
           </div>
         </div>
 
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card border-0 shadow-lg hover-lift rounded-4 h-100" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
-            <div className="card-body p-4 text-white">
-              <div className="d-flex justify-content-between align-items-start mb-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
+            <div className="card-body text-white" style={{ padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
+              <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <p className="mb-1 opacity-75 small">Total Rupees</p>
-                  <h3 className="fw-bold mb-0">{stats.totalcoinsInSystem.toLocaleString()}</h3>
+                  <p className="mb-1 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Total Rupees</p>
+                  <h3 className="fw-bold mb-0" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.75rem)' }}>{stats.totalcoinsInSystem.toLocaleString()}</h3>
                 </div>
-                <div className="p-3 bg-white bg-opacity-25 rounded-3">
-                  <FiDollarSign size={24} />
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiDollarSign size={20} />
                 </div>
               </div>
-              <p className="mb-0 small opacity-75">Rupees in system</p>
+              <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Rupees in system</p>
             </div>
           </div>
         </div>
 
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card border-0 shadow-lg hover-lift rounded-4 h-100" style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }}>
-            <div className="card-body p-4 text-white">
-              <div className="d-flex justify-content-between align-items-start mb-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' }}>
+            <div className="card-body text-white" style={{ padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
+              <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <p className="mb-1 opacity-75 small">Locked Rupees</p>
-                  <h3 className="fw-bold mb-0">{stats.totalLockedcoins.toLocaleString()}</h3>
+                  <p className="mb-1 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Locked Rupees</p>
+                  <h3 className="fw-bold mb-0" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.75rem)' }}>{stats.totalLockedcoins.toLocaleString()}</h3>
                 </div>
-                <div className="p-3 bg-white bg-opacity-25 rounded-3">
-                  <FiLock size={24} />
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiLock size={20} />
                 </div>
               </div>
-              <p className="mb-0 small opacity-75">Reserved Rupees</p>
+              <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Reserved Rupees</p>
             </div>
           </div>
         </div>
 
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card border-0 shadow-lg hover-lift rounded-4 h-100" style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)' }}>
-            <div className="card-body p-4 text-white">
-              <div className="d-flex justify-content-between align-items-start mb-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)' }}>
+            <div className="card-body text-white" style={{ padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
+              <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <p className="mb-1 opacity-75 small">Lifetime Earned</p>
-                  <h3 className="fw-bold mb-0">{stats.lifetimeEarned.toLocaleString()}</h3>
+                  <p className="mb-1 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Lifetime Earned</p>
+                  <h3 className="fw-bold mb-0" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.75rem)' }}>{stats.lifetimeEarned.toLocaleString()}</h3>
                 </div>
-                <div className="p-3 bg-white bg-opacity-25 rounded-3">
-                  <FiArrowDownRight size={24} />
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiArrowDownRight size={20} />
                 </div>
               </div>
-              <p className="mb-0 small opacity-75">Total rupees earned</p>
+              <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Total rupees earned</p>
             </div>
           </div>
         </div>
 
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card border-0 shadow-lg hover-lift rounded-4 h-100" style={{ background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }}>
-            <div className="card-body p-4 text-white">
-              <div className="d-flex justify-content-between align-items-start mb-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)' }}>
+            <div className="card-body text-white" style={{ padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
+              <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <p className="mb-1 opacity-75 small">Lifetime Spent</p>
-                  <h3 className="fw-bold mb-0">{stats.lifetimeSpent.toLocaleString()}</h3>
+                  <p className="mb-1 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Lifetime Spent</p>
+                  <h3 className="fw-bold mb-0" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.75rem)' }}>{stats.lifetimeSpent.toLocaleString()}</h3>
                 </div>
-                <div className="p-3 bg-white bg-opacity-25 rounded-3">
-                  <FiArrowUpRight size={24} />
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiArrowUpRight size={20} />
                 </div>
               </div>
-              <p className="mb-0 small opacity-75">Total rupees spent</p>
+              <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Total rupees spent</p>
             </div>
           </div>
         </div>
 
         <div className="col-12 col-sm-6 col-xl-4">
-          <div className="card border-0 shadow-lg hover-lift rounded-4 h-100" style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}>
-            <div className="card-body p-4 text-white">
-              <div className="d-flex justify-content-between align-items-start mb-3">
+          <div className="card border-0 shadow-lg hover-lift rounded-3 h-100" style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)' }}>
+            <div className="card-body text-white" style={{ padding: 'clamp(0.75rem, 2vw, 1rem)' }}>
+              <div className="d-flex justify-content-between align-items-start mb-2">
                 <div>
-                  <p className="mb-1 opacity-75 small">Avg per Wallet</p>
-                  <h3 className="fw-bold mb-0">{stats.avgcoinsPerWallet.toFixed(2)}</h3>
+                  <p className="mb-1 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Avg per Wallet</p>
+                  <h3 className="fw-bold mb-0" style={{ fontSize: 'clamp(1.25rem, 4vw, 1.75rem)' }}>{stats.avgcoinsPerWallet.toFixed(2)}</h3>
                 </div>
-                <div className="p-3 bg-white bg-opacity-25 rounded-3">
-                  <FiTrendingUp size={24} />
+                <div className="p-2 bg-white bg-opacity-25 rounded-3">
+                  <FiTrendingUp size={20} />
                 </div>
               </div>
-              <p className="mb-0 small opacity-75">Average rupees</p>
+              <p className="mb-0 opacity-75" style={{ fontSize: 'clamp(0.65rem, 2vw, 0.75rem)' }}>Average rupees</p>
             </div>
           </div>
         </div>
@@ -284,11 +290,11 @@ const Wallet = () => {
       {/* Wallets Table */}
       <div className="card border-0 shadow-lg rounded-4 overflow-hidden">
         {/* Header with Search */}
-        <div className="card-header bg-white border-bottom py-3 px-4">
-          <div className="row align-items-center g-3">
+        <div className="card-header bg-white border-bottom py-3 px-3">
+          <div className="row align-items-center g-2">
             <div className="col-12 col-lg-6">
-              <h5 className="fw-bold mb-0">User Wallets</h5>
-              <p className="text-muted small mb-0">Total: {totalWallets} wallets</p>
+              <h5 className="fw-bold mb-0" style={{ fontSize: 'clamp(1rem, 3vw, 1.25rem)' }}>User Wallets</h5>
+              <p className="text-muted mb-0" style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)' }}>Total: {totalWallets} wallets</p>
             </div>
             <div className="col-12 col-lg-6">
               <div className="input-group">
@@ -301,25 +307,31 @@ const Wallet = () => {
                   placeholder="Search by name, email, phone..."
                   value={searchTerm}
                   onChange={handleSearchChange}
+                  style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)' }}
                 />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Table */}
-        <div className="table-responsive">
-          <table className="table table-hover align-middle mb-0">
-            <thead style={{ backgroundColor: '#f8f9fa' }}>
+        {/* Table - Scrollable Wrapper */}
+        <div style={{ 
+          overflowX: 'auto', 
+          WebkitOverflowScrolling: 'touch',
+          scrollbarWidth: 'thin',
+          scrollbarColor: '#cbd5e1 #f1f5f9'
+        }}>
+          <table className="table table-hover align-middle mb-0" style={{ minWidth: '1000px' }}>
+            <thead style={{ backgroundColor: '#f8f9fa', position: 'sticky', top: 0, zIndex: 10 }}>
               <tr>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border text-center" style={{ width: '60px' }}>S.No</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">User</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Total Rupees</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Locked Rupees</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Available</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Earned</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border">Spent</th>
-                <th className="py-3 px-4 fw-semibold text-uppercase small text-muted border text-center">Actions</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border text-center" style={{ minWidth: '60px', whiteSpace: 'nowrap' }}>S.No</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '200px', whiteSpace: 'nowrap' }}>User</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '100px', whiteSpace: 'nowrap' }}>Total Rupees</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '100px', whiteSpace: 'nowrap' }}>Locked Rupees</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '100px', whiteSpace: 'nowrap' }}>Available</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '80px', whiteSpace: 'nowrap' }}>Earned</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border" style={{ minWidth: '80px', whiteSpace: 'nowrap' }}>Spent</th>
+                <th className="py-3 px-3 fw-semibold text-uppercase small text-muted border text-center" style={{ minWidth: '150px', whiteSpace: 'nowrap' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -342,67 +354,67 @@ const Wallet = () => {
               ) : (
                 wallets.map((wallet, index) => (
                   <tr key={wallet._id}>
-                    <td className="px-4 py-3 text-center border">
+                    <td className="px-3 py-3 text-center border">
                       <span className="badge bg-light text-dark border fw-bold">{index + 1}</span>
                     </td>
-                    <td className="px-4 py-3 border">
-                      <div className="d-flex align-items-center gap-3">
-                        <div className="rounded-circle bg-white d-flex align-items-center justify-content-center"
-                             style={{ width: '40px', height: '40px', border: '1px solid #dee2e6' }}>
-                          <span className="fw-bold text-primary">
+                    <td className="px-3 py-3 border">
+                      <div className="d-flex align-items-center gap-2">
+                        <div className="rounded-circle bg-white d-flex align-items-center justify-content-center flex-shrink-0"
+                             style={{ width: '36px', height: '36px', minWidth: '36px', border: '1px solid #dee2e6' }}>
+                          <span className="fw-bold text-primary" style={{ fontSize: '0.875rem' }}>
                             {wallet.user?.name?.charAt(0).toUpperCase() || 'U'}
                           </span>
                         </div>
-                        <div>
-                          <div className="fw-semibold">{wallet.user?.name || 'Unknown'}</div>
-                          <div className="small text-muted">{wallet.user?.email || 'N/A'}</div>
+                        <div style={{ minWidth: 0 }}>
+                          <div className="fw-semibold" style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)', whiteSpace: 'nowrap' }}>{wallet.user?.name || 'Unknown'}</div>
+                          <div className="small text-muted" style={{ fontSize: 'clamp(0.65rem, 1.8vw, 0.75rem)', whiteSpace: 'nowrap' }}>{wallet.user?.email || 'N/A'}</div>
                           {wallet.user?.phone && (
-                            <div className="small text-muted">{wallet.user.phone}</div>
+                            <div className="small text-muted" style={{ fontSize: 'clamp(0.65rem, 1.8vw, 0.75rem)', whiteSpace: 'nowrap' }}>{wallet.user.phone}</div>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 border">
+                    <td className="px-3 py-3 border">
                       <span className="fw-bold text-primary">{wallet.totalcoins || 0}</span>
                     </td>
-                    <td className="px-4 py-3 border">
+                    <td className="px-3 py-3 border">
                       <span className="badge px-2 py-1" style={{ backgroundColor: '#FFFF00', color: '#000000' }}>
                         {wallet.lockedcoins || 0}
                       </span>
                     </td>
-                    <td className="px-4 py-3 border">
+                    <td className="px-3 py-3 border">
                       <span className="fw-semibold" style={{ color: '#00FF00' }}>
                         {(wallet.totalcoins || 0) - (wallet.lockedcoins || 0)}
                       </span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 border">
                       <span className="text-success">+{wallet.lifetimeEarned || 0}</span>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3 border">
                       <span className="text-danger">-{wallet.lifetimeSpent || 0}</span>
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="d-flex gap-2 justify-content-center">
+                    <td className="px-3 py-3 border">
+                      <div className="d-flex gap-1 justify-content-center flex-nowrap">
                         <button
                           className="btn btn-sm btn-outline-primary"
                           onClick={() => handleViewTransactions(wallet)}
                           title="View Transactions"
                         >
-                          <FiEye size={16} />
+                          <FiEye size={14} />
                         </button>
                         <button
                           className="btn btn-sm btn-outline-success"
                           onClick={() => handleOpencoinsModal('add', wallet.user._id)}
                           title="Add rupees"
                         >
-                          <FiPlus size={16} />
+                          <FiPlus size={14} />
                         </button>
                         <button
                           className="btn btn-sm btn-outline-danger"
                           onClick={() => handleOpencoinsModal('deduct', wallet.user._id)}
                           title="Deduct rupees"
                         >
-                          <FiMinus size={16} />
+                          <FiMinus size={14} />
                         </button>
                       </div>
                     </td>
@@ -415,33 +427,33 @@ const Wallet = () => {
 
         {/* Pagination */}
         {!loading && totalPages > 1 && (
-          <div className="card-footer bg-white border-top-0 py-3 px-4">
-            <div className="d-flex justify-content-between align-items-center">
-              <p className="text-muted small mb-0">
+          <div className="card-footer bg-white border-top-0 py-3 px-3">
+            <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
+              <p className="text-muted mb-0" style={{ fontSize: 'clamp(0.75rem, 2vw, 0.875rem)' }}>
                 Page {currentPage} of {totalPages}
               </p>
               <nav>
-                <ul className="pagination pagination-sm mb-0">
+                <ul className="pagination pagination-sm mb-0 flex-wrap justify-content-center">
                   <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                    <button className="page-link" onClick={() => setCurrentPage(1)}>First</button>
+                    <button className="page-link" onClick={() => setCurrentPage(1)} style={{ fontSize: 'clamp(0.7rem, 2vw, 0.875rem)' }}>First</button>
                   </li>
                   <li className={`page-item ${currentPage === 1 ? 'disabled' : ''}`}>
-                    <button className="page-link" onClick={() => setCurrentPage(currentPage - 1)}>Previous</button>
+                    <button className="page-link" onClick={() => setCurrentPage(currentPage - 1)} style={{ fontSize: 'clamp(0.7rem, 2vw, 0.875rem)' }}>Previous</button>
                   </li>
                   {[...Array(Math.min(5, totalPages))].map((_, idx) => {
                     const page = Math.max(1, Math.min(currentPage - 2, totalPages - 4)) + idx;
                     if (page > totalPages) return null;
                     return (
                       <li key={page} className={`page-item ${currentPage === page ? 'active' : ''}`}>
-                        <button className="page-link" onClick={() => setCurrentPage(page)}>{page}</button>
+                        <button className="page-link" onClick={() => setCurrentPage(page)} style={{ fontSize: 'clamp(0.7rem, 2vw, 0.875rem)' }}>{page}</button>
                       </li>
                     );
                   })}
                   <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                    <button className="page-link" onClick={() => setCurrentPage(currentPage + 1)}>Next</button>
+                    <button className="page-link" onClick={() => setCurrentPage(currentPage + 1)} style={{ fontSize: 'clamp(0.7rem, 2vw, 0.875rem)' }}>Next</button>
                   </li>
                   <li className={`page-item ${currentPage === totalPages ? 'disabled' : ''}`}>
-                    <button className="page-link" onClick={() => setCurrentPage(totalPages)}>Last</button>
+                    <button className="page-link" onClick={() => setCurrentPage(totalPages)} style={{ fontSize: 'clamp(0.7rem, 2vw, 0.875rem)' }}>Last</button>
                   </li>
                 </ul>
               </nav>
@@ -484,6 +496,79 @@ const Wallet = () => {
                     <p style={{ color: '#fca5a5', fontSize: '1.1rem', fontWeight: '700', margin: 0 }}>-{selectedWallet.lifetimeSpent || 0}</p>
                   </div>
                 </div>
+                
+                {/* Filters Section */}
+                <div style={{ marginTop: '16px', background: 'rgba(255,255,255,0.1)', borderRadius: '12px', padding: '16px' }}>
+                  <div className="row g-3">
+                    <div className="col-md-3">
+                      <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', marginBottom: '6px', display: 'block' }}>Filter By</label>
+                      <select 
+                        value={filterType} 
+                        onChange={(e) => setFilterType(e.target.value)}
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.85rem' }}
+                      >
+                        <option value="all" style={{ color: '#000' }}>All Transactions</option>
+                        <option value="date" style={{ color: '#000' }}>Specific Date</option>
+                        <option value="month" style={{ color: '#000' }}>Month</option>
+                        <option value="year" style={{ color: '#000' }}>Year</option>
+                      </select>
+                    </div>
+                    
+                    {filterType === 'date' && (
+                      <div className="col-md-3">
+                        <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', marginBottom: '6px', display: 'block' }}>Select Date</label>
+                        <input 
+                          type="date" 
+                          value={filterDate}
+                          onChange={(e) => setFilterDate(e.target.value)}
+                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.85rem' }}
+                        />
+                      </div>
+                    )}
+                    
+                    {filterType === 'month' && (
+                      <div className="col-md-3">
+                        <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', marginBottom: '6px', display: 'block' }}>Select Month</label>
+                        <input 
+                          type="month" 
+                          value={filterMonth}
+                          onChange={(e) => setFilterMonth(e.target.value)}
+                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.85rem' }}
+                        />
+                      </div>
+                    )}
+                    
+                    {filterType === 'year' && (
+                      <div className="col-md-3">
+                        <label style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', marginBottom: '6px', display: 'block' }}>Select Year</label>
+                        <select 
+                          value={filterYear}
+                          onChange={(e) => setFilterYear(e.target.value)}
+                          style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.15)', color: '#fff', fontSize: '0.85rem' }}
+                        >
+                          {[...Array(5)].map((_, i) => {
+                            const year = new Date().getFullYear() - i;
+                            return <option key={year} value={year} style={{ color: '#000' }}>{year}</option>;
+                          })}
+                        </select>
+                      </div>
+                    )}
+                    
+                    <div className="col-md-3 d-flex align-items-end">
+                      <button 
+                        onClick={() => {
+                          setFilterType('all');
+                          setFilterDate('');
+                          setFilterMonth('');
+                          setFilterYear(new Date().getFullYear().toString());
+                        }}
+                        style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', background: 'rgba(239,68,68,0.3)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', fontSize: '0.85rem', fontWeight: '600', cursor: 'pointer' }}
+                      >
+                        Clear Filters
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
               
               {/* Body */}
@@ -502,7 +587,28 @@ const Wallet = () => {
                   </div>
                 ) : (
                   <div style={{ padding: '20px' }}>
-                    {transactions.map((transaction, idx) => (
+                    {transactions.filter(transaction => {
+                      if (filterType === 'all') return true;
+                      
+                      const transactionDate = new Date(transaction.date);
+                      
+                      if (filterType === 'date' && filterDate) {
+                        const selectedDate = new Date(filterDate);
+                        return transactionDate.toDateString() === selectedDate.toDateString();
+                      }
+                      
+                      if (filterType === 'month' && filterMonth) {
+                        const [year, month] = filterMonth.split('-');
+                        return transactionDate.getFullYear() === parseInt(year) && 
+                               transactionDate.getMonth() === parseInt(month) - 1;
+                      }
+                      
+                      if (filterType === 'year' && filterYear) {
+                        return transactionDate.getFullYear() === parseInt(filterYear);
+                      }
+                      
+                      return true;
+                    }).map((transaction, idx) => (
                       <div key={transaction._id || idx} style={{ background: '#fff', borderRadius: '14px', padding: '16px 20px', marginBottom: '10px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', border: '1px solid #e2e8f0', transition: 'all 0.2s' }}>
                         <div className="d-flex align-items-center justify-content-between">
                           <div className="d-flex align-items-center gap-3">
@@ -534,7 +640,41 @@ const Wallet = () => {
               {/* Footer */}
               <div style={{ background: '#fff', padding: '16px 24px', borderTop: '1px solid #e2e8f0' }}>
                 <div className="d-flex justify-content-between align-items-center">
-                  <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>{transactions.length} transaction{transactions.length !== 1 ? 's' : ''}</span>
+                  <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>
+                    {transactions.filter(transaction => {
+                      if (filterType === 'all') return true;
+                      const transactionDate = new Date(transaction.date);
+                      if (filterType === 'date' && filterDate) {
+                        const selectedDate = new Date(filterDate);
+                        return transactionDate.toDateString() === selectedDate.toDateString();
+                      }
+                      if (filterType === 'month' && filterMonth) {
+                        const [year, month] = filterMonth.split('-');
+                        return transactionDate.getFullYear() === parseInt(year) && 
+                               transactionDate.getMonth() === parseInt(month) - 1;
+                      }
+                      if (filterType === 'year' && filterYear) {
+                        return transactionDate.getFullYear() === parseInt(filterYear);
+                      }
+                      return true;
+                    }).length} transaction{transactions.filter(transaction => {
+                      if (filterType === 'all') return true;
+                      const transactionDate = new Date(transaction.date);
+                      if (filterType === 'date' && filterDate) {
+                        const selectedDate = new Date(filterDate);
+                        return transactionDate.toDateString() === selectedDate.toDateString();
+                      }
+                      if (filterType === 'month' && filterMonth) {
+                        const [year, month] = filterMonth.split('-');
+                        return transactionDate.getFullYear() === parseInt(year) && 
+                               transactionDate.getMonth() === parseInt(month) - 1;
+                      }
+                      if (filterType === 'year' && filterYear) {
+                        return transactionDate.getFullYear() === parseInt(filterYear);
+                      }
+                      return true;
+                    }).length !== 1 ? 's' : ''} {filterType !== 'all' ? `(filtered)` : ''}
+                  </span>
                   <button onClick={() => setShowTransactionsModal(false)} style={{ padding: '10px 24px', borderRadius: '10px', background: 'linear-gradient(135deg, #667eea, #764ba2)', border: 'none', color: '#fff', fontWeight: '600', cursor: 'pointer' }}>Close</button>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 // Media URL utilities for handling image and video paths
 
 // Production base URL
-export const MEDIA_BASE_URL = 'https://nk4.soarasf.com';
+export const MEDIA_BASE_URL = 'https://motherbackend.bhoomi.cloud';
 
 /**
  * Converts relative or partial media paths to full production URLs
@@ -15,8 +15,8 @@ export const getMediaUrl = (path) => {
   }
   
   // If it's a localhost URL, replace with production URL
-  if (path.includes('localhost:5000') || path.includes('localhost')) {
-    return path.replace(/http:\/\/localhost:5000/g, MEDIA_BASE_URL)
+  if (path.includes('localhost')) {
+    return path.replace(/http:\/\/localhost:\d+/g, MEDIA_BASE_URL)
                .replace(/http:\/\/localhost/g, MEDIA_BASE_URL);
   }
   

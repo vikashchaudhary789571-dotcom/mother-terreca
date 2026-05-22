@@ -21,12 +21,20 @@ const videoSchema = new mongoose.Schema({
   },
   hospital_id: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'AppUser',
+    ref: 'User',
     required: true
   },
   hospital_name: {
     type: String,
     required: true
+  },
+  hospital_phone: {
+    type: String,
+    trim: true
+  },
+  hospital_whatsapp: {
+    type: String,
+    trim: true
   },
   doctor_name: {
     type: String,
@@ -99,6 +107,14 @@ const videoSchema = new mongoose.Schema({
   promoted_radius_km: {
     type: Number,
     default: 0
+  },
+  isPriority: {
+    type: Boolean,
+    default: false // Admin can mark videos as priority to show first
+  },
+  priorityOrder: {
+    type: Number,
+    default: 0 // Higher number = higher priority
   },
   // Analytics fields
   views_count: {

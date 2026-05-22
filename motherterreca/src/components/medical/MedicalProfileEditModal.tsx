@@ -18,6 +18,7 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
   const [name, setName] = useState(userData?.name || '');
   const [email, setEmail] = useState(userData?.email || '');
   const [phone, setPhone] = useState(userData?.phone || '');
+  const [whatsappNumber, setWhatsappNumber] = useState((userData as any)?.whatsappNumber || '');
   const [description, setDescription] = useState(userData?.description || '');
 
   // Medical Details State
@@ -65,21 +66,22 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
       setName(userData?.name || '');
       setEmail(userData?.email || '');
       setPhone(userData?.phone || '');
+      setWhatsappNumber((userData as any)?.whatsappNumber || '');
       setDescription(userData?.description || '');
-      
+
       setLicenseNumber(userData?.medicalDetails?.licenseNumber || '');
       setDrugLicenseNumber(userData?.medicalDetails?.drugLicenseNumber || '');
       setGstNumber(userData?.medicalDetails?.gstNumber || '');
       setEstablishedYear(userData?.medicalDetails?.establishedYear || '');
       setStoreType(userData?.medicalDetails?.storeType || 'retail');
-      
+
       setStreet(userData?.address?.street || '');
       setLandmark(userData?.address?.landmark || '');
       setCity(userData?.address?.city || '');
       setState(userData?.address?.state || '');
       setPincode(userData?.address?.pincode || '');
       setCountry(userData?.address?.country || 'India');
-      
+
       setPharmacistName(userData?.medicalDetails?.pharmacist?.name || '');
       setRegistrationNumber(userData?.medicalDetails?.pharmacist?.registrationNumber || '');
       setPharmacistPhone(userData?.medicalDetails?.pharmacist?.phone || '');
@@ -89,12 +91,12 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
       setAvailableDays(userData?.medicalDetails?.pharmacist?.availableDays || []);
       setTimingsFrom(userData?.medicalDetails?.pharmacist?.timings?.from || '');
       setTimingsTo(userData?.medicalDetails?.pharmacist?.timings?.to || '');
-      
+
       // Sync photo states
       setPharmacistPhotoPreview(userData?.medicalDetails?.pharmacist?.photo || '');
       setExistingGalleryPhotos(userData?.medicalDetails?.pharmacist?.photos || []);
       setExistingStoreGalleryPhotos(userData?.images?.gallery || []);
-      
+
       // Reset new photos
       setPharmacistPhoto(null);
       setPharmacistGalleryPhotos([]);
@@ -123,6 +125,9 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
       formData.append('name', name);
       formData.append('email', email);
       formData.append('phone', phone);
+      if (whatsappNumber.trim()) {
+        formData.append('whatsappNumber', whatsappNumber.trim());
+      }
       formData.append('description', description);
 
       // Address
@@ -156,19 +161,19 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
           }
         }
       };
-      
+
       // If pharmacist photo was cleared (no preview and no new file), signal deletion
       if (!pharmacistPhotoPreview && !pharmacistPhoto) {
         medicalDetailsData.pharmacist.photo = ''; // Empty string signals deletion
       }
-      
+
       formData.append('medicalDetails', JSON.stringify(medicalDetailsData));
 
       // Pharmacist main photo
       if (pharmacistPhoto) {
         formData.append('pharmacistPhoto', pharmacistPhoto);
       }
-      
+
       // Flag to delete pharmacist main photo if it was cleared
       if (!pharmacistPhotoPreview && !pharmacistPhoto && userData?.medicalDetails?.pharmacist?.photo) {
         formData.append('deletePharmacistPhoto', 'true');
@@ -178,7 +183,7 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
       pharmacistGalleryPhotos.forEach((photo, index) => {
         formData.append(`pharmacistGalleryPhoto${index}`, photo);
       });
-      
+
       // ALWAYS send IDs of existing pharmacist photos to keep (even if empty - for deletion)
       const existingPharmacistPhotoIds = existingGalleryPhotos.map((photo: any) => photo._id).filter(Boolean);
       formData.append('keepPharmacistPhotoIds', JSON.stringify(existingPharmacistPhotoIds));
@@ -284,6 +289,10 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
                 <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Enter phone number" />
               </div>
               <div className="medical-form-group">
+                <label>WhatsApp Number</label>
+                <input type="tel" value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="10-digit number (optional)" />
+              </div>
+              <div className="medical-form-group">
                 <label>Description</label>
                 <textarea
                   value={description}
@@ -373,7 +382,7 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
                   )}
                   <input
                     type="file"
-                    accept="image/*"
+                    accept="image/*,.jfif,.jpg,.jpeg,.png,.webp,.gif,.avif,.heic"
                     onChange={handlePhotoChange}
                     style={{ flex: 1 }}
                   />
@@ -555,7 +564,7 @@ const MedicalProfileEditModal: React.FC<Props> = ({ isOpen, onClose, userData, o
           {activeTab === 'gallery' && (
             <div className="medical-form-section">
               <h3>Medical Store Gallery</h3>
-              
+
               <div className="medical-form-group">
                 <label>Gallery Photos (Max 10)</label>
                 <input

@@ -1,0 +1,75 @@
+/* Privacy Policy Page - Responsive Styles */
+
+.privacy-page .d-flex.justify-content-between.align-items-center.mb-4 {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .privacy-page .d-flex.justify-content-between.align-items-center.mb-4 {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+
+  .privacy-page h4 {
+    font-size: 1.2rem;
+  }
+
+  /* Cards 2 per row */
+  .privacy-page .col-md-6.col-lg-3 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  /* View modal full width */
+  .privacy-view-modal-wrapper .privacy-view-modal-dialog {
+    min-width: unset !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .privacy-view-modal-wrapper .modal-content {
+    min-width: unset !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* View modal info grid */
+  .privacy-page .modal-body .col-md-3 {
+    flex: 0 0 50%;
+    max-width: 50%;
+  }
+
+  .privacy-page .modal-dialog {
+    margin: 0.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .privacy-page h4 {
+    font-size: 1rem;
+  }
+
+  .privacy-page .col-md-6.col-lg-3 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .privacy-page .card-body h5 {
+    font-size: 0.95rem;
+  }
+
+  .privacy-page .card-body .btn-sm {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+  }
+
+  .privacy-view-modal-wrapper {
+    padding: 8px !important;
+  }
+
+  .privacy-page .modal-body .col-md-3 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}

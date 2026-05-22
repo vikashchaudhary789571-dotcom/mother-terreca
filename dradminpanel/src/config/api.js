@@ -1,10 +1,10 @@
 import axios from 'axios';
 
 // Base API URL
-const BASE_URL = import.meta.env.VITE_API_URL || 'https://nk4.soarasf.com/api';
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api';
 
 // Base Image URL (for accessing uploaded images)
-export const BASE_IMAGE_URL = import.meta.env.VITE_BASE_URL || 'https://nk4.soarasf.com';
+export const BASE_IMAGE_URL = import.meta.env.VITE_BASE_URL || 'https://motherbackend.bhoomi.cloud';
 
 // Create axios instance with default config
 const api = axios.create({
@@ -223,6 +223,7 @@ export const userAPI = {
   getAllClinics: () => api.get('/admin/users/clinic'),
   getAllMedicals: () => api.get('/admin/users/medical'),
   getByRole: (role) => api.get(`/admin/users/${role}`),
+  getById: (id) => api.get(`/auth/public/hospital/${id}`),
   blockUser: (id, data) => api.put(`/users/${id}/block`, data),
   unblockUser: (id) => api.put(`/users/${id}/unblock`),
 };
@@ -368,6 +369,52 @@ export const bankDetailsAPI = {
   
   // Get active bank details (Public - for app users)
   getActive: () => api.get('/bank-details/active'),
+};
+
+// Agreement API
+export const agreementAPI = {
+  // Get all agreements (Admin)
+  getAll: (params) => api.get('/agreements', { params }),
+  
+  // Get agreement by ID
+  getById: (id) => api.get(`/agreements/${id}`),
+  
+  // Approve agreement (Admin)
+  approve: (id, data) => api.put(`/agreements/${id}/approve`, data),
+  
+  // Reject agreement (Admin)
+  reject: (id, data) => api.put(`/agreements/${id}/reject`, data),
+  
+  // Delete agreement
+  delete: (id) => api.delete(`/agreements/${id}`),
+  
+  // Get stats
+  getStats: () => api.get('/agreements/stats'),
+};
+
+// Payment Card API (Admin)
+export const paymentCardAPI = {
+  // Get all payment cards with search and pagination
+  getAll: (params) => api.get('/payment-cards/admin/all', { params }),
+  
+  // Get specific card by ID
+  getById: (id) => api.get(`/payment-cards/admin/${id}`),
+  
+  // Update card images (front and/or back)
+  updateImages: (id, data) => api.put(`/payment-cards/admin/${id}/images`, data, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }),
+  
+  // Update images for all cards
+  updateAllImages: (data) => api.put('/payment-cards/admin/all/images', data, {
+    headers: { 'Content-Type': 'multipart/form-data' }
+  }),
+  
+  // Delete card image (front or back)
+  deleteImage: (id, imageType) => api.delete(`/payment-cards/admin/${id}/images/${imageType}`),
+  
+  // Toggle card status
+  toggleStatus: (id) => api.put(`/payment-cards/admin/${id}/toggle-status`),
 };
 
 export default api;

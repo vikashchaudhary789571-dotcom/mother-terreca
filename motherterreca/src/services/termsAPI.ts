@@ -19,7 +19,7 @@ export interface TermsAndConditions {
   updatedAt: string;
 }
 
-const API_BASE_URL = 'https://nk4.soarasf.com/api/terms';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://motherbackend.bhoomi.cloud/api').replace('/api', '') + '/api/terms';
 
 // Get Terms & Conditions by Entity Type (Public API)
 export const getTermsByType = async (

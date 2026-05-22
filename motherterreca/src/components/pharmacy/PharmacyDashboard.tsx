@@ -1372,6 +1372,7 @@ const PharmacyDashboard = () => {
       {showQRGenerator && (
         <QRCodeGenerator
           onClose={() => setShowQRGenerator(false)}
+          userName={user?.name}
           onSuccess={(data) => {
             console.log('✅ QR Generated:', data);
             // Optionally refresh wallet data here

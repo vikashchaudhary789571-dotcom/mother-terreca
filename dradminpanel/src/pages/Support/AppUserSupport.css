@@ -115,6 +115,11 @@
   color: white;
 }
 
+.stat-card.cancelled .stat-icon {
+  background: linear-gradient(135deg, #757f9a 0%, #d7dde8 100%);
+  color: white;
+}
+
 .stat-content h3 {
   font-size: 28px;
   font-weight: bold;
@@ -675,12 +680,12 @@
   color: white;
 }
 
-.btn-action.closed {
+.btn-action.cancelled {
   background: #f5f5f5;
   color: #616161;
 }
 
-.btn-action.closed:hover {
+.btn-action.cancelled:hover {
   background: #616161;
   color: white;
 }

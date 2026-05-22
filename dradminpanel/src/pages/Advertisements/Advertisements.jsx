@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { advertisementAPI, BASE_IMAGE_URL } from '../../config/api';
+import './Advertisements.css';
 import { 
   FiImage, FiEdit, FiTrash2, FiPlus, FiSearch, FiEye,
   FiCheckCircle, FiXCircle, FiMonitor, FiSmartphone
@@ -198,7 +199,7 @@ const Advertisements = () => {
   };
 
   return (
-    <div className="container-fluid p-0">
+    <div className="container-fluid p-0 ads-page">
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -250,7 +251,7 @@ const Advertisements = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="row g-0 mb-4">
+      <div className="row g-0 mb-4 ads-stats">
         <div className="col-md-3">
           <div className="card border-0 shadow-sm h-100" style={{ backgroundColor: '#8b5cf6' }}>
             <div className="card-body p-2 text-white">
@@ -458,9 +459,9 @@ const Advertisements = () => {
                 </h5>
                 <button 
                   type="button" 
-                  className="btn-close" 
                   onClick={() => setShowCreateModal(false)}
-                />
+                  style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}
+                >×</button>
               </div>
               <form onSubmit={handleCreate}>
                 <div className="modal-body">
@@ -539,9 +540,9 @@ const Advertisements = () => {
                 <h5 className="modal-title">Edit Advertisement</h5>
                 <button 
                   type="button" 
-                  className="btn-close" 
                   onClick={() => setShowEditModal(false)}
-                />
+                  style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}
+                >×</button>
               </div>
               <form onSubmit={handleUpdate}>
                 <div className="modal-body">
@@ -629,9 +630,9 @@ const Advertisements = () => {
                 <h5 className="modal-title">Advertisement Details</h5>
                 <button 
                   type="button" 
-                  className="btn-close" 
                   onClick={() => setShowDetailModal(false)}
-                />
+                  style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}
+                >×</button>
               </div>
               <div className="modal-body">
                 <div className="text-center mb-4">

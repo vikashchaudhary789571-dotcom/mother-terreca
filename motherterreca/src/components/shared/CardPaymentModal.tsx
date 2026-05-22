@@ -163,22 +163,35 @@ const CardPaymentModal: React.FC<CardPaymentModalProps> = ({
               position: 'absolute',
               top: '1rem',
               right: '1rem',
+              width: '40px',
+              height: '40px',
+              minWidth: '40px',
+              minHeight: '40px',
+              borderRadius: '8px',
+              border: '1px solid rgba(255, 255, 255, 0.3)',
               background: 'rgba(255, 255, 255, 0.2)',
-              border: 'none',
-              borderRadius: '50%',
-              width: '32px',
-              height: '32px',
+              cursor: isProcessing ? 'not-allowed' : 'pointer',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: 'pointer',
-              color: '#ffffff'
+              fontSize: '22px',
+              fontWeight: '500',
+              color: '#ffffff',
+              transition: 'all 0.2s',
+              padding: '0',
+              flexShrink: 0,
+              opacity: isProcessing ? 0.5 : 1
+            }}
+            onMouseEnter={(e) => {
+              if (!isProcessing) {
+                e.currentTarget.style.background = 'rgba(255, 255, 255, 0.3)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.2)';
             }}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
+            ✕
           </button>
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
@@ -196,7 +209,7 @@ const CardPaymentModal: React.FC<CardPaymentModalProps> = ({
             </div>
             <div>
               <h2 style={{ margin: 0, fontSize: '1.375rem', fontWeight: '700' }}>Card Payment</h2>
-              <p style={{ margin: '0.25rem 0 0', opacity: 0.9, fontSize: '0.9rem' }}>
+              <p style={{ margin: '0.25rem 0 0', fontSize: '1rem', fontWeight: '600', color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.3)' }}>
                 {getProviderIcon()} {providerName}
               </p>
             </div>
@@ -240,7 +253,14 @@ const CardPaymentModal: React.FC<CardPaymentModalProps> = ({
           )}
 
           {/* Form Fields */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <form autoComplete="off" onSubmit={(e) => e.preventDefault()} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {/* Honeypot fields to block browser autofill */}
+            <div style={{ display: 'none', visibility: 'hidden', position: 'absolute', left: '-9999px' }}>
+              <input type="text" name="username" autoComplete="username" tabIndex={-1} />
+              <input type="email" name="email" autoComplete="email" tabIndex={-1} />
+              <input type="password" name="password" autoComplete="current-password" tabIndex={-1} />
+            </div>
+
             {/* Card ID */}
             <div>
               <label style={{ 
@@ -258,15 +278,25 @@ const CardPaymentModal: React.FC<CardPaymentModalProps> = ({
                   left: '1rem',
                   top: '50%',
                   transform: 'translateY(-50%)',
-                  fontSize: '1.25rem'
+                  fontSize: '1.25rem',
+                  zIndex: 1,
+                  pointerEvents: 'none'
                 }}>
                   🪪
                 </span>
                 <input
                   type="text"
+                  name={`card-id-${Math.random()}`}
+                  id="patient-card-id-field"
                   value={cardId}
                   onChange={(e) => setCardId(e.target.value)}
-                  placeholder="e.g., rahul45"
+                  placeholder="Patient Card ID"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  data-form-type="other"
+                  data-lpignore="true"
                   disabled={isProcessing}
                   style={{
                     width: '100%',
@@ -276,7 +306,8 @@ const CardPaymentModal: React.FC<CardPaymentModalProps> = ({
                     fontSize: '1rem',
                     transition: 'border-color 0.2s',
                     outline: 'none',
-                    boxSizing: 'border-box'
+                    boxSizing: 'border-box',
+                    background: '#ffffff'
                   }}
                   onFocus={(e) => e.target.style.borderColor = '#3b82f6'}
                   onBlur={(e) => e.target.style.borderColor = '#e5e7eb'}
@@ -390,7 +421,7 @@ const CardPaymentModal: React.FC<CardPaymentModalProps> = ({
                 />
               </div>
             </div>
-          </div>
+          </form>
 
           {/* Quick Amount Buttons */}
           <div style={{ marginTop: '1rem' }}>

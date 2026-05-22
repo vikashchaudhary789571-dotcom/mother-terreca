@@ -1,0 +1,74 @@
+/* Payment Proofs Page - Responsive Styles */
+
+.payment-page .d-flex.justify-content-between.align-items-center.mb-4 {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* Stats cards */
+.payment-stats .col-md-4 {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+
+/* Table scrollable */
+.payment-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.payment-table-wrap table {
+  min-width: 900px;
+}
+
+/* Pagination responsive */
+.payment-page .pagination {
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+@media (max-width: 768px) {
+  .payment-stats .col-md-4 {
+    flex: 0 0 100%;
+    max-width: 100%;
+    margin-bottom: 0.5rem;
+  }
+
+  .payment-page .row.mb-3 > div {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .payment-page .modal-dialog {
+    margin: 0.5rem;
+  }
+
+  .payment-page .modal-body .col-md-6 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+
+  .payment-page h4 {
+    font-size: 1.2rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .payment-stats .card-body h3 {
+    font-size: 1.2rem;
+  }
+
+  .payment-stats .card-body h6 {
+    font-size: 0.75rem;
+  }
+
+  .payment-table-wrap table {
+    min-width: 800px;
+  }
+
+  .payment-table-wrap th,
+  .payment-table-wrap td {
+    padding: 0.4rem 0.5rem !important;
+    font-size: 0.8rem;
+  }
+}

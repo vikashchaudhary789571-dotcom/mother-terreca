@@ -24,7 +24,7 @@ const DoctorsAndServices: React.FC<DoctorsAndServicesProps> = ({
     if (setFiles) {
       setFiles((prev: any) => ({
         ...prev,
-        doctorPhotos: file 
+        doctorPhotos: file
           ? { ...prev.doctorPhotos, [doctorIndex]: file }
           : Object.fromEntries(Object.entries(prev.doctorPhotos).filter(([key]) => key !== doctorIndex.toString()))
       }));
@@ -80,13 +80,13 @@ const DoctorsAndServices: React.FC<DoctorsAndServicesProps> = ({
       timings: { from: '09:00', to: '17:00' },
       isActive: true
     };
-    
+
     const updatedDoctors = [...formData.clinicDetails.doctors, newDoctor];
     updateFormData('clinicDetails.doctors', updatedDoctors);
   };
 
   const updateDoctor = (index: number, field: keyof Doctor, value: any) => {
-    const updatedDoctors = formData.clinicDetails.doctors.map((doctor, i) => 
+    const updatedDoctors = formData.clinicDetails.doctors.map((doctor, i) =>
       i === index ? { ...doctor, [field]: value } : doctor
     );
     updateFormData('clinicDetails.doctors', updatedDoctors);
@@ -102,7 +102,7 @@ const DoctorsAndServices: React.FC<DoctorsAndServicesProps> = ({
     const updatedDays = doctor.availableDays.includes(day)
       ? doctor.availableDays.filter(d => d !== day)
       : [...doctor.availableDays, day];
-    
+
     updateDoctor(doctorIndex, 'availableDays', updatedDays);
   };
 
@@ -114,7 +114,7 @@ const DoctorsAndServices: React.FC<DoctorsAndServicesProps> = ({
 
   const updateDegree = (doctorIndex: number, degreeIndex: number, value: string) => {
     const doctor = formData.clinicDetails.doctors[doctorIndex];
-    const updatedDegrees = doctor.degrees.map((degree, i) => 
+    const updatedDegrees = doctor.degrees.map((degree, i) =>
       i === degreeIndex ? value : degree
     );
     updateDoctor(doctorIndex, 'degrees', updatedDegrees);
@@ -239,7 +239,7 @@ const DoctorsAndServices: React.FC<DoctorsAndServicesProps> = ({
                   Add Degree
                 </button>
               </div>
-              
+
               {doctor.degrees.map((degree, degreeIndex) => (
                 <div key={degreeIndex} className="degree-row">
                   <input
@@ -403,7 +403,7 @@ const DoctorsAndServices: React.FC<DoctorsAndServicesProps> = ({
             </div>
           </div>
         ))}
-        
+
         {errors.doctors && <span className="error-text">{errors.doctors}</span>}
       </div>
     </div>

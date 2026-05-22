@@ -18,6 +18,7 @@ const {
     // New APIs
     generateShareableLink,
     validateReferralCode,
+    parseInstallReferrer, // ✅ NEW: Parse Play Store Install Referrer
     performFraudCheck,
     bulkProcessReferrals,
     getReferralAnalytics,
@@ -55,6 +56,9 @@ router.get('/settings', getReferralSettings);
 
 // Validate referral code (Public)
 router.get('/validate/:code', validateReferralCode);
+
+// ✅ NEW: Parse Play Store Install Referrer (Public - Called by Android app on first launch)
+router.post('/parse-referrer', parseInstallReferrer);
 
 // Get referral leaderboard (Public)
 router.get('/leaderboard', getReferralLeaderboard);

@@ -541,21 +541,25 @@ exports.blockUser = async (req, res) => {
             });
         }
 
-        user.isActive = false;
-        user.blockReason = reason;
-        user.blockedAt = new Date();
-        user.blockedBy = req.user._id;
-
-        await user.save();
+        const updatedUser = await User.findByIdAndUpdate(
+            req.params.id,
+            {
+                isActive: false,
+                blockReason: reason,
+                blockedAt: new Date(),
+                blockedBy: req.user?._id
+            },
+            { new: true, runValidators: false }
+        );
 
         res.status(200).json({
             success: true,
-            message: `${user.name} has been blocked successfully`,
-            data: user
+            message: `${updatedUser.name} has been blocked successfully`,
+            data: updatedUser
         });
 
     } catch (error) {
-        console.error('Error blocking user:', error);
+        console.error('❌ Detailed blockUser Error:', error);
         res.status(500).json({
             success: false,
             message: 'Error blocking user',
@@ -571,33 +575,30 @@ exports.unblockUser = async (req, res) => {
     try {
         const User = require('../models/User');
 
-        const user = await User.findById(req.params.id);
+        const updatedUser = await User.findByIdAndUpdate(
+            req.params.id,
+            {
+                isActive: true,
+                $unset: { 
+                    blockReason: 1, 
+                    blockedAt: 1, 
+                    blockedBy: 1 
+                }
+            },
+            { new: true, runValidators: false }
+        );
 
-        if (!user) {
+        if (!updatedUser) {
             return res.status(404).json({
                 success: false,
                 message: 'User not found'
             });
         }
 
-        if (user.isActive) {
-            return res.status(400).json({
-                success: false,
-                message: 'User is not blocked'
-            });
-        }
-
-        user.isActive = true;
-        user.blockReason = undefined;
-        user.blockedAt = undefined;
-        user.blockedBy = undefined;
-
-        await user.save();
-
         res.status(200).json({
             success: true,
-            message: `${user.name} has been unblocked successfully`,
-            data: user
+            message: `${updatedUser.name} has been unblocked successfully`,
+            data: updatedUser
         });
 
     } catch (error) {

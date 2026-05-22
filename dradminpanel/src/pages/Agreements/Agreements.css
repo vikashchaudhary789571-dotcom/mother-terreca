@@ -1,0 +1,136 @@
+/* Agreements Page - Responsive Styles */
+
+.agreements-page {
+  padding: 24px;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+/* Stats grid */
+.agreements-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+/* Table scrollable */
+.agreements-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.agreements-table-wrap table {
+  min-width: 800px;
+}
+
+/* Filters */
+.agreements-filters {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Modal */
+.agreements-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0,0,0,0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.agreements-modal-content {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  max-width: 500px;
+  width: 90%;
+}
+
+@media (max-width: 768px) {
+  .agreements-page {
+    padding: 12px;
+  }
+
+  .agreements-page h1 {
+    font-size: 1.3rem !important;
+  }
+
+  .agreements-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .agreements-stats > div {
+    padding: 12px !important;
+  }
+
+  .agreements-stats > div > div:last-child {
+    font-size: 24px !important;
+  }
+
+  .agreements-filters {
+    flex-direction: column;
+  }
+
+  .agreements-filters > div,
+  .agreements-filters > select {
+    width: 100% !important;
+    min-width: unset !important;
+  }
+
+  .agreements-modal-content {
+    max-width: 95%;
+    padding: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .agreements-page {
+    padding: 8px;
+  }
+
+  .agreements-page h1 {
+    font-size: 1.1rem !important;
+  }
+
+  .agreements-page p {
+    font-size: 0.8rem;
+  }
+
+  .agreements-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .agreements-stats > div {
+    padding: 10px !important;
+    border-radius: 8px !important;
+  }
+
+  .agreements-stats > div > div:first-child {
+    font-size: 11px !important;
+  }
+
+  .agreements-stats > div > div:last-child {
+    font-size: 20px !important;
+  }
+
+  .agreements-table-wrap table {
+    min-width: 700px;
+  }
+
+  .agreements-table-wrap td,
+  .agreements-table-wrap th {
+    padding: 8px !important;
+    font-size: 0.8rem !important;
+  }
+}

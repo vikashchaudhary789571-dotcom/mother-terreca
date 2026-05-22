@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getAllWithdrawals, approveWithdrawal, rejectWithdrawal } from '../../services/withdrawalAPI';
 import { toast } from 'react-hot-toast';
+import './WithdrawalRequests.css';
 import { format } from 'date-fns';
 import { 
   FiDollarSign, 
@@ -16,7 +17,8 @@ import {
   FiPhone,
   FiMail,
   FiCreditCard,
-  FiGift
+  FiGift,
+  FiCalendar
 } from 'react-icons/fi';
 
 const WithdrawalRequests = () => {
@@ -31,6 +33,8 @@ const WithdrawalRequests = () => {
   // Filters
   const [statusFilter, setStatusFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
@@ -48,7 +52,7 @@ const WithdrawalRequests = () => {
   const fetchWithdrawals = useCallback(async () => {
     try {
       setLoading(true);
-      const data = await getAllWithdrawals(statusFilter, currentPage, 20);
+      const data = await getAllWithdrawals(statusFilter, currentPage, 20, startDate, endDate);
       
       if (data.success) {
         console.log('Withdrawal data:', data.data); // Debug log
@@ -78,7 +82,7 @@ const WithdrawalRequests = () => {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, currentPage]);
+  }, [statusFilter, currentPage, startDate, endDate]);
 
   useEffect(() => {
     fetchWithdrawals();
@@ -202,7 +206,7 @@ const WithdrawalRequests = () => {
   }
 
   return (
-    <div className="container-fluid p-4">
+    <div className="container-fluid p-4 withdraw-page">
       {/* Header */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -215,27 +219,30 @@ const WithdrawalRequests = () => {
       </div>
 
       {/* Stats Cards */}
-      <div className="row g-0 mb-4">
+      <div className="row g-0 mb-4 withdraw-stats">
         <div className="col-md-4">
           <div className="card border-0 shadow-sm h-100" style={{ backgroundColor: '#f59e0b' }}>
-            <div className="card-body p-2 text-white">
-              <div className="d-flex align-items-center justify-content-between mb-2">
+            <div className="card-body p-3 text-white">
+              <div className="d-flex align-items-center gap-3">
                 <div style={{
-                  width: '40px',
-                  height: '40px',
+                  width: '50px',
+                  height: '50px',
                   borderRadius: '50%',
                   backgroundColor: 'rgba(255,255,255,0.25)',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  flexShrink: 0
                 }}>
-                  <FiClock size={20} />
+                  <FiClock size={26} />
                 </div>
-              </div>
-              <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '1.5rem' }}>{stats.pending.count}</h3>
-              <p className="mb-0 text-white small" style={{ opacity: 0.9 }}>Pending Requests</p>
-              <div className="mt-1 small text-white" style={{ opacity: 0.85 }}>
-                Total: <strong>₹{stats.pending.amount.toLocaleString()}</strong>
+                <div className="flex-grow-1">
+                  <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '2rem' }}>{stats.pending.count}</h3>
+                  <p className="mb-1 text-white" style={{ opacity: 0.9, fontSize: '1rem' }}>Pending Requests</p>
+                  <div className="text-white" style={{ opacity: 0.85, fontSize: '0.95rem' }}>
+                    Total: <strong>₹{stats.pending.amount.toLocaleString()}</strong>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -243,24 +250,27 @@ const WithdrawalRequests = () => {
 
         <div className="col-md-4">
           <div className="card border-0 shadow-sm h-100" style={{ backgroundColor: '#10b981' }}>
-            <div className="card-body p-2 text-white">
-              <div className="d-flex align-items-center justify-content-between mb-2">
+            <div className="card-body p-3 text-white">
+              <div className="d-flex align-items-center gap-3">
                 <div style={{
-                  width: '40px',
-                  height: '40px',
+                  width: '50px',
+                  height: '50px',
                   borderRadius: '50%',
                   backgroundColor: 'rgba(255,255,255,0.25)',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  flexShrink: 0
                 }}>
-                  <FiCheckCircle size={20} />
+                  <FiCheckCircle size={26} />
                 </div>
-              </div>
-              <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '1.5rem' }}>{stats.completed.count}</h3>
-              <p className="mb-0 text-white small" style={{ opacity: 0.9 }}>Completed</p>
-              <div className="mt-1 small text-white" style={{ opacity: 0.85 }}>
-                Total: <strong>₹{stats.completed.amount.toLocaleString()}</strong>
+                <div className="flex-grow-1">
+                  <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '2rem' }}>{stats.completed.count}</h3>
+                  <p className="mb-1 text-white" style={{ opacity: 0.9, fontSize: '1rem' }}>Completed</p>
+                  <div className="text-white" style={{ opacity: 0.85, fontSize: '0.95rem' }}>
+                    Total: <strong>₹{stats.completed.amount.toLocaleString()}</strong>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -268,24 +278,27 @@ const WithdrawalRequests = () => {
 
         <div className="col-md-4">
           <div className="card border-0 shadow-sm h-100" style={{ backgroundColor: '#ef4444' }}>
-            <div className="card-body p-2 text-white">
-              <div className="d-flex align-items-center justify-content-between mb-2">
+            <div className="card-body p-3 text-white">
+              <div className="d-flex align-items-center gap-3">
                 <div style={{
-                  width: '40px',
-                  height: '40px',
+                  width: '50px',
+                  height: '50px',
                   borderRadius: '50%',
                   backgroundColor: 'rgba(255,255,255,0.25)',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center'
+                  justifyContent: 'center',
+                  flexShrink: 0
                 }}>
-                  <FiXCircle size={20} />
+                  <FiXCircle size={26} />
                 </div>
-              </div>
-              <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '1.5rem' }}>{stats.rejected.count}</h3>
-              <p className="mb-0 text-white small" style={{ opacity: 0.9 }}>Rejected</p>
-              <div className="mt-1 small text-white" style={{ opacity: 0.85 }}>
-                Total: <strong>₹{stats.rejected.amount.toLocaleString()}</strong>
+                <div className="flex-grow-1">
+                  <h3 className="fw-bold mb-0 text-white" style={{ fontSize: '2rem' }}>{stats.rejected.count}</h3>
+                  <p className="mb-1 text-white" style={{ opacity: 0.9, fontSize: '1rem' }}>Rejected</p>
+                  <div className="text-white" style={{ opacity: 0.85, fontSize: '0.95rem' }}>
+                    Total: <strong>₹{stats.rejected.amount.toLocaleString()}</strong>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -295,8 +308,8 @@ const WithdrawalRequests = () => {
       {/* Filters */}
       <div className="card border-0 shadow-sm mb-4" style={{ borderRadius: '12px' }}>
         <div className="card-body p-3">
-          <div className="row g-0">
-            <div className="col-12 col-md-4">
+          <div className="row g-2">
+            <div className="col-12 col-md-3">
               <div className="input-group">
                 <span className="input-group-text bg-white border-end-0">
                   <FiSearch size={18} className="text-muted" />
@@ -310,7 +323,7 @@ const WithdrawalRequests = () => {
                 />
               </div>
             </div>
-            <div className="col-12 col-md-3">
+            <div className="col-12 col-md-2">
               <div className="input-group">
                 <span className="input-group-text bg-white border-end-0">
                   <FiFilter size={18} className="text-muted" />
@@ -330,7 +343,41 @@ const WithdrawalRequests = () => {
                 </select>
               </div>
             </div>
-            <div className="col-12 col-md-5 text-end">
+            <div className="col-12 col-md-2">
+              <div className="input-group">
+                <span className="input-group-text bg-white border-end-0">
+                  <FiCalendar size={18} className="text-muted" />
+                </span>
+                <input
+                  type="date"
+                  className="form-control border-start-0"
+                  placeholder="Start Date"
+                  value={startDate}
+                  onChange={(e) => {
+                    setStartDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+            </div>
+            <div className="col-12 col-md-2">
+              <div className="input-group">
+                <span className="input-group-text bg-white border-end-0">
+                  <FiCalendar size={18} className="text-muted" />
+                </span>
+                <input
+                  type="date"
+                  className="form-control border-start-0"
+                  placeholder="End Date"
+                  value={endDate}
+                  onChange={(e) => {
+                    setEndDate(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                />
+              </div>
+            </div>
+            <div className="col-12 col-md-3 d-flex align-items-center justify-content-md-end">
               <span className="text-muted small">
                 Showing {filteredWithdrawals.length} of {totalCount} requests
               </span>
@@ -342,7 +389,7 @@ const WithdrawalRequests = () => {
       {/* Withdrawals Table */}
       <div className="card border-0 shadow-sm" style={{ borderRadius: '12px' }}>
         <div className="card-body p-0">
-          <div className="table-responsive">
+          <div className="table-responsive withdraw-table-wrap">
             <table className="table table-hover align-middle mb-0">
               <thead style={{ background: 'linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%)', borderBottom: '2px solid #e5e7eb' }}>
                 <tr>
@@ -494,11 +541,11 @@ const WithdrawalRequests = () => {
             <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '12px' }}>
               <div className="modal-header border-0 pb-0">
                 <h5 className="modal-title fw-bold">Approve Withdrawal Request</h5>
-                <button type="button" className="btn-close" onClick={() => {
+                <button type="button" onClick={() => {
                   setShowApproveModal(false);
                   setTransactionId('');
                   setRemarks('');
-                }}></button>
+                }} style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}>×</button>
               </div>
               <div className="modal-body">
                 <div className="alert alert-info d-flex align-items-start gap-2">
@@ -568,10 +615,10 @@ const WithdrawalRequests = () => {
             <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '12px' }}>
               <div className="modal-header border-0 pb-0">
                 <h5 className="modal-title fw-bold">Reject Withdrawal Request</h5>
-                <button type="button" className="btn-close" onClick={() => {
+                <button type="button" onClick={() => {
                   setShowRejectModal(false);
                   setRemarks('');
-                }}></button>
+                }} style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}>×</button>
               </div>
               <div className="modal-body">
                 <div className="alert alert-warning d-flex align-items-start gap-2">
@@ -627,7 +674,7 @@ const WithdrawalRequests = () => {
             <div className="modal-content border-0 shadow-lg" style={{ borderRadius: '12px' }}>
               <div className="modal-header border-0 pb-0">
                 <h5 className="modal-title fw-bold">Withdrawal Request Details</h5>
-                <button type="button" className="btn-close" onClick={() => setShowDetailsModal(false)}></button>
+                <button type="button" onClick={() => setShowDetailsModal(false)} style={{ background: '#e2e8f0', border: 'none', borderRadius: '8px', width: '36px', height: '36px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.2rem', fontWeight: 'bold', cursor: 'pointer', lineHeight: '1' }}>×</button>
               </div>
               <div className="modal-body">
                 <div className="row g-0">
